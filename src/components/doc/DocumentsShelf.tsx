@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Settle } from "@/components/Settle";
 import { Container, Section, TextLink } from "@/components/ui";
 import { IconArrow } from "@/components/icons";
+import { useSiteSectionHidden, useSiteSet } from "@/components/site/useSite";
 
 /* ============================================================================
    "The documents": the shelf at the foot of every document page.
@@ -31,17 +32,31 @@ export const DOCUMENTS: { id: DocumentId; description: string; title: string; pa
   { id: "cookies", path: "/cookies", title: "Cookie policy", description: "What this site stores in your browser and why." },
 ];
 
+const SHELF_KEYS = [
+  "doc.shelf.heading",
+  "doc.shelf.here",
+  "doc.shelf.closing",
+  "doc.shelf.link",
+  ...DOCUMENTS.flatMap((o) => [`doc.shelf.${o.id}.title`, `doc.shelf.${o.id}.desc`]),
+] as const;
+
 export function DocumentsShelf({ current }: { current: DocumentId }) {
+  const t = useSiteSet(SHELF_KEYS);
+  const hidden = useSiteSectionHidden("Documents shelf");
+  if (hidden) return null;
+  const docs = DOCUMENTS.map((o) => ({ ...o, title: t[`doc.shelf.${o.id}.title`], description: t[`doc.shelf.${o.id}.desc`] }));
   return (
-    <Section pad={["none", "normal"]} labelledBy="shelf-h">
+    <Section pad={["none", "normal"]} labelledBy={t["doc.shelf.heading"] ? "shelf-h" : undefined}>
       <Container width="wide">
         <div className="hairline pt-12 sm:pt-14">
-          <h2 id="shelf-h" className="t-h2 max-w-[20ch]">
-            The documents
-          </h2>
+          {t["doc.shelf.heading"] && (
+            <h2 id="shelf-h" className="t-h2 max-w-[20ch]">
+              {t["doc.shelf.heading"]}
+            </h2>
+          )}
 
           <Settle as="ul" className="mt-8">
-            {DOCUMENTS.map((o) => {
+            {docs.filter((o) => o.title || o.description).map((o) => {
               const here = o.id === current;
               const inner = (
                 <>
@@ -56,14 +71,14 @@ export function DocumentsShelf({ current }: { current: DocumentId }) {
                   <span className="t-body max-w-[52ch] text-body">{o.description}</span>
                   <span className="hidden items-center gap-2 font-mono text-[14.5px] text-muted sm:flex sm:justify-end">
                     {here ? (
-                      "You are reading this"
+                      t["doc.shelf.here"]
                     ) : (
                       <span className="transition-colors group-hover:text-red-deep">
                         <IconArrow size={15} />
                       </span>
                     )}
                   </span>
-                  {here && <span className="font-mono text-[14.5px] text-muted sm:hidden">You are reading this</span>}
+                  {here && <span className="font-mono text-[14.5px] text-muted sm:hidden">{t["doc.shelf.here"]}</span>}
                 </>
               );
               const cls =
@@ -84,10 +99,14 @@ export function DocumentsShelf({ current }: { current: DocumentId }) {
             })}
           </Settle>
 
-          <p className="t-body mt-9 max-w-[58ch] text-body">
-            Anything in these documents you want put differently, or a question about what we hold:{" "}
-            <TextLink to="/contact">write to us</TextLink>.
-          </p>
+          {(t["doc.shelf.closing"] || t["doc.shelf.link"]) && (
+            <p className="t-body mt-9 max-w-[58ch] text-body">
+              {t["doc.shelf.closing"]}
+              {t["doc.shelf.closing"] && t["doc.shelf.link"] && " "}
+              {t["doc.shelf.link"] && <TextLink to="/contact">{t["doc.shelf.link"]}</TextLink>}
+              {t["doc.shelf.link"] && "."}
+            </p>
+          )}
         </div>
       </Container>
     </Section>

@@ -4,7 +4,6 @@ import { Settle } from "@/components/Settle";
 import { Figure } from "@/components/Figure";
 import { Container, Section, Kicker, TextLink } from "@/components/ui";
 import { IconExternal, IconArrow } from "@/components/icons";
-import { FactRows } from "@/components/FactRows";
 import { ClosingLine } from "@/components/ClosingLine";
 import { EPISODES } from "@/lib/episodes";
 import { STUDY_OPEN } from "@/components/casestudy/config";
@@ -12,7 +11,9 @@ import { type RouteId, RouteChips, RoutePanel } from "@/components/casestudy/Rou
 import { TwoRoutes } from "@/components/casestudy/TwoRoutes";
 import { SheetRow } from "@/components/casestudy/SheetRow";
 import { Questionnaire } from "@/components/casestudy/Questionnaire";
-import { useList, useBlock } from "@/lib/content";
+import { useSectionHidden, useList, useBlock } from "@/lib/content";
+import { CmsSlot } from "@/components/CmsSlot";
+import { Facts } from "@/components/casestudy/Facts";
 import { COPY } from "@/components/casestudy/copy";
 import { STEP_BODIES, FOR_STUDY, ANSWERS, APART } from "@/components/casestudy/lists";
 
@@ -106,15 +107,38 @@ export default function CaseStudy() {
   const apart = useList("case-study", "out.items", APART);
   const answers = useList("case-study", "data.items", ANSWERS);
 
-  const status = STUDY_OPEN ? "Open" : "Not yet open";
+  const statusClosed = useBlock("case-study", "status.closed", COPY["status.closed"]);
+  const statusOpen = useBlock("case-study", "status.open", COPY["status.open"]);
+  const status = STUDY_OPEN ? statusOpen : statusClosed;
+  const seoTitle = useBlock("case-study", "seo.title", COPY["seo.title"]);
+  const seoDescription = useBlock("case-study", "seo.description", COPY["seo.description"]);
+
+  /* One flag per registry section: true when the editor hid it. */
+  const hOpening = useSectionHidden("case-study", "Opening");
+  const hRoute = useSectionHidden("case-study", "The route");
+  const hWho = useSectionHidden("case-study", "Who it is for");
+  const hSteps = useSectionHidden("case-study", "The four steps");
+  const hPub = useSectionHidden("case-study", "To be published");
+  const hQ = useSectionHidden("case-study", "The questionnaire");
+  const hData = useSectionHidden("case-study", "Your answers");
+  const hClose = useSectionHidden("case-study", "Closing");
+
+  const facts = [
+    { label: fl_status, labelKey: "facts.status.label", value: status ? <strong data-cms-block={STUDY_OPEN ? "status.open" : "status.closed"} className="font-semibold">{status}</strong> : "" },
+    { label: fl_opens, labelKey: "facts.opens.label", value: fv_opens, valueKey: "facts.opens" },
+    { label: fl_routes, labelKey: "facts.routes.label", value: fv_routes, valueKey: "facts.routes" },
+    { label: fl_episode, labelKey: "facts.episode.label", value: `${EPISODE.n}, ${EPISODE.title}, ${EPISODE.runtime}` },
+    { label: fl_materials, labelKey: "facts.materials.label", value: fv_materials, valueKey: "facts.materials" },
+    { label: fl_questionnaire, labelKey: "facts.questionnaire.label", value: fv_questionnaire, valueKey: "facts.questionnaire" },
+    { label: fl_results, labelKey: "facts.results.label", value: fv_results, valueKey: "facts.results" },
+  ];
+  const hasFacts = facts.some((r) => r.label && r.value);
+  const pubGroup = Boolean(pubStudy) || forStudy.length > 0;
+  const outGroup = Boolean(outHeading) || apart.length > 0;
 
   return (
     <>
-      <Seo
-        title="Cross-border case study"
-        description="The cross-border case study for early years educators in Ireland and England: one episode of The Pawsitive Pugs & Pals®, two curriculum routes, the materials and the questionnaire. Not yet open."
-        path="/case-study"
-      />
+      <Seo title={seoTitle} description={seoDescription} path="/case-study" />
 
       <Section as="div" pad={["none", "normal"]} className="pt-12 sm:pt-14 lg:pt-16">
         <Container width="wide">
@@ -123,191 +147,241 @@ export default function CaseStudy() {
                 end, the study's name, the subtitle, then the object: the
                 route drawing with its chips, and the facts beside it as a
                 plain ruled list, the way a figure has a key. ═══ */}
-            <Settle className="proto-head">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-                <p className="font-mono text-[14px] uppercase leading-[1.7] tracking-[0.16em] text-body">{eyebrow}</p>
-                {/* The only Kicker on the page, and it is a status. */}
-                <Kicker>{status}</Kicker>
-              </div>
-              <h1 className="t-h1 mt-6 max-w-[16ch]">{title}</h1>
-              <p className="t-lead mt-6 max-w-[58ch] text-body">{lead}</p>
-            </Settle>
+            {!hOpening && (
+              <>
+                <Settle className="proto-head">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+                    {eyebrow && (
+                      <p data-cms-block="head.eyebrow" className="font-mono text-[14px] uppercase leading-[1.7] tracking-[0.16em] text-body">{eyebrow}</p>
+                    )}
+                    {/* The only Kicker on the page, and it is a status. */}
+                    {status && (
+                      <span className={eyebrow ? "contents" : "ml-auto"} data-cms-block={STUDY_OPEN ? "status.open" : "status.closed"}>
+                        <Kicker>{status}</Kicker>
+                      </span>
+                    )}
+                  </div>
+                  {title && <h1 data-cms-block="hero.title" className="t-h1 mt-6 max-w-[16ch]">{title}</h1>}
+                  {lead && <p data-cms-block="hero.lead" className="t-lead mt-6 max-w-[58ch] text-body">{lead}</p>}
+                </Settle>
 
-            <div className="hairline mt-10 grid gap-y-10 pt-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-x-16">
-              {/* The drawing and its control. At `sm` and up the drawing
-                  draws itself and the chips sit under its first node; on a
-                  phone the chips come first and the drawing's list form
-                  follows them, so the choice is inside the first screen. */}
-              <div className="flex flex-col gap-8 sm:gap-4">
-                <div className="order-2 sm:order-1">
-                  <TwoRoutes route={route} />
-                </div>
-                <RouteChips route={route} onChange={setRoute} className="order-1 sm:order-2" />
-              </div>
+                <div className="hairline mt-10 grid gap-y-10 pt-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-x-16">
+                  {/* The drawing and its control. At `sm` and up the drawing
+                      draws itself and the chips sit under its first node; on a
+                      phone the chips come first and the drawing's list form
+                      follows them, so the choice is inside the first screen. */}
+                  <div className="flex flex-col gap-8 sm:gap-4">
+                    <div className="order-2 sm:order-1">
+                      <TwoRoutes route={route} />
+                    </div>
+                    <RouteChips route={route} onChange={setRoute} className="order-1 sm:order-2" />
+                  </div>
 
-              {/* The facts. Seven rows, no heading, no leaders. They settle
-                  as the drawing's last node lands: `--i` is pre-set so the
-                  Settle's stagger (60ms a step) begins at about 1.6s. */}
-              <Settle className="proto-facts">
-                <div style={{ "--i": "27" } as React.CSSProperties}>
-                  <FactRows
-                    rows={[
-                      { label: fl_status, value: <strong className="font-semibold">{status}</strong> },
-                      { label: fl_opens, value: fv_opens },
-                      { label: fl_routes, value: fv_routes },
-                      { label: fl_episode, value: `${EPISODE.n}, ${EPISODE.title}, ${EPISODE.runtime}` },
-                      { label: fl_materials, value: fv_materials },
-                      { label: fl_questionnaire, value: fv_questionnaire },
-                      { label: fl_results, value: fv_results },
-                    ]}
-                  />
+                  {/* The facts. Seven rows, no heading, no leaders. They settle
+                      as the drawing's last node lands: `--i` is pre-set so the
+                      Settle's stagger (60ms a step) begins at about 1.6s. */}
+                  <Settle className="proto-facts">
+                    {hasFacts && (
+                      <div style={{ "--i": "27" } as React.CSSProperties}>
+                        <Facts rows={facts} />
+                      </div>
+                    )}
+                    {statusFoot && (
+                      <p data-cms-block="status.foot" className="t-body mt-5 max-w-[44ch] text-body" style={{ "--i": "28" } as React.CSSProperties}>
+                        {statusFoot}
+                      </p>
+                    )}
+                  </Settle>
                 </div>
-                <p className="t-body mt-5 max-w-[44ch] text-body" style={{ "--i": "28" } as React.CSSProperties}>
-                  {statusFoot}
-                </p>
-              </Settle>
-            </div>
+              </>
+            )}
+
+            <CmsSlot page="case-study" k="slot.after-opening" />
 
             {/* ═══ THE ROUTE YOU CHOSE. The sentence, then the chosen
                 framework's panel, driven by the chips in the opening. ═══ */}
-            <SheetRow id="route-h" label={routeLabel}>
-              <Settle>
-                <p className="t-body max-w-[62ch] text-ink">{routeLine}</p>
-                <div className="mt-9">
-                  <RoutePanel route={route} />
-                </div>
-              </Settle>
-            </SheetRow>
+            {!hRoute && (
+              <SheetRow id="route-h" label={routeLabel} blockKey="route.label">
+                <Settle>
+                  {routeLine && <p data-cms-block="route.heading" className="t-body max-w-[62ch] text-ink">{routeLine}</p>}
+                  <div className={routeLine ? "mt-9" : ""}>
+                    <RoutePanel route={route} />
+                  </div>
+                </Settle>
+              </SheetRow>
+            )}
 
             {/* ═══ WHO IT IS FOR. A description of a group, and what is still
                 being confirmed. Nothing here says how to take part: the
                 client has not named the contact, so the page does not. ═══ */}
-            <SheetRow id="who-h" label={whoLabel}>
-              <Settle>
-                <h3 className="t-h3 max-w-[30ch]">{askHeading}</h3>
-                <p className="t-body mt-4 max-w-[60ch] text-body">{askBody}</p>
-              </Settle>
-            </SheetRow>
+            {!hWho && (
+              <SheetRow id="who-h" label={whoLabel} blockKey="who.label">
+                <Settle>
+                  {askHeading && <h3 data-cms-block="ask.heading" className="t-h3 max-w-[30ch]">{askHeading}</h3>}
+                  {askBody && (
+                    <p data-cms-block="ask.body" className={`t-body max-w-[60ch] text-body ${askHeading ? "mt-4" : ""}`}>{askBody}</p>
+                  )}
+                </Settle>
+              </SheetRow>
+            )}
 
             {/* ═══ THE FOUR STEPS. The procedure, numbered inside the content
                 because it is a procedure, not a document margin. Step 2
                 carries the page's one image: the episode's slate as a
                 captioned thumbnail, with the same YouTube link the home
                 filmstrip's slate carries. ═══ */}
-            <SheetRow id="steps-h" label={stepsLabel}>
-              <Settle as="ol" className="border-t-[1.5px] border-rule">
-                {stepBodies.map((step, i) => (
-                  <li
-                    key={i}
-                    className="grid grid-cols-[4.25rem_minmax(0,1fr)] items-baseline gap-x-5 gap-y-2 border-b-[1.5px] border-rule py-6 sm:gap-x-8 lg:grid-cols-[6rem_minmax(0,20rem)_minmax(0,1fr)] lg:gap-x-12 lg:py-7"
-                  >
-                    <span aria-hidden="true" className="t-h2 tnum font-display leading-none text-ink">
-                      {i + 1}
-                    </span>
-                    <h3 className="t-h3">{stepTitles[i % stepTitles.length]}</h3>
-                    <div className="col-start-2 lg:col-start-3">
-                      <p className="t-body max-w-[50ch] text-body">{step.body}</p>
-                      {i === 1 && (
-                        <>
-                          {EPISODE.line && <p className="t-body mt-3 max-w-[54ch] text-body">{EPISODE.line}</p>}
-                          <p className="t-body mt-3 max-w-[54ch] text-body">{stepsWatch}</p>
-                          {/* The slate, 220px at `lg`, 180px at `sm`, the full
-                              measure on a phone, with its provenance caption
-                              and the link beside it. */}
-                          <figure className="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)]">
-                            <Figure
-                              asset={EPISODE.asset}
-                              sizes="(min-width: 1024px) 220px, (min-width: 640px) 180px, 100vw"
-                              rounded="rounded-[var(--radius-md)]"
-                            />
-                            <figcaption className="self-end">
-                              <p className="font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body">
-                                {slateCaption}
-                              </p>
-                              <p className="tnum mt-2 font-mono text-[13px] uppercase leading-[1.6] tracking-[0.16em] text-body">
-                                Episode {EPISODE.n}, {EPISODE.runtime}
-                              </p>
-                              {EPISODE.href && (
-                                <p className="mt-3">
-                                  <TextLink href={EPISODE.href}>
-                                    {watchLink}<IconExternal size={14} />
-                                  </TextLink>
-                                </p>
-                              )}
-                            </figcaption>
-                          </figure>
-                        </>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </Settle>
-            </SheetRow>
+            {!hSteps && (
+              <SheetRow id="steps-h" label={stepsLabel} blockKey="steps.label">
+                {stepBodies.length > 0 && (
+                  <Settle as="ol" className="border-t-[1.5px] border-rule">
+                    {stepBodies.map((step, i) => (
+                      <li
+                        key={i}
+                        className="grid grid-cols-[4.25rem_minmax(0,1fr)] items-baseline gap-x-5 gap-y-2 border-b-[1.5px] border-rule py-6 sm:gap-x-8 lg:grid-cols-[6rem_minmax(0,20rem)_minmax(0,1fr)] lg:py-7 lg:gap-x-12"
+                      >
+                        <span aria-hidden="true" className="t-h2 tnum font-display leading-none text-ink">
+                          {i + 1}
+                        </span>
+                        {/* Keeps the body in the last column when a title is hidden. */}
+                        {stepTitles[i % stepTitles.length] ? (
+                          <h3 data-cms-block={`step.${(i % stepTitles.length) + 1}.title`} className="t-h3">{stepTitles[i % stepTitles.length]}</h3>
+                        ) : (
+                          <span aria-hidden="true" className="hidden lg:block" />
+                        )}
+                        <div className="col-start-2 lg:col-start-3">
+                          {step.body && <p data-cms-block="steps.bodies" className="t-body max-w-[50ch] text-body">{step.body}</p>}
+                          {i === 1 && (
+                            <>
+                              {EPISODE.line && <p className="t-body mt-3 max-w-[54ch] text-body">{EPISODE.line}</p>}
+                              {stepsWatch && <p data-cms-block="steps.watch" className="t-body mt-3 max-w-[54ch] text-body">{stepsWatch}</p>}
+                              {/* The slate, 220px at `lg`, 180px at `sm`, the full
+                                  measure on a phone, with its provenance caption
+                                  and the link beside it. */}
+                              <figure className="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)]">
+                                <Figure
+                                  asset={EPISODE.asset}
+                                  sizes="(min-width: 1024px) 220px, (min-width: 640px) 180px, 100vw"
+                                  rounded="rounded-[var(--radius-md)]"
+                                />
+                                <figcaption className="self-end">
+                                  {slateCaption && (
+                                    <p data-cms-block="step2.caption" className="font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body">
+                                      {slateCaption}
+                                    </p>
+                                  )}
+                                  <p className="tnum mt-2 font-mono text-[13px] uppercase leading-[1.6] tracking-[0.16em] text-body">
+                                    Episode {EPISODE.n}, {EPISODE.runtime}
+                                  </p>
+                                  {EPISODE.href && watchLink && (
+                                    <p className="mt-3">
+                                      <TextLink href={EPISODE.href}>
+                                        <span data-cms-block="step2.link">{watchLink}</span><IconExternal size={14} />
+                                      </TextLink>
+                                    </p>
+                                  )}
+                                </figcaption>
+                              </figure>
+                            </>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </Settle>
+                )}
+              </SheetRow>
+            )}
+
+            <CmsSlot page="case-study" k="slot.after-steps" />
 
             {/* ═══ WHAT WILL BE PUBLISHED HERE. Two groups of plain ruled
                 rows: for the study, and the one thing kept apart from it.
                 Every row is something owed, and says so in words. ═══ */}
-            <SheetRow id="pub-h" label={pubLabel}>
-              <Settle>
-                <div>
-                  <p className="field-label">{pubStudy}</p>
-                  <FactRows rows={forStudy} labelWidth="12rem" />
-                </div>
-                <div className="mt-10">
-                  <p className="field-label">{outHeading}</p>
-                  <FactRows rows={apart} labelWidth="12rem" />
-                </div>
-              </Settle>
-            </SheetRow>
+            {!hPub && (
+              <SheetRow id="pub-h" label={pubLabel} blockKey="pub.label">
+                <Settle>
+                  {pubGroup && (
+                    <div>
+                      {pubStudy && <p data-cms-block="pub.study" className="field-label">{pubStudy}</p>}
+                      <Facts rows={forStudy} labelWidth="12rem" blockKey="pub.items" />
+                    </div>
+                  )}
+                  {outGroup && (
+                    <div className={pubGroup ? "mt-10" : ""}>
+                      {outHeading && <p data-cms-block="out.heading" className="field-label">{outHeading}</p>}
+                      <Facts rows={apart} labelWidth="12rem" blockKey="out.items" />
+                    </div>
+                  )}
+                </Settle>
+              </SheetRow>
+            )}
+
+            <CmsSlot page="case-study" k="slot.after-publication" />
 
             {/* ═══ THE QUESTIONNAIRE. Its status, and the form only when the
                 study is open. ═══ */}
-            <SheetRow id="q-h" label={qLabel}>
-              <Settle>
-                <p className="t-body max-w-[60ch] text-ink">{qBody}</p>
-                <FactRows className="mt-6 max-w-[56rem]" rows={[{ label: fl_status, value: qStatus }]} />
-              </Settle>
-              {/* MOUNTED ONLY WHEN STUDY_OPEN. questions.ts is a draft nobody
-                  has approved (its first line says so), and an unapproved
-                  research instrument on a public page of a company that sells
-                  "research underpinning the model" is a liability to Paula and
-                  to the company. The gate in Questionnaire.tsx, config.ts and
-                  api/study-response.ts is untouched; the day the flag flips,
-                  the form appears here with the chosen route and the status
-                  rows above read "Open". The form's own "not opened" notice
-                  stays for the window between the flag and the API. */}
-              {STUDY_OPEN && (
-                <div className="mt-10">
-                  <Questionnaire route={route} />
-                </div>
-              )}
-            </SheetRow>
+            {!hQ && (
+              <SheetRow id="q-h" label={qLabel} blockKey="q.label">
+                <Settle>
+                  {qBody && <p data-cms-block="q.body" className="t-body max-w-[60ch] text-ink">{qBody}</p>}
+                  <Facts
+                    className={`${qBody ? "mt-6 " : ""}max-w-[56rem]`}
+                    rows={[{ label: fl_status, labelKey: "facts.status.label", value: qStatus, valueKey: "q.status" }]}
+                  />
+                </Settle>
+                {/* MOUNTED ONLY WHEN STUDY_OPEN. questions.ts is a draft nobody
+                    has approved (its first line says so), and an unapproved
+                    research instrument on a public page of a company that sells
+                    "research underpinning the model" is a liability to Paula and
+                    to the company. The gate in Questionnaire.tsx, config.ts and
+                    api/study-response.ts is untouched; the day the flag flips,
+                    the form appears here with the chosen route and the status
+                    rows above read "Open". The form's own "not opened" notice
+                    stays for the window between the flag and the API. */}
+                {STUDY_OPEN && (
+                  <div className="mt-10">
+                    <Questionnaire route={route} />
+                  </div>
+                )}
+              </SheetRow>
+            )}
 
             {/* ═══ YOUR ANSWERS. Privacy wording, reproduced as it was, on
                 paper. ═══ */}
-            <SheetRow id="data-h" label={dataHeading}>
-              <Settle>
-                <p className="t-body max-w-[60ch] text-ink">{dataLead}</p>
-                <dl className="mt-8 max-w-[56rem] border-t-[1.5px] border-rule">
-                  {answers.map((r, i) => (
-                    <div key={i} className="grid grid-cols-1 gap-x-8 gap-y-1 border-b-[1.5px] border-rule py-5 sm:grid-cols-[12rem_minmax(0,1fr)]">
-                      <dt className="text-[17px] font-semibold text-ink">{r.k}</dt>
-                      <dd className="t-body max-w-[48ch] text-body">{r.v}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className="mt-6">
-                  <TextLink to="/privacy">
-                    {privacyLink}<IconArrow size={15} />
-                  </TextLink>
-                </p>
-              </Settle>
-            </SheetRow>
+            {!hData && (
+              <SheetRow id="data-h" label={dataHeading} blockKey="data.heading">
+                <Settle>
+                  {dataLead && <p data-cms-block="data.lead" className="t-body max-w-[60ch] text-ink">{dataLead}</p>}
+                  {answers.length > 0 && (
+                    <dl data-cms-block="data.items" className={`${dataLead ? "mt-8 " : ""}max-w-[56rem] border-t-[1.5px] border-rule`}>
+                      {answers.map((r, i) => (
+                        <div key={i} className="grid grid-cols-1 gap-x-8 gap-y-1 border-b-[1.5px] border-rule py-5 sm:grid-cols-[12rem_minmax(0,1fr)]">
+                          <dt className="text-[17px] font-semibold text-ink">{r.k}</dt>
+                          <dd className="t-body max-w-[48ch] text-body">{r.v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {privacyLink && (
+                    <p className="mt-6">
+                      <TextLink to="/privacy">
+                        <span data-cms-block="data.privacy">{privacyLink}</span><IconArrow size={15} />
+                      </TextLink>
+                    </p>
+                  )}
+                </Settle>
+              </SheetRow>
+            )}
+
+            <CmsSlot page="case-study" k="slot.after-answers" />
 
             {/* ═══ THE CLOSE. One line and one link, then the footer. ═══ */}
-            <Settle className="hairline pt-10 sm:pt-12 lg:pt-14">
-              <ClosingLine link={{ to: "/ethical-ai", label: closeLink }}>{closeLine}</ClosingLine>
-            </Settle>
+            {!hClose && (closeLine || closeLink) && (
+              <Settle className="hairline pt-10 sm:pt-12 lg:pt-14">
+                <ClosingLine link={{ to: "/ethical-ai", label: <span data-cms-block="close.link">{closeLink}</span> }}>
+                  <span data-cms-block="close.line">{closeLine}</span>
+                </ClosingLine>
+              </Settle>
+            )}
           </article>
         </Container>
       </Section>

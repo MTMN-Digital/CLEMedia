@@ -1,12 +1,14 @@
 import { type ReactNode, useState } from "react";
 import { Seo } from "@/components/Seo";
-import { TextLink, Container, DisclosurePanel, Section } from "@/components/ui";
+import { DisclosurePanel, Container, Section } from "@/components/ui";
+import { TLink } from "@/components/shop/bits";
+import { CmsSlot } from "@/components/CmsSlot";
 import { IconExternal, IconArrow } from "@/components/icons";
 import { Shelf, ShelfComing } from "@/components/shop/Shelf";
 import { fileFormat, formatLabel, formatPrice, useProducts } from "@/components/shop/catalogue";
 import { COPY } from "@/components/shop/copy";
 import { REFUSAL_ITEMS } from "@/components/shop/lists";
-import { useBlock, useSetting, useList } from "@/lib/content";
+import { useList, useSectionHidden, useSetting, useBlock } from "@/lib/content";
 import { BOOKS_STATEMENT, BOOKS_CREDIT } from "@/lib/books";
 import type { Product, AppSetting } from "@/lib/types";
 import { SITE, APP_LAUNCHED } from "@/lib/site";
@@ -82,6 +84,10 @@ export default function Shop() {
   const products = useProducts();
   const [open, setOpen] = useState(false);
   const refusals = useList("shop", "terms.items", REFUSAL_ITEMS);
+  const hideShelf = useSectionHidden("shop", "The shelf");
+  const hideBuying = useSectionHidden("shop", "How buying works");
+  const hideNothing = useSectionHidden("shop", "When nothing shows");
+  const hideClosing = useSectionHidden("shop", "Closing");
   const c = {
     label: useBlock("shop", "shelf.label", COPY["shelf.label"]),
     title: useBlock("shop", "shelf.title", COPY["shelf.title"]),
@@ -95,6 +101,10 @@ export default function Shop() {
     statusLoading: useBlock("shop", "status.loading", COPY["status.loading"]),
     statusFailed: useBlock("shop", "status.failed", COPY["status.failed"]),
     closeShow: useBlock("shop", "close.show", COPY["close.show"]),
+    closeLive: useBlock("shop", "close.app.live", COPY["close.app.live"]),
+    coming: useBlock("shop", "shelf.coming", COPY["shelf.coming"]),
+    seoTitle: useBlock("shop", "seo.title", COPY["seo.title"]),
+    seoDescription: useBlock("shop", "seo.description", COPY["seo.description"]),
   };
 
   /* The status row says only what the catalogue has established: a count and
@@ -108,74 +118,97 @@ export default function Shop() {
         : products.state === "failed"
           ? c.statusFailed
           : null;
+  const statusKey = products.state === "loading" ? "status.loading" : products.state === "failed" ? "status.failed" : undefined;
 
   const shelved = true;
+
+  /* A hidden block or section leaves nothing behind: each part below renders
+     only when it has words, and a Section only when one part does. */
+  const showHead = !hideShelf && Boolean(c.label || c.title || status);
+  const showEmpty = !hideNothing && products.state === "empty" && Boolean(c.emptyLine);
+  const showFailed = !hideNothing && products.state === "failed" && Boolean(c.failedLead || c.failedLine);
+  const showStrip = !hideBuying && Boolean(c.termsLine);
+  const showToggle = !hideBuying && Boolean(c.termsToggle) && refusals.length > 0;
+  const showClosing = !hideClosing;
 
   return (
     <>
       <Seo
-        title="Shop"
-        description="Episode packs from The Pawsitive Pugs and Pals: an activity book, a colouring book and activities away from the screen for each episode, as PDFs to print at home or in a classroom. No account, no email gate, no mailing list."
+        title={c.seoTitle || COPY["seo.title"]}
+        description={c.seoDescription || COPY["seo.description"]}
         path="/shop"
       />
 
       {/* ═══ THE OPENING. Three short lines on paper: the label, the shelf's
           name, the catalogue's status. In view at load, so it does not
           animate; the shelf below it is the page's one entrance. ═══ */}
-      <Section as="div" pad={["tight", "close"]}>
-        <Container width="wide">
-          <p className="font-mono text-[13px] uppercase tracking-[0.12em] text-body sm:text-[14px]">{c.label}</p>
-          <h1 id="shop-h" className="t-h1 mt-6 max-w-[18ch]">{c.title}</h1>
-          {status && (
-            <p className="tnum mt-3.5 font-mono text-[14px] leading-[1.6] text-body" role="status">
-              {status}
-            </p>
-          )}
-          {products.state === "empty" && <p className="t-lead mt-6 max-w-[40ch] text-ink">{c.emptyLine}</p>}
-          {products.state === "failed" && (
-            <>
-              <p className="t-lead mt-6 max-w-[40ch] text-ink">{c.failedLead}</p>
-              <p className="t-body mt-4 max-w-[46ch] text-body">{c.failedLine}</p>
-            </>
-          )}
-        </Container>
-      </Section>
+      {(showHead || showEmpty || showFailed) && (
+        <Section as="div" pad={["tight", "close"]}>
+          <Container width="wide">
+            {showHead && c.label && (
+              <p data-cms-block="shelf.label" className="font-mono text-[13px] uppercase tracking-[0.12em] text-body sm:text-[14px]">{c.label}</p>
+            )}
+            {showHead && c.title && (
+              <h1 id="shop-h" data-cms-block="shelf.title" className="t-h1 mt-6 max-w-[18ch]">{c.title}</h1>
+            )}
+            {showHead && status && (
+              <p data-cms-block={statusKey} className="tnum mt-3.5 font-mono text-[14px] leading-[1.6] text-body" role="status">
+                {status}
+              </p>
+            )}
+            {showEmpty && <p data-cms-block="empty.line" className="t-lead mt-6 max-w-[40ch] text-ink">{c.emptyLine}</p>}
+            {showFailed && (
+              <>
+                {c.failedLead && <p data-cms-block="failed.lead" className="t-lead mt-6 max-w-[40ch] text-ink">{c.failedLead}</p>}
+                {c.failedLine && <p data-cms-block="failed.line" className="t-body mt-4 max-w-[46ch] text-body">{c.failedLine}</p>}
+              </>
+            )}
+          </Container>
+        </Section>
+      )}
 
       {/* ═══ THE SHELF. The page. One bench band, used once, so the covers
           (cream and tan) read as printed things on a surface. Six empty
           slots while the catalogue answers; nothing at all when it has
           nothing or failed. ═══ */}
-      {shelved && (
+      {shelved && !hideShelf && (
         <Section className="bench" pad="normal" labelledBy="shop-h">
           <Container width="wide">
-            {products.state === "ready" ? <Shelf products={products.data} /> : products.state === "loading" ? <ShelfComing pending /> : <ShelfComing />}
+            {products.state === "ready" ? <Shelf products={products.data} /> : products.state === "loading" ? <ShelfComing pending coming={c.coming} /> : <ShelfComing coming={c.coming} />}
           </Container>
         </Section>
       )}
 
-      {shelved && (
-        <>
-          {/* ═══ THE CREDIT LINE. Where a catalogue prints its illustrator:
-              one descriptive sentence, the shared book facts, the credit. ═══ */}
-          <Section as="div" pad={["normal", "tight"]}>
-            <Container width="wide">
-              <p className="t-lead max-w-[58ch] text-ink">
-                {withCite(c.creditLead)} {BOOKS_STATEMENT} {BOOKS_CREDIT}
-              </p>
-            </Container>
-          </Section>
+      {shelved && !hideShelf && (
+        /* ═══ THE CREDIT LINE. Where a catalogue prints its illustrator:
+            one descriptive sentence, the shared book facts, the credit. ═══ */
+        <Section as="div" pad={["normal", "tight"]}>
+          <Container width="wide">
+            <p data-cms-block="credit.lead" className="t-lead max-w-[58ch] text-ink">
+              {c.creditLead && <>{withCite(c.creditLead)} </>}{BOOKS_STATEMENT} {BOOKS_CREDIT}
+            </p>
+          </Container>
+        </Section>
+      )}
 
-          {/* ═══ THE FOOTNOTE STRIP. Every fact the old refusals ledger and
-              the old docket carried, in the space of a footnote; the five
-              rows themselves behind a disclosure, word for word. ═══ */}
-          <Section as="div" pad={["tight", "normal"]}>
-            <Container width="wide">
+      <CmsSlot page="shop" k="slot.after-shelf" />
+
+      {/* ═══ THE FOOTNOTE STRIP. Every fact the old refusals ledger and
+          the old docket carried, in the space of a footnote; the five
+          rows themselves behind a disclosure, word for word. ═══ */}
+      {shelved && (showStrip || showToggle) && (
+        <Section as="div" pad={["tight", "normal"]}>
+          <Container width="wide">
+            {showStrip && (
               <div className="border-y-[1.5px] border-rule py-7">
-                <p className="t-body max-w-[72ch] text-ink">{c.termsLine}</p>
+                <p data-cms-block="terms.line" className="t-body max-w-[72ch] text-ink">{c.termsLine}</p>
               </div>
+            )}
+            {showToggle && (
               <div className="mt-4">
                 <button
                   type="button"
+                  data-cms-block="terms.toggle"
                   onClick={() => setOpen((o) => !o)}
                   aria-expanded={open}
                   aria-controls="shop-refusals"
@@ -190,7 +223,7 @@ export default function Shop() {
                   </span>
                 </button>
                 <DisclosurePanel id="shop-refusals" open={open}>
-                  <dl className="mt-5 max-w-[52rem] border-t-[1.5px] border-rule">
+                  <dl data-cms-block="terms.items" className="mt-5 max-w-[52rem] border-t-[1.5px] border-rule">
                     {refusals.map((r, i) => (
                       <div
                         key={i}
@@ -212,31 +245,37 @@ export default function Shop() {
                   </dl>
                 </DisclosurePanel>
               </div>
-            </Container>
-          </Section>
-        </>
+            )}
+          </Container>
+        </Section>
       )}
+
+      <CmsSlot page="shop" k="slot.after-buying" />
 
       {/* ═══ THE CLOSING. One line, two links, then the footer. The two links
           the old opening carried as pills live here, because a buyer's first
           action on this page is a cover, not a link away. ═══ */}
-      <Section as="div" pad={["tight", "open"]}>
-        <Container width="wide">
-          <div className="hairline pt-8">
-            <p className="t-lead max-w-[56ch] text-ink">{c.closeLine}</p>
-            <p className="mt-3 flex flex-wrap gap-x-8 gap-y-3">
-              <TextLink href={SITE.showUrl}>
-                {c.closeShow}
-                <IconExternal size={14} />
-              </TextLink>
-              <TextLink to="/app">
-                {launched ? `${SITE.playerName}, available now` : SITE.playerName}
-                <IconArrow size={15} />
-              </TextLink>
-            </p>
-          </div>
-        </Container>
-      </Section>
+      {showClosing && (
+        <Section as="div" pad={["tight", "open"]}>
+          <Container width="wide">
+            <div className="hairline pt-8">
+              {c.closeLine && <p data-cms-block="close.line" className="t-lead max-w-[56ch] text-ink">{c.closeLine}</p>}
+              <p className="mt-3 flex flex-wrap gap-x-8 gap-y-3">
+                {c.closeShow && (
+                  <TLink href={SITE.showUrl} block="close.show">
+                    {c.closeShow}
+                    <IconExternal size={14} />
+                  </TLink>
+                )}
+                <TLink to="/app" block={launched && c.closeLive ? "close.app.live" : undefined}>
+                  {launched && c.closeLive ? `${SITE.playerName}, ${c.closeLive}` : SITE.playerName}
+                  <IconArrow size={15} />
+                </TLink>
+              </p>
+            </div>
+          </Container>
+        </Section>
+      )}
     </>
   );
 }

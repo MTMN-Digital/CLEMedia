@@ -1,4 +1,4 @@
-import { line, list, type BlockDef } from "@/lib/blockdefs";
+import { type BlockDef, line, slot, list } from "@/lib/blockdefs";
 import {
   REFUSAL_ITEMS,
   QUESTION_ITEMS,
@@ -112,4 +112,15 @@ export const CMS: BlockDef[] = [
     ],
     QUESTION_ITEMS, { min: 1, max: 12 },
   ),
+  line(P, "Title block", "doc.publisher", "Small line above the heading (the company name)", `${EAI}: DocPublisher`),
+  line(P, "Contents list", "contents.summary", "Contents list: the count on the phone bar (hide it to remove the whole contents list)", `${EAI}: DocContents summary`),
+  line(P, "2 How an episode is made", "phase.tools_mark", "Mark beside the tools step in place of a number", `${EAI}: subClauses`),
+  line(P, "2 How an episode is made", "phase.word", "Word before each phase number, e.g. (phase 01)", `${EAI}: subClauses`),
+  line(P, "Search and sharing", "seo.title", "Page title in the browser tab and in search results", `${EAI}: Seo title`),
+  line(P, "Search and sharing", "seo.description", "Description under the title in search results and shared links", `${EAI}: Seo description`),
+  slot(P, "Figure 1", "slot.after-title", "Your own sections after the title block and Figure 1"),
+  slot(P, "2 How an episode is made", "slot.after-made", "Your own sections after how an episode is made (clause 2)"),
+  slot(P, "4 What a tool is never used for", "slot.after-never", "Your own sections after what a tool is never used for (clause 4)"),
+  slot(P, "5 Six commitments", "slot.after-commitments", "Your own sections after the six commitments (clause 5)"),
+  slot(P, "Appendix A", "slot.after-document", "Your own sections after the questions, before the documents shelf"),
 ];

@@ -1,9 +1,9 @@
 import { type ReactNode, useCallback, useRef, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Seo } from "@/components/Seo";
-import { Lead, Section, TextLink, Container, Kicker, Button } from "@/components/ui";
-import { IconDownload, IconArrow } from "@/components/icons";
-import { ClosingLine } from "@/components/ClosingLine";
+import { Container, Section } from "@/components/ui";
+import { TLink, Btn, Kick, Lede } from "@/components/shop/bits";
+import { IconArrow, IconExternal, IconDownload } from "@/components/icons";
 import { Docket } from "@/components/shop/Docket";
 import { fileFormat, formatLabel } from "@/components/shop/catalogue";
 import { COPY } from "@/components/shop/copy";
@@ -81,12 +81,13 @@ const BODY_GRID = "grid gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] 
 
 /** The opening of every state: a status, the sentence as a plain h1, and
  *  the state's action directly under it. Type only. */
-function Head({ kicker, title, actions }: { title: string; kicker: string; actions?: ReactNode }) {
+function Head({ kicker, title, actions, kickerKey, titleKey }: { title: string; kickerKey: string; actions?: ReactNode; titleKey?: string; kicker: string }) {
+  if (!kicker && !title && !actions) return null;
   return (
     <Section labelledBy="download-h" pad={["normal", "close"]}>
       <Container width="wide">
-        <Kicker className="eyebrow-sm">{kicker}</Kicker>
-        <h1 id="download-h" className="t-h1 mt-6 max-w-[20ch]">{title}</h1>
+        {kicker && <Kick block={kickerKey} className="eyebrow-sm">{kicker}</Kick>}
+        {title && <h1 id="download-h" data-cms-block={titleKey} className={`t-h1 ${kicker ? "mt-6 " : ""}max-w-[20ch]`}>{title}</h1>}
         {actions && <div className="mt-8 flex flex-wrap gap-4">{actions}</div>}
       </Container>
     </Section>
@@ -123,6 +124,17 @@ export default function Download() {
   const pendingFoot = t("download.pending.docket.foot");
   const retry = t("download.retry");
   const contact = t("download.contact");
+  const readyFile = t("download.ready.file.k");
+  const readyFormat = t("download.ready.format.k");
+  const readyUntil = t("download.ready.until.k");
+  const readyForK = t("download.ready.for.k");
+  const readyForV = t("download.ready.for.v");
+  const readyUsedK = t("download.ready.used.k");
+  const readyUsedOf = t("download.ready.used.of");
+  const readySuffix = t("download.ready.suffix");
+  const readyButton = t("download.ready.button");
+  const seoTitle = t("download.seo.title");
+  const seoDescription = t("download.seo.description");
   const errLabel = t("download.error.docket.label");
   const errFoot = t("download.error.docket.foot");
   const pendingRows = useList("shop", "download.pending.rows", PENDING_ROWS);
@@ -189,20 +201,23 @@ export default function Download() {
     void fetchLink();
   }, [fetchLink]);
 
+
   return (
     <>
-      <Seo title="Your download" description="Download your purchase." path={`/download/${token ?? ""}`} noIndex />
+      <Seo title={seoTitle || COPY["download.seo.title"]} description={seoDescription || COPY["download.seo.description"]} path={`/download/${token ?? ""}`} noIndex />
 
       {/* ─── Getting the link. Announced, because the state changes under the
           reader without anything being clicked. ─── */}
       {state.k === "loading" && (
         <div role="status" aria-live="polite">
-          <Head kicker={paid} title={loadingTitle} />
-          <Section pad={["close", "normal"]}>
-            <Container width="wide">
-              <Lead className="max-w-[44ch]">{loadingLead}</Lead>
-            </Container>
-          </Section>
+          <Head kicker={paid} title={loadingTitle} kickerKey="download.paid.kicker" titleKey="download.loading.title" />
+          {loadingLead && (
+            <Section pad={["close", "normal"]}>
+              <Container width="wide">
+                <Lede block="download.loading.lead" className="max-w-[44ch]">{loadingLead}</Lede>
+              </Container>
+            </Section>
+          )}
         </div>
       )}
 
@@ -214,51 +229,64 @@ export default function Download() {
         <>
           <Head
             kicker={paid}
-            title={`${state.title} is ready.`}
+            kickerKey="download.paid.kicker"
+            title={`${state.title}${readySuffix ? ` ${readySuffix}` : ""}`}
+            titleKey="download.ready.suffix"
             actions={
-              <Button href={state.url} size="large" className="w-full justify-center sm:w-auto">
-                Download {state.title}
+              <Btn href={state.url} size="large" className="w-full justify-center sm:w-auto" block="download.ready.button">
+                {readyButton ? `${readyButton} ` : ""}{state.title}
                 <IconDownload size={19} />
-              </Button>
+              </Btn>
             }
           />
           <Section pad={["close", "normal"]}>
             <Container width="wide">
               <div className={BODY_GRID}>
                 <div>
-                  <Lead className="max-w-[44ch]">
-                    {readyLead}
-                  </Lead>
+                  {readyLead && (
+                    <Lede block="download.ready.lead" className="max-w-[44ch]">
+                      {readyLead}
+                    </Lede>
+                  )}
 
-                  <p className="t-body mt-6 max-w-[46ch] text-body">
-                    {fileFormat(state.url) === "pdf" ? readyPdf : readyZip}
-                  </p>
+                  {(fileFormat(state.url) === "pdf" ? readyPdf : readyZip) && (
+                    <p data-cms-block={fileFormat(state.url) === "pdf" ? "download.ready.pdf" : "download.ready.zip"} className="t-body mt-6 max-w-[46ch] text-body">
+                      {fileFormat(state.url) === "pdf" ? readyPdf : readyZip}
+                    </p>
+                  )}
 
-                  <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4 border-t-[1.5px] border-rule pt-7">
-                    <TextLink to="/shop">
-                      {back}
-                      <IconArrow size={15} />
-                    </TextLink>
-                    <TextLink to="/contact">
-                      {wrong}
-                      <IconArrow size={15} />
-                    </TextLink>
-                  </div>
+                  {(back || wrong) && (
+                    <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4 border-t-[1.5px] border-rule pt-7">
+                      {back && (
+                        <TLink to="/shop" block="download.back">
+                          {back}
+                          <IconArrow size={15} />
+                        </TLink>
+                      )}
+                      {wrong && (
+                        <TLink to="/contact" block="download.wrong">
+                          {wrong}
+                          <IconArrow size={15} />
+                        </TLink>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="lg:pt-2">
                   <Docket
                     label={readyLabel}
+                    blocks={{ label: "download.ready.docket.label", foot: "download.ready.docket.foot" }}
                     rows={[
-                      { k: "File", v: state.title },
-                      { k: "Format", v: formatLabel(fileFormat(state.url)) },
+                      { k: readyFile, v: state.title },
+                      { k: readyFormat, v: formatLabel(fileFormat(state.url)) },
                       ...(expiryLabel(state.expiresAt)
-                        ? [{ k: "Link works until", v: expiryLabel(state.expiresAt) as string, strong: true }]
-                        : [{ k: "Link works for", v: "24 hours", strong: true }]),
-                      { k: "Downloads used", v: `${state.used} of ${state.allowed}`, strong: true },
+                        ? [{ k: readyUntil, v: expiryLabel(state.expiresAt) as string, strong: true }]
+                        : [{ k: readyForK, v: readyForV, strong: true }]),
+                      { k: readyUsedK, v: `${state.used} ${readyUsedOf} ${state.allowed}`, strong: true },
                       { k: accountK, v: accountV },
                     ]}
-                    foot={<>{readyFoot}</>}
+                    foot={readyFoot ? <>{readyFoot}</> : null}
                   />
                 </div>
               </div>
@@ -272,36 +300,49 @@ export default function Download() {
         <>
           <Head
             kicker={paid}
+            kickerKey="download.paid.kicker"
             title={pendingTitle}
+            titleKey="download.pending.title"
             actions={
-              <>
-                <Button to="/contact">
-                  {pendingReceipt}
-                  <IconArrow size={16} />
-                </Button>
-                <Button to="/shop" variant="quiet">
-                  {back}
-                </Button>
-              </>
+              (pendingReceipt || back) ? (
+                <>
+                  {pendingReceipt && (
+                    <Btn to="/contact" block="download.pending.receipt">
+                      {pendingReceipt}
+                      <IconArrow size={16} />
+                    </Btn>
+                  )}
+                  {back && (
+                    <Btn to="/shop" variant="quiet" block="download.back">
+                      {back}
+                    </Btn>
+                  )}
+                </>
+              ) : undefined
             }
           />
           <Section pad={["close", "normal"]}>
             <Container width="wide">
               <div className={BODY_GRID}>
                 <div>
-                  <Lead className="max-w-[46ch]">
-                    {pendingLead}
-                  </Lead>
-                  <p className="t-body mt-6 max-w-[46ch] text-body">
-                    {pendingNote}
-                  </p>
+                  {pendingLead && (
+                    <Lede block="download.pending.lead" className="max-w-[46ch]">
+                      {pendingLead}
+                    </Lede>
+                  )}
+                  {pendingNote && (
+                    <p data-cms-block="download.pending.note" className={`t-body ${pendingLead ? "mt-6 " : ""}max-w-[46ch] text-body`}>
+                      {pendingNote}
+                    </p>
+                  )}
                 </div>
 
                 <div className="lg:pt-2">
                   <Docket
                     label={pendingLabel}
                     rows={pendingRows}
-                    foot={<>{pendingFoot}</>}
+                    blocks={{ label: "download.pending.docket.label", rows: "download.pending.rows", foot: "download.pending.docket.foot" }}
+                    foot={pendingFoot ? <>{pendingFoot}</> : null}
                   />
                 </div>
               </div>
@@ -318,40 +359,52 @@ export default function Download() {
         <>
           <Head
             kicker={errKicker}
+            kickerKey="download.kicker"
             title={messages[state.code].h}
+            titleKey={`download.error.${state.code}.title`}
             actions={
               state.code === "server_error" ? (
+                (retry || contact) ? (
+                  <>
+                    {retry && <Btn block="download.retry" onClick={() => void fetchLink()}>{retry}</Btn>}
+                    {contact && (
+                      <Btn block="download.contact" to="/contact" variant="quiet">
+                        {contact}
+                        <IconArrow size={16} />
+                      </Btn>
+                    )}
+                  </>
+                ) : undefined
+              ) : (contact || back) ? (
                 <>
-                  <Button onClick={() => void fetchLink()}>{retry}</Button>
-                  <Button to="/contact" variant="quiet">
-                    {contact}
-                    <IconArrow size={16} />
-                  </Button>
+                  {contact && (
+                    <Btn block="download.contact" to="/contact">
+                      {contact}
+                      <IconArrow size={16} />
+                    </Btn>
+                  )}
+                  {back && (
+                    <Btn block="download.back" to="/shop" variant="quiet">
+                      {back}
+                    </Btn>
+                  )}
                 </>
-              ) : (
-                <>
-                  <Button to="/contact">
-                    {contact}
-                    <IconArrow size={16} />
-                  </Button>
-                  <Button to="/shop" variant="quiet">
-                    {back}
-                  </Button>
-                </>
-              )
+              ) : undefined
             }
           />
           <Section pad={["close", "normal"]}>
             <Container width="wide">
               <div className={BODY_GRID}>
                 <div role="alert">
-                  <Lead className="max-w-[46ch]">{messages[state.code].p}</Lead>
-                  {state.code === "server_error" && (
+                  {messages[state.code].p && (
+                    <Lede block={`download.error.${state.code}.body`} className="max-w-[46ch]">{messages[state.code].p}</Lede>
+                  )}
+                  {state.code === "server_error" && back && (
                     <p className="mt-7">
-                      <TextLink to="/shop">
+                      <TLink to="/shop" block="download.back">
                         {back}
                         <IconArrow size={15} />
-                      </TextLink>
+                      </TLink>
                     </p>
                   )}
                 </div>
@@ -363,7 +416,8 @@ export default function Download() {
                   <Docket
                     label={errLabel}
                     rows={errorRows}
-                    foot={<>{errFoot}</>}
+                    blocks={{ label: "download.error.docket.label", rows: "download.error.rows", foot: "download.error.docket.foot" }}
+                    foot={errFoot ? <>{errFoot}</> : null}
                   />
                 </div>
               </div>
@@ -374,13 +428,23 @@ export default function Download() {
 
       {/* ═══ The close, the same on every state: one line and one link, then
           the footer. ═══ */}
-      <Section as="div" pad={["tight", "open"]}>
-        <Container width="wide">
-          <ClosingLine rule link={{ href: SITE.showUrl, label: closeLink }}>
-            {closeLine}
-          </ClosingLine>
-        </Container>
-      </Section>
+      {(closeLine || closeLink) && (
+        <Section as="div" pad={["tight", "open"]}>
+          <Container width="wide">
+            <div className="hairline pt-8">
+              {closeLine && <p data-cms-block="download.close.line" className="t-lead max-w-[56ch] text-ink">{closeLine}</p>}
+              {closeLink && (
+                <p className={closeLine ? "mt-3" : ""}>
+                  <TLink href={SITE.showUrl} block="download.close.link">
+                    {closeLink}
+                    <IconExternal size={14} />
+                  </TLink>
+                </p>
+              )}
+            </div>
+          </Container>
+        </Section>
+      )}
     </>
   );
 }

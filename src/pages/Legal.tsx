@@ -1,19 +1,20 @@
 import { type ReactNode, useRef } from "react";
 import { Seo } from "@/components/Seo";
 import { Container, Section } from "@/components/ui";
-import { splitParagraphs, useSetting, useBlock } from "@/lib/content";
+import { useSectionHidden, useSetting, useBlock, splitParagraphs } from "@/lib/content";
+import { CmsSlot } from "@/components/CmsSlot";
+import { useSite } from "@/components/site/useSite";
 import { COMPANY_DEFAULT } from "@/lib/site";
 import {
-  DocStatus,
-  DocFoot,
   DocPublisher,
   longDate,
-  DocSheet,
-  REVISED_LABEL,
-  DocContents,
   DocumentsShelf,
   useActiveSection,
+  DocStatus,
+  DocContents,
   DocClause,
+  DocFoot,
+  DocSheet,
 } from "@/components/doc";
 import "@/components/legal/legal.css";
 
@@ -239,7 +240,7 @@ const DOCS: Record<DocId, Doc> = {
    the fallback the page renders when nothing has been saved.
 ---------------------------------------------------------------------------- */
 function copyFor(d: Doc): Record<string, string> {
-  const out: Record<string, string> = { title: d.title, intro: d.intro };
+  const out: Record<string, string> = { title: d.title, intro: d.intro, tab: d.tab, "seo.description": d.description };
   d.sections.forEach((s, i) => {
     out[`section.${i + 1}.heading`] = s.h;
     out[`section.${i + 1}.body`] = s.p.join("\n\n");
@@ -302,28 +303,44 @@ function Document({ doc }: { doc: DocId }) {
   const copy = LEGAL_COPY[doc];
   const title = useBlock(doc, "title", copy.title);
   const intro = useBlock(doc, "intro", copy.intro);
-  const sections = d.sections.map((_, i) => {
+  const description = useBlock(doc, "seo.description", copy["seo.description"]);
+  const coverHidden = useSectionHidden(doc, "Top of the page");
+  /* The three tab names, always read in the same order. */
+  const tabNames = ORDER.map((id) => useBlock(id, "tab", DOCS[id].tab));
+  const lawLabel = useSite("doc.law_label");
+  const lawValue = useSite("doc.law_value");
+  const revisedLabel = useSite("doc.revised_label");
+  const dealing = useSite("doc.dealing_label");
+  const unit = useSite("doc.contents_unit");
+  const all = d.sections.map((s, i) => {
     const n = i + 1;
     return {
+      n,
+      /* The registry's section name, from the published heading. */
+      hidden: useSectionHidden(doc, `Section ${n}: ${s.h}`),
       h: useBlock(doc, `section.${n}.heading`, copy[`section.${n}.heading`]),
       p: splitParagraphs(useBlock(doc, `section.${n}.body`, copy[`section.${n}.body`])),
     };
   });
+  /* A section the editor hid, or emptied of both heading and text, is left out
+     and the rest number on. */
+  const sections = all.filter((s) => !s.hidden && (s.h || s.p.length));
 
   /* One Set per render, walked in document order, so a term is marked at its
      first appearance in the document and nowhere else. */
   const used = new Set<string>();
   const marked = sections.map((s) => s.p.map((p) => markTerms(p, d.defined, used)));
+  const shownKey = `${doc}:${sections.map((s) => s.n).join(",")}`;
 
   /* Which section the reader is in: a mark in the index, nothing more. */
-  const active = useActiveSection(body, doc);
+  const active = useActiveSection(body, shownKey);
 
   const revised = longDate(DRAFTED);
-  const contents = sections.map((s, i) => ({ id: `s${i + 1}`, n: String(i + 1), label: s.h }));
+  const contents = sections.filter((s) => s.h).map((s) => ({ id: `s${sections.indexOf(s) + 1}`, n: String(sections.indexOf(s) + 1), label: s.h }));
 
   return (
     <>
-      <Seo title={title} description={d.description} path={`/${doc}`} />
+      <Seo title={title || copy.title} description={description || copy["seo.description"]} path={`/${doc}`} />
 
       {/* ═══ 1. THE DOCUMENT.
           Header, 40px of paper, then the tabs and the sheet, flush with the
@@ -338,7 +355,7 @@ function Document({ doc }: { doc: DocId }) {
             <DocSheet
               navLabel="Legal documents"
               width="legal"
-              tabs={ORDER.map((id) => ({ label: DOCS[id].tab, to: `/${id}`, current: id === doc }))}
+              tabs={ORDER.map((id, i) => ({ label: tabNames[i], to: `/${id}`, current: id === doc, block: id === doc ? "tab" : undefined }))}
             >
               {/* ─── The title block: the cover of the document, on the
                   document's own column lines.
@@ -349,10 +366,11 @@ function Document({ doc }: { doc: DocId }) {
                   wrappers dissolve (`contents`) and the five pieces take the
                   cover's reading order instead: publisher, name, intro,
                   status rows, trader. One DOM, two orders. ─── */}
+              {!coverHidden && (
               <div className="legal-title flex flex-col lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-16 xl:gap-x-20">
                 <div className="contents lg:block">
                   <div className="order-1">
-                    <DocPublisher>CL&Eacute; Family Media</DocPublisher>
+                    <DocPublisher />
                   </div>
                   {/* Plain ruled rows, no leader: the leader is the journal's.
                       Both facts are true in this file: the date is DRAFTED,
@@ -360,8 +378,8 @@ function Document({ doc }: { doc: DocId }) {
                   <DocStatus
                     className="order-4 mt-7 lg:mt-5"
                     rows={[
-                      { label: REVISED_LABEL, value: revised },
-                      { label: "Governing law", value: "Ireland" },
+                      { label: revisedLabel, value: revised },
+                      { label: lawLabel, value: lawValue },
                     ]}
                   />
                 </div>
@@ -370,8 +388,8 @@ function Document({ doc }: { doc: DocId }) {
                   {/* The document's name, which is the one heading on the site
                       allowed to be a label: a reader checking a company wants
                       "Terms", not a sentence about terms. */}
-                  <h1 className="t-h1 order-2 mt-4 max-w-[14ch] lg:mt-0">{title}</h1>
-                  <p className="t-lead order-3 mt-6 max-w-[56ch] text-ink">{intro}</p>
+                  {title && <h1 data-cms-block="title" className="t-h1 order-2 mt-4 max-w-[14ch] lg:mt-0">{title}</h1>}
+                  {intro && <p data-cms-block="intro" className="t-lead order-3 mt-6 max-w-[56ch] text-ink">{intro}</p>}
 
                   {/* Who the trader is, between its two rules, ruled the same
                       1.5px as the status rows so the cover is one weight of
@@ -380,9 +398,11 @@ function Document({ doc }: { doc: DocId }) {
                       already rule it, and its own pair printed every line
                       twice. */}
                   <div className="order-5 border-rule pt-6 lg:mt-9 lg:border-y-[1.5px] lg:py-5">
-                    <p className="font-mono text-[14px] uppercase tracking-[0.14em] text-muted">
-                      Who you are dealing with
-                    </p>
+                    {dealing && (
+                      <p className="font-mono text-[14px] uppercase tracking-[0.14em] text-muted">
+                        {dealing}
+                      </p>
+                    )}
                     <p className="t-body mt-2.5 max-w-[60ch] text-ink">
                       {COMPANY.legal}, registered in Ireland, company number {COMPANY.cro}. Registered
                       office: {COMPANY.office}. Trading as CL&Eacute; Family Media.
@@ -390,6 +410,7 @@ function Document({ doc }: { doc: DocId }) {
                   </div>
                 </div>
               </div>
+              )}
 
               {/* ─── The rail and the clauses, under one rule across the full
                   inner width of the sheet. The first clause's own top padding
@@ -397,25 +418,32 @@ function Document({ doc }: { doc: DocId }) {
                   "Contents" label at `lg`; on a phone the same pull cancels
                   the grid gap under the contents disclosure, leaving the
                   clause's own padding as the space between the two. ─── */}
-              <div className="mt-8 border-rule sm:mt-12 lg:border-t-[1.5px] lg:pt-12">
+              <div className={coverHidden ? "" : "mt-8 border-rule sm:mt-12 lg:border-t-[1.5px] lg:pt-12"}>
                 <div className="grid gap-9 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-16 xl:gap-x-20">
                   <DocContents
                     items={contents}
                     active={active}
-                    summary={`${sections.length} sections`}
+                    summary={[sections.length, unit].filter(Boolean).join(" ")}
                     id="legal-contents"
                   />
 
                   <div ref={body} className="-mt-9 max-w-[68ch] sm:-mt-11">
                     {sections.map((s, i) => (
-                      <DocClause key={i} id={`s${i + 1}`} n={String(i + 1)} title={s.h}>
+                      <DocClause
+                        key={s.n}
+                        id={`s${i + 1}`}
+                        n={String(i + 1)}
+                        title={s.h}
+                        titleBlock={`section.${s.n}.heading`}
+                        bodyBlock={`section.${s.n}.body`}
+                      >
                         {marked[i].map((para, j) => (
                           <p key={j}>{para}</p>
                         ))}
                       </DocClause>
                     ))}
 
-                    <DocFoot title={title} revised={revised} />
+                    <DocFoot title={title || copy.title} revised={revised} />
                   </div>
                 </div>
               </div>
@@ -428,7 +456,9 @@ function Document({ doc }: { doc: DocId }) {
           The four documents on the site, the Responsible AI position first,
           the one in hand marked rather than linked. Its closing sentence and
           the footer are the page's ending; there is no band. ═══ */}
+      <CmsSlot page={doc} k="slot.after-document" />
       <DocumentsShelf current={doc} />
+      <CmsSlot page={doc} k="slot.after-shelf" />
     </>
   );
 }

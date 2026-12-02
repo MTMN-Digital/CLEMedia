@@ -1,11 +1,12 @@
 import { Seo } from "@/components/Seo";
 import { Settle } from "@/components/Settle";
-import { ClosingLine } from "@/components/ClosingLine";
 import { Container, Section, TextLink } from "@/components/ui";
 import { Watermark } from "@/components/draw/Mark";
 import { PHASES } from "@/components/team/people";
 import { useTeam } from "@/components/team/useTeam";
-import { useBlock } from "@/lib/content";
+import { useSectionHidden, useBlock } from "@/lib/content";
+import { CmsSlot } from "@/components/CmsSlot";
+import { IconArrow } from "@/components/icons";
 import { COPY } from "@/components/teampage/copy";
 import { Faces } from "@/components/teampage/Faces";
 import { Register } from "@/components/teampage/Register";
@@ -65,14 +66,28 @@ export default function Team() {
   const expertsEmpty = useBlock("team", "experts.empty", COPY["experts.empty"]);
   const closeLead = useBlock("team", "close.lead", COPY["close.lead"]);
   const closeLink = useBlock("team", "close.link", COPY["close.link"]);
+  /* A hidden search title or description falls back to the default: a page
+     cannot go without them. */
+  const seoTitle = useBlock("team", "seo.title", COPY["seo.title"]) || COPY["seo.title"];
+  const seoDescription = useBlock("team", "seo.description", COPY["seo.description"]) || COPY["seo.description"];
+
+  /* Hide on the site: a hidden section renders none of its blocks. */
+  const hTop = useSectionHidden("team", "Top of the page");
+  const hPeople = useSectionHidden("team", "The people");
+  const hAdviser = useSectionHidden("team", "Adviser");
+  const hExperts = useSectionHidden("team", "Experts");
+  const hClose = useSectionHidden("team", "Closing");
+
+  const showTitle = !hTop && Boolean(heroTitle);
+  const showKey = !hPeople && Boolean(phasesLabel || registerKey || accountLead || accountLink);
+  const showClosing = !hClose && Boolean(closeLead || closeLink);
+  /* The paper band's foot padding belongs to whichever part comes last. */
+  const footAdviser = !showClosing && hExperts;
+  const footPeople = footAdviser && hAdviser;
 
   return (
     <>
-      <Seo
-        title="Team and advisers"
-        description="The people behind CLÉ Family Media: the core team and advisers, what each of them does on an episode, and the five phases every episode passes through, in the company's own words."
-        path="/team"
-      />
+      <Seo title={seoTitle} description={seoDescription} path="/team" />
 
       {/* ═══ 1. THE OPENING BAND: the label, the one paragraph, the faces.
           On the grove, the green of the knitted jumpers Finn and Fia wear in
@@ -83,80 +98,127 @@ export default function Team() {
       {/* `open` above, `normal` below: the plan asks for 96px under the
           second row's roles, and 88 is the nearest step the spacing contract
           has. */}
-      <Section className="bench grove mk-host" pad={["open", "normal"]} labelledBy="team-h">
-        <Watermark shape="sun" at="right" />
-        <Container width="wide">
-          {/* The masthead line: the label alone, the h1 in Calistoga. The
-              paragraph that sat beside it was cut on 2026-10-28 at the
-              client's request; the faces say it. */}
-          <Settle>
-            <h1 id="team-h" className="t-h1">
-              {heroTitle}
-            </h1>
-          </Settle>
+      {!hTop && (
+        <Section className="bench grove mk-host" pad={["open", "normal"]} labelledBy={showTitle ? "team-h" : undefined}>
+          <Watermark shape="sun" at="right" />
+          <Container width="wide">
+            {/* The masthead line: the label alone, the h1 in Calistoga. */}
+            {showTitle && (
+              <Settle>
+                <h1 id="team-h" className="t-h1" data-cms-block="hero.title">
+                  {heroTitle}
+                </h1>
+              </Settle>
+            )}
 
-          {/* The register's faces, in the register's order: TEAM then
-              ADVISORS, portraits only. Four and four at lg, two across on a
-              phone. */}
-          <div className="mt-10 lg:mt-14">
-            <Faces people={[...team, ...advisors]} />
-          </div>
-        </Container>
-      </Section>
-
-      {/* ═══ 2. THE REGISTER, on paper. ═══ */}
-      <Section className="bg-paper-2" pad={["none", "normal"]} labelledBy="register-h">
-        <Container width="wide">
-          <Settle className="pt-18">
-            {/* A label on a list, not a second headline, so `.t-h3`. */}
-            <h2 id="register-h" className="t-h3">
-              {registerHeading}
-            </h2>
-            {/* The key, one line: the five phase names in mono, then the
-                sentence in the company's words, then where the full account
-                is. Middle dots between the names, never a dash. */}
-            <p className="t-body mt-5 max-w-[78ch]">
-              <strong className="font-bold">{phasesLabel}</strong>{" "}
-              {PHASES.map((s, i) => (
-                <span key={s.n}>
-                  <span className="whitespace-nowrap font-mono text-[14px] uppercase tracking-[0.14em]">
-                    {Number(s.n)} {s.phase}
-                  </span>
-                  {i < PHASES.length - 1 ? " · " : ". "}
-                </span>
-              ))}
-              {registerKey} {accountLead}{" "}
-              <TextLink to="/ethical-ai" className="text-[17px]!">
-                {accountLink}
-              </TextLink>
-              .
-            </p>
-          </Settle>
-
-          <div className="mt-10 lg:mt-12">
-            <Register people={team} phases={PHASES} />
-          </div>
-
-          {/* The adviser block: a rule, a sub-head inside the set, the note,
-              then the row in the same shape. */}
-          <div className="hairline mt-16 pt-10 lg:mt-20 lg:pt-14">
-            <h2 className="t-h3">{adviserHeading}</h2>
-            <p className="t-body mt-3 max-w-[62ch]">{adviserLead}</p>
-            <div className="mt-10">
-              <Register people={advisors} phases={PHASES} />
+            {/* The register's faces, in the register's order: TEAM then
+                ADVISORS, portraits only. Four and four at lg, two across on a
+                phone. */}
+            <div className={showTitle ? "mt-10 lg:mt-14" : ""}>
+              <Faces people={[...team, ...advisors]} />
             </div>
-          </div>
+          </Container>
+        </Section>
+      )}
 
-          {/* Experts: specialists involved in the project, added in the admin
-              (people.type = 'expert'). Off the page until there is one; no
-              bundled list, so nothing here is ever invented. Each name links
-              out to their own site. */}
-          {/* Shown even while empty (David, 2026-11-02), with one plain line
-              in place of the list until Conor adds the first expert. */}
-          <div id="experts" className="hairline mt-16 scroll-mt-28 pt-10 lg:mt-20 lg:pt-14">
-              <h2 className="t-h3">{expertsHeading}</h2>
-              <p className="t-body mt-3 max-w-[62ch]">{expertsLead}</p>
-              {experts.length === 0 && <p className="t-body mt-10 max-w-[62ch] text-muted">{expertsEmpty}</p>}
+      <CmsSlot page="team" k="slot.after-faces" />
+
+      {/* ═══ 2. THE REGISTER, on paper. One band in four sections so editor
+          sections can sit between them; `flow-root` keeps each section's inner
+          margins inside its own paper. ═══ */}
+      {!hPeople && (
+        <Section className="bg-paper-2 flow-root" pad={footPeople ? ["none", "normal"] : "none"} labelledBy={registerHeading ? "register-h" : undefined}>
+          <Container width="wide">
+            {(registerHeading || showKey) && (
+              <Settle className="pt-18">
+                {/* A label on a list, not a second headline, so `.t-h3`. */}
+                {registerHeading && (
+                  <h2 id="register-h" className="t-h3" data-cms-block="register.heading">
+                    {registerHeading}
+                  </h2>
+                )}
+                {/* The key, one line: the five phase names in mono, then the
+                    sentence in the company's words, then where the full account
+                    is. Middle dots between the names, never a dash. */}
+                {showKey && (
+                  <p className="t-body mt-5 max-w-[78ch]">
+                    {phasesLabel && (
+                      <>
+                        <strong className="font-bold" data-cms-block="register.phases">{phasesLabel}</strong>{" "}
+                      </>
+                    )}
+                    {PHASES.map((s, i) => (
+                      <span key={s.n}>
+                        <span className="whitespace-nowrap font-mono text-[14px] uppercase tracking-[0.14em]">
+                          {Number(s.n)} {s.phase}
+                        </span>
+                        {i < PHASES.length - 1 ? " · " : ". "}
+                      </span>
+                    ))}
+                    {registerKey && (
+                      <>
+                        <span data-cms-block="register.key">{registerKey}</span>{" "}
+                      </>
+                    )}
+                    {accountLead && (
+                      <>
+                        <span data-cms-block="register.account">{accountLead}</span>{" "}
+                      </>
+                    )}
+                    {accountLink && (
+                      <>
+                        <span data-cms-block="register.account_link">
+                          <TextLink to="/ethical-ai" className="text-[17px]!">
+                            {accountLink}
+                          </TextLink>
+                        </span>
+                        .
+                      </>
+                    )}
+                  </p>
+                )}
+              </Settle>
+            )}
+
+            <div className={registerHeading || showKey ? "mt-10 lg:mt-12" : "pt-18"}>
+              <Register people={team} phases={PHASES} />
+            </div>
+          </Container>
+        </Section>
+      )}
+
+      <CmsSlot page="team" k="slot.after-register" />
+
+      {/* The adviser block: a rule, a sub-head inside the set, the note,
+          then the row in the same shape. */}
+      {!hAdviser && (
+        <Section as="div" className="bg-paper-2 flow-root" pad={footAdviser ? ["none", "normal"] : "none"}>
+          <Container width="wide">
+            <div className="hairline mt-16 pt-10 lg:mt-20 lg:pt-14">
+              {adviserHeading && <h2 className="t-h3" data-cms-block="adviser.heading">{adviserHeading}</h2>}
+              {adviserLead && <p className="t-body mt-3 max-w-[62ch]" data-cms-block="adviser.lead">{adviserLead}</p>}
+              <div className="mt-10">
+                <Register people={advisors} phases={PHASES} />
+              </div>
+            </div>
+          </Container>
+        </Section>
+      )}
+
+      {/* Experts: specialists involved in the project, added in the admin
+          (people.type = 'expert'). No bundled list, so nothing here is ever
+          invented. Each name links out to their own site. Shown even while
+          empty (David, 2026-11-02), with one plain line in place of the list
+          until Conor adds the first expert. */}
+      {!hExperts && (
+        <Section as="div" className="bg-paper-2 flow-root" pad={showClosing ? "none" : ["none", "normal"]}>
+          <Container width="wide">
+            <div id="experts" className="hairline mt-16 scroll-mt-28 pt-10 lg:mt-20 lg:pt-14">
+              {expertsHeading && <h2 className="t-h3" data-cms-block="experts.heading">{expertsHeading}</h2>}
+              {expertsLead && <p className="t-body mt-3 max-w-[62ch]" data-cms-block="experts.lead">{expertsLead}</p>}
+              {experts.length === 0 && expertsEmpty && (
+                <p className="t-body mt-10 max-w-[62ch] text-muted" data-cms-block="experts.empty">{expertsEmpty}</p>
+              )}
               {experts.length > 0 && (
               <ul className="mt-10 grid gap-x-14 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
                 {experts.map((m) => (
@@ -195,14 +257,32 @@ export default function Team() {
               </ul>
               )}
             </div>
+          </Container>
+        </Section>
+      )}
 
-          {/* ═══ 3. THE CLOSING: one line and one link, then the footer. The
-              reading order is team to Responsible AI. ═══ */}
-          <ClosingLine className="mt-18" link={{ to: "/ethical-ai", label: closeLink }}>
-            {closeLead}
-          </ClosingLine>
-        </Container>
-      </Section>
+      <CmsSlot page="team" k="slot.before-closing" />
+
+      {/* ═══ 3. THE CLOSING: one line and one link, then the footer. The
+          reading order is team to Responsible AI. Same markup as ClosingLine,
+          built here so either half can be hidden. ═══ */}
+      {showClosing && (
+        <Section as="div" className="bg-paper-2 flow-root" pad={["none", "normal"]}>
+          <Container width="wide">
+            <div className="mt-18">
+              {closeLead && <p className="t-lead max-w-[56ch] text-ink" data-cms-block="close.lead">{closeLead}</p>}
+              {closeLink && (
+                <p className="mt-3" data-cms-block="close.link">
+                  <TextLink to="/ethical-ai">
+                    {closeLink}
+                    <IconArrow size={15} />
+                  </TextLink>
+                </p>
+              )}
+            </div>
+          </Container>
+        </Section>
+      )}
     </>
   );
 }

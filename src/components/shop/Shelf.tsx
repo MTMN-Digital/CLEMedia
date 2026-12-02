@@ -67,7 +67,7 @@ export function Shelf({ products }: { products: Product[] }) {
  *  under them blank. The covers are bundled, so they are in the prerendered
  *  HTML and paint with the page instead of after the database answers; the
  *  first of them is this page's largest paint. */
-export function ShelfComing({ pending = false }: { pending?: boolean }) {
+export function ShelfComing({ pending = false, coming = "Coming soon" }: { coming?: string; pending?: boolean }) {
   return (
     <Settle as="ul" className="cat-shelf">
       {PACKS.map((pack, i) => {
@@ -97,7 +97,9 @@ export function ShelfComing({ pending = false }: { pending?: boolean }) {
                 <span className="cat-tag-title">{pack.title}</span>
                 {/* A non-breaking space while pending, so the tag keeps its
                     height and nothing moves when the line arrives. */}
-                <span className="cat-tag-meta">{pending ? "\u00a0" : `Coming soon · ${pack.books} books`}</span>
+                <span className="cat-tag-meta" data-cms-block={pending || !coming ? undefined : "shelf.coming"}>
+                  {pending ? "\u00a0" : `${coming ? `${coming} · ` : ""}${pack.books} books`}
+                </span>
               </span>
             </div>
           </li>

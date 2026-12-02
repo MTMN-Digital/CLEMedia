@@ -1,5 +1,8 @@
 import { type FormEvent, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
+import { useSiteSet, useSiteSectionHidden, useSiteTag } from "@/components/site/useSite";
+
+const KEYS = ["form.notify.placeholder", "form.notify.busy", "form.notify.error_server", "form.notify.error_network"] as const;
 
 /* ============================================================================
    The one email sign-up on the site.
@@ -19,6 +22,9 @@ export function NotifyForm({ cta, icon, done }: { done: string; cta: string; ico
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const hidden = useSiteSectionHidden("Forms");
+  const tag = useSiteTag();
+  const t = useSiteSet(KEYS);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -32,17 +38,18 @@ export function NotifyForm({ cta, icon, done }: { done: string; cta: string; ico
       });
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        setError(d.error ?? "Could not sign you up. Please try again.");
+        setError(d.error ?? t["form.notify.error_server"]);
       } else {
         setSent(true);
       }
     } catch {
-      setError("Could not sign you up. Please check your connection.");
+      setError(t["form.notify.error_network"]);
     } finally {
       setBusy(false);
     }
   }
 
+  if (hidden) return null;
   if (sent) {
     return (
       <p role="status" className="t-body mt-6">
@@ -64,12 +71,13 @@ export function NotifyForm({ cta, icon, done }: { done: string; cta: string; ico
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@example.com"
+          placeholder={t["form.notify.placeholder"]}
+          {...tag("form.notify.placeholder")}
           className="w-full rounded-full border-[1.5px] border-white/50 bg-white/10 px-5 py-3 text-[16px] text-white placeholder:text-white/60"
         />
       </div>
       <Button type="submit" disabled={busy}>
-        {busy ? "Signing up" : cta}
+        {busy ? t["form.notify.busy"] || cta : cta}
         {icon}
       </Button>
       {error && (

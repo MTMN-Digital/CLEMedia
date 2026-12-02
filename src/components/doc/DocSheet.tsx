@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { useSite } from "@/components/site/useSite";
 
 /* ============================================================================
    The document shell: a sheet of card with tabs on its top edge.
@@ -21,6 +22,8 @@ export interface DocTab {
   to?: string;
   /** The document in hand: raised into the sheet. */
   current?: boolean;
+  /** Block key of this tab's name, so the admin preview can find it. */
+  block?: string;
 }
 
 export function DocSheet({
@@ -43,18 +46,18 @@ export function DocSheet({
   const linked = tabs.some((t) => t.to);
   const row = (
     <>
-      {tabs.map((t) => {
+      {tabs.filter((t) => t.label).map((t) => {
         const cls = `flex min-h-[44px] items-center rounded-t-[7px] border-2 border-b-0 px-2.5 font-mono text-[14.5px] uppercase tracking-[0.06em] sm:px-4 sm:tracking-[0.14em] shadow-[inset_0_1px_0_rgba(255,255,255,0.55)] transition-colors ${
           t.current
             ? "border-raised bg-raised pb-0.5 text-ink"
             : "mt-1 border-sunken bg-sunken text-body hover:text-ink"
         }`;
         return t.to ? (
-          <Link key={t.label} to={t.to} aria-current={t.current ? "page" : undefined} className={cls}>
+          <Link key={t.to} to={t.to} aria-current={t.current ? "page" : undefined} className={cls} {...(t.block ? { "data-cms-block": t.block } : {})}>
             {t.label}
           </Link>
         ) : (
-          <span key={t.label} className={cls}>
+          <span key={t.label} className={cls} {...(t.block ? { "data-cms-block": t.block } : {})}>
             {t.label}
           </span>
         );
@@ -83,6 +86,9 @@ export function DocSheet({
 export const DOC_GRID = "grid gap-9 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-16 xl:gap-x-20";
 
 /** The mono publisher line at the head of every title block. */
-export function DocPublisher({ children = "CLÉ Family Media" }: { children?: ReactNode }) {
-  return <p className="font-mono text-[14px] uppercase tracking-[0.14em] text-muted">{children}</p>;
+export function DocPublisher({ children }: { children?: ReactNode }) {
+  const name = useSite("doc.publisher");
+  const shown = children ?? name;
+  if (!shown) return null;
+  return <p className="font-mono text-[14px] uppercase tracking-[0.14em] text-muted">{shown}</p>;
 }

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useSiteSectionHidden, useSite } from "@/components/site/useSite";
 
 /* ============================================================================
    The mission film.
@@ -112,6 +113,8 @@ export function MissionVideo({
   const video = useRef<HTMLVideoElement>(null);
   const [source, setSource] = useState<Rendition | null>(null);
   const [muted, setMuted] = useState(true);
+  const soundLabel = useSite("video.sound_on");
+  const soundHidden = useSiteSectionHidden("Film player");
 
   /* The src is set from an effect rather than at render so the choice is made
      against the real window, once, and so a server-rendered build of this page
@@ -189,14 +192,14 @@ export function MissionVideo({
         <track kind="captions" srcLang="en" label="English" src="/video/mission.en.vtt" default />
       </video>
 
-      {muted && (
+      {muted && soundLabel && !soundHidden && (
         <button
           type="button"
           onClick={turnSoundOn}
           className="absolute top-4 right-4 inline-flex items-center gap-2 rounded-full bg-ink/85 px-4 py-2 font-mono text-[14px] tracking-[0.12em] text-raised uppercase backdrop-blur-sm transition hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-raised"
         >
           <SpeakerOff />
-          Sound on
+          {soundLabel}
         </button>
       )}
     </div>

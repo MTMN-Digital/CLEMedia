@@ -1,5 +1,7 @@
 import "@/components/draw/draw.css";
 import "./routes.css";
+import { useBlock } from "@/lib/content";
+import { COPY } from "./copy";
 import type { RouteId } from "./RoutePicker";
 
 /* ============================================================================
@@ -35,6 +37,12 @@ import type { RouteId } from "./RoutePicker";
 export function TwoRoutes({ route }: { route: RouteId }) {
   const up = route === "ireland";
   const on = "routes__path--on";
+  const text = {
+    in: useBlock("case-study", "diagram.in", COPY["diagram.in"]),
+    up: useBlock("case-study", "diagram.up", COPY["diagram.up"]),
+    down: useBlock("case-study", "diagram.down", COPY["diagram.down"]),
+    out: useBlock("case-study", "diagram.out", COPY["diagram.out"]),
+  };
   const off = "ink-thin routes__path--off";
 
   return (
@@ -97,22 +105,30 @@ export function TwoRoutes({ route }: { route: RouteId }) {
           </g>
         </svg>
 
-        <p className="ink-label routes__at routes__at--in">One episode</p>
-        <p className="ink-label routes__at routes__at--up">Aistear, Ireland</p>
-        <p className="ink-label routes__at routes__at--down">EYFS, England</p>
-        <p className="ink-label routes__at routes__at--out">The same questionnaire</p>
+        {text.in && <p data-cms-block="diagram.in" className="ink-label routes__at routes__at--in">{text.in}</p>}
+        {text.up && <p data-cms-block="diagram.up" className="ink-label routes__at routes__at--up">{text.up}</p>}
+        {text.down && <p data-cms-block="diagram.down" className="ink-label routes__at routes__at--down">{text.down}</p>}
+        {text.out && <p data-cms-block="diagram.out" className="ink-label routes__at routes__at--out">{text.out}</p>}
       </div>
 
       {/* ── The phone reading ─────────────────────────────────────────── */}
       <ol className="routes__list">
-        <li><span className="ink-label">One episode</span></li>
-        <li className={`routes__list-branch ${up ? "routes__list-branch--on" : ""}`}>
-          <span className="ink-label">Aistear, Ireland</span>
-        </li>
-        <li className={`routes__list-branch ${up ? "" : "routes__list-branch--on"}`}>
-          <span className="ink-label">EYFS, England</span>
-        </li>
-        <li><span className="ink-label">The same questionnaire</span></li>
+        {text.in && (
+          <li><span data-cms-block="diagram.in" className="ink-label">{text.in}</span></li>
+        )}
+        {text.up && (
+          <li className={`routes__list-branch ${up ? "routes__list-branch--on" : ""}`}>
+            <span data-cms-block="diagram.up" className="ink-label">{text.up}</span>
+          </li>
+        )}
+        {text.down && (
+          <li className={`routes__list-branch ${up ? "" : "routes__list-branch--on"}`}>
+            <span data-cms-block="diagram.down" className="ink-label">{text.down}</span>
+          </li>
+        )}
+        {text.out && (
+          <li><span data-cms-block="diagram.out" className="ink-label">{text.out}</span></li>
+        )}
       </ol>
     </div>
   );

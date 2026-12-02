@@ -58,12 +58,16 @@ export function GetInTouch({ headingId }: { headingId: string }) {
           list was printed twice inside one band. The half of the sentence that
           was not a duplicate is the heading now, and the company's name is
           already the first word of the footer directly below. */}
-      <Settle>
-        <h2 id={headingId} className="t-h2 max-w-[32ch]">
-          {heading}
-        </h2>
-      </Settle>
+      {heading && (
+        <Settle>
+          <h2 id={headingId} className="t-h2 max-w-[32ch]" data-cms-block="touch.heading">
+            {heading}
+          </h2>
+        </Settle>
+      )}
 
+      {ROUTES.length > 0 && (
+      <div data-cms-block="touch.routes">
       <Settle className="hairline mt-14 grid gap-x-16 gap-y-10 pt-10 lg:mt-20 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
         {/* The one the brief puts first, at the size that says so. */}
         <Link to="/contact" className="group block">
@@ -96,6 +100,8 @@ export function GetInTouch({ headingId }: { headingId: string }) {
           ))}
         </ul>
       </Settle>
+      </div>
+      )}
 
     </>
   );

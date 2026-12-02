@@ -1,10 +1,28 @@
-import { para, list, line, type BlockDef } from "@/lib/blockdefs";
+import { list, type BlockDef, para, line, slot } from "@/lib/blockdefs";
 import { ELSEWHERE_ITEMS } from "@/components/contact/lists";
 
 /* Extra editable blocks for the "contact" page (Run 3). */
 const CONTACT = "src/pages/Contact.tsx";
 
 export const CMS: BlockDef[] = [
+  line("contact", "Search and sharing", "seo.title", "Page title shown in browser tabs and search results (the site name is added after it)", `${CONTACT}: Seo title`),
+  para("contact", "Search and sharing", "seo.description", "Description shown under the title in search results and when the page is shared", `${CONTACT}: Seo description`),
+  slot("contact", "Top of the page", "slot.before-form", "Your own sections at the top of the page, above the form"),
+  slot("contact", "The form", "slot.after-form", "Your own sections after the form and the people who read it"),
+  slot("contact", "Answered elsewhere", "slot.after-elsewhere", "Your own sections at the foot of the page, after the other-pages list"),
+  line("contact", "The form", "form.legend", "Question above the four choices on the form", `${CONTACT}: fieldset legend`),
+  line("contact", "The form", "form.field.name", "Label over the name box", `${CONTACT}: Name label`),
+  line("contact", "The form", "form.field.email", "Label over the email box", `${CONTACT}: Email label`),
+  line("contact", "The form", "form.field.organisation", "Label over the organisation box", `${CONTACT}: Organisation label`),
+  line("contact", "The form", "form.field.optional", "Small word after the organisation label", `${CONTACT}: optional note`),
+  line("contact", "The form", "form.field.message", "Label over the message box", `${CONTACT}: Message label`),
+  line("contact", "The form", "form.send", "Wording on the send button", `${CONTACT}: submit button`),
+  line("contact", "The form", "form.sending", "Wording on the send button while it is sending", `${CONTACT}: submit button busy`),
+  line("contact", "The form", "form.required", "Note beside the send button saying which boxes are needed", `${CONTACT}: required note`),
+  para("contact", "The form", "form.error.send", "Message when the message could not be sent", `${CONTACT}: send error`),
+  para("contact", "The form", "form.error.network", "Message when the connection failed while sending", `${CONTACT}: network error`),
+  line("contact", "The form", "form.registered.before", "Registered details, words between the company name and its number", `${CONTACT}: registered details`),
+  line("contact", "The form", "form.registered.after", "Registered details, sentence before the privacy policy link", `${CONTACT}: registered details`),
   line("contact", "The form", "form.to", "Line at the head of the form saying who the message goes to", `${CONTACT}: To row`),
   line("contact", "The form", "route.partnership.short", "Choice 1 on the form: short name", `${CONTACT}: route chips`),
   line("contact", "The form", "route.partnership.blurb", "Choice 1 on the form: line shown when it is picked", `${CONTACT}: route blurb`),

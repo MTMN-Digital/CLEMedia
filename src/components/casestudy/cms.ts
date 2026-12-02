@@ -1,10 +1,16 @@
-import { para, list, line, type BlockDef } from "@/lib/blockdefs";
+import { list, type BlockDef, para, line, slot } from "@/lib/blockdefs";
+import { SCALE, STATEMENTS, SETTINGS, OFFLINE, OPEN, AGES, SIZES, ROLES } from "./questions";
 import { IRELAND_THEMES, ENGLAND_THEMES, APART, STEP_BODIES, FOR_STUDY, ANSWERS } from "./lists";
 
 /* Extra editable blocks for the "case-study" page, owned by this page's folder.
    blocks.ts appends them to the registry. */
 const CS = "src/pages/CaseStudy.tsx";
 const P = "case-study" as const;
+const FORM = "The questionnaire form";
+const labels = (c: { label: string }[]) => c.map((x) => ({ label: x.label }));
+const choice = (key: string, what: string, c: { label: string }[]) =>
+  list(P, FORM, key, `The answers offered for ${what}`, `${CS}: Questionnaire`, "answer",
+    [{ name: "label", label: "Answer", kind: "line" }], labels(c), { min: c.length, max: c.length });
 
 export const CMS: BlockDef[] = [
   line(P, "Opening", "head.eyebrow", "Small label above the page title", `${CS}: mono line`),
@@ -40,4 +46,52 @@ export const CMS: BlockDef[] = [
     [{ name: "label", label: "Item", kind: "line" }, { name: "value", label: "Where it stands", kind: "paragraph" }], APART, { max: 6 }),
   list(P, "Your answers", "data.items", "How answers are handled", `${CS}: ANSWERS`, "question and answer",
     [{ name: "k", label: "Question", kind: "line" }, { name: "v", label: "Answer", kind: "paragraph" }], ANSWERS, { max: 10 }),
+  line(P, "Search and sharing", "seo.title", "Page title in search results and browser tabs", `${CS}: Seo`),
+  para(P, "Search and sharing", "seo.description", "Description shown in search results and when the page is shared", `${CS}: Seo`),
+  line(P, "Opening", "status.closed", "The study status while it is not open (top right of the opening and in the key facts)", `${CS}: status`),
+  line(P, "Opening", "status.open", "The study status once it is open", `${CS}: status`),
+  line(P, "Opening", "route.chips.legend", "Question above the Ireland and England buttons", `${CS}: RouteChips`),
+  line(P, "Opening", "route.ireland.chip", "Text of the Ireland button", `${CS}: RouteChips`),
+  line(P, "Opening", "route.england.chip", "Text of the England button", `${CS}: RouteChips`),
+  line(P, "Opening", "diagram.in", "Drawing label for the start of the route (keep it short, it sits beside a drawn line)", `${CS}: TwoRoutes`),
+  line(P, "Opening", "diagram.up", "Drawing label for the Ireland branch (keep it short)", `${CS}: TwoRoutes`),
+  line(P, "Opening", "diagram.down", "Drawing label for the England branch (keep it short)", `${CS}: TwoRoutes`),
+  line(P, "Opening", "diagram.out", "Drawing label for the end of the route (keep it short)", `${CS}: TwoRoutes`),
+  line(P, "The route", "route.ireland.framework", "Name of the Irish framework, heading of the panel", `${CS}: RoutePanel`),
+  line(P, "The route", "route.england.framework", "Name of the English framework, heading of the panel", `${CS}: RoutePanel`),
+  line(P, FORM, "form.closed.heading", "Heading of the notice above the questionnaire while the study is closed", `${CS}: Questionnaire`),
+  para(P, FORM, "form.closed.body", "Words of the notice above the questionnaire while the study is closed", `${CS}: Questionnaire`),
+  para(P, FORM, "form.draft", "Note above the questions saying they are a draft", `${CS}: Questionnaire`),
+  line(P, FORM, "form.route", "Words before the chosen route in the draft note", `${CS}: Questionnaire`),
+  line(P, FORM, "form.role.legend", "Question: your role", `${CS}: Questionnaire`),
+  line(P, FORM, "form.setting.legend", "Question: where you work", `${CS}: Questionnaire`),
+  line(P, FORM, "form.age.legend", "Question: age of the children", `${CS}: Questionnaire`),
+  line(P, FORM, "form.size.legend", "Question: size of the group", `${CS}: Questionnaire`),
+  line(P, FORM, "form.offline.legend", "Question: how much of the offline activity was done", `${CS}: Questionnaire`),
+  choice("form.role.options", "your role", ROLES),
+  choice("form.setting.options", "where you work", SETTINGS),
+  choice("form.age.options", "the age of the children", AGES),
+  choice("form.size.options", "the size of the group", SIZES),
+  choice("form.offline.options", "the offline activity", OFFLINE),
+  choice("form.scale.options", "each statement (strongly disagree to strongly agree)", SCALE),
+  line(P, FORM, "form.statements.intro", "Line above the statements to rate", `${CS}: Questionnaire`),
+  list(P, FORM, "form.statements", "The statements to rate (keep the same number and order)", `${CS}: STATEMENTS`, "statement",
+    [{ name: "text", label: "Statement", kind: "paragraph" }], STATEMENTS.map((s) => ({ text: s.text })), { min: STATEMENTS.length, max: STATEMENTS.length }),
+  list(P, FORM, "form.open", "The two open questions (keep the same number and order)", `${CS}: OPEN`, "question",
+    [{ name: "text", label: "Question", kind: "paragraph" }], OPEN.map((q) => ({ text: q.text })), { min: OPEN.length, max: OPEN.length }),
+  line(P, FORM, "form.optional", "Small word after optional questions", `${CS}: Questionnaire`),
+  line(P, FORM, "form.email.label", "Label of the optional email box", `${CS}: Questionnaire`),
+  line(P, FORM, "form.button.closed", "Button text while the study is closed", `${CS}: Questionnaire`),
+  line(P, FORM, "form.button.busy", "Button text while sending", `${CS}: Questionnaire`),
+  line(P, FORM, "form.button.send", "Button text once the study is open", `${CS}: Questionnaire`),
+  line(P, FORM, "form.note.closed", "Note beside the button while the study is closed", `${CS}: Questionnaire`),
+  line(P, FORM, "form.note.open", "Note beside the button once the study is open", `${CS}: Questionnaire`),
+  line(P, FORM, "form.error.save", "Message if the answers could not be saved", `${CS}: Questionnaire`),
+  line(P, FORM, "form.error.connection", "Message if the connection failed", `${CS}: Questionnaire`),
+  line(P, FORM, "form.thanks.heading", "Heading of the thank you after sending", `${CS}: Questionnaire`),
+  para(P, FORM, "form.thanks.body", "Words of the thank you after sending", `${CS}: Questionnaire`),
+  slot(P, "Opening", "slot.after-opening", "Your own sections after the opening and the route drawing"),
+  slot(P, "The four steps", "slot.after-steps", "Your own sections after the four steps"),
+  slot(P, "To be published", "slot.after-publication", "Your own sections after what will be published"),
+  slot(P, "Your answers", "slot.after-answers", "Your own sections after how answers are handled"),
 ];

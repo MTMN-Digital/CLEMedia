@@ -33,12 +33,23 @@ export const ROUTES: { framework: string; id: RouteId; label: string }[] = [
 
 /** The two radios, as chips. The legend is the question. */
 export function RouteChips({ route, onChange, className = "" }: { onChange: (r: RouteId) => void; className?: string; route: RouteId }) {
+  const legend = useBlock("case-study", "route.chips.legend", COPY["route.chips.legend"]);
+  const labels: Record<RouteId, string> = {
+    ireland: useBlock("case-study", "route.ireland.chip", COPY["route.ireland.chip"]),
+    england: useBlock("case-study", "route.england.chip", COPY["route.england.chip"]),
+  };
+  const shown = ROUTES.filter((r) => labels[r.id]);
+  if (!shown.length) return null;
   return (
     <fieldset className={className}>
-      <legend className="field-label">Where are you teaching?</legend>
+      {legend && (
+        <legend data-cms-block="route.chips.legend" className="field-label">
+          {legend}
+        </legend>
+      )}
       <div className="flex flex-wrap gap-2.5">
-        {ROUTES.map((r) => (
-          <label key={r.id} className="chip min-h-[44px]" data-on={route === r.id ? "" : undefined}>
+        {shown.map((r) => (
+          <label key={r.id} className="chip min-h-[44px]" data-on={route === r.id ? "" : undefined} data-cms-block={`route.${r.id}.chip`}>
             <input
               type="radio"
               name="study-route"
@@ -47,7 +58,7 @@ export function RouteChips({ route, onChange, className = "" }: { onChange: (r: 
               onChange={() => onChange(r.id)}
               className="sr-only"
             />
-            {r.label}
+            {labels[r.id]}
           </label>
         ))}
       </div>
@@ -62,21 +73,36 @@ export function RouteChips({ route, onChange, className = "" }: { onChange: (r: 
 export function RoutePanel({ route }: { route: RouteId }) {
   const current = ROUTES.find((r) => r.id === route)!;
   const id = current.id;
+  const framework = useBlock("case-study", `route.${id}.framework`, COPY[`route.${id}.framework`]);
   const summary = useBlock("case-study", `route.${id}.summary`, COPY[`route.${id}.summary`]);
   const themesLabel = useBlock("case-study", `route.${id}.themes.label`, COPY[`route.${id}.themes.label`]);
   const themes = useList("case-study", `route.${id}.themes`, id === "ireland" ? IRELAND_THEMES : ENGLAND_THEMES);
   return (
     <div aria-live="polite">
-      <h3 className="t-h3">{current.framework}</h3>
-      <p className="t-body mt-4 max-w-[56ch] text-body">{summary}</p>
-      <p className="field-label mt-7">{themesLabel}</p>
+      {framework && (
+        <h3 data-cms-block={`route.${id}.framework`} className="t-h3">
+          {framework}
+        </h3>
+      )}
+      {summary && (
+        <p data-cms-block={`route.${id}.summary`} className={`t-body max-w-[56ch] text-body ${framework ? "mt-4" : ""}`}>
+          {summary}
+        </p>
+      )}
+      {themesLabel && (
+        <p data-cms-block={`route.${id}.themes.label`} className="field-label mt-7">
+          {themesLabel}
+        </p>
+      )}
       {/* Two columns from `lg`, so the seven EYFS areas sit at the height of
           the four Aistear themes. Each row keeps its own rule. */}
-      <ul className="max-w-[56rem] border-t-[1.5px] border-rule lg:columns-2 lg:gap-x-12">
-        {themes.map((t, i) => (
-          <li key={i} className="t-body break-inside-avoid border-b-[1.5px] border-rule py-3 text-ink">{t.theme}</li>
-        ))}
-      </ul>
+      {themes.length > 0 && (
+        <ul data-cms-block={`route.${id}.themes`} className="max-w-[56rem] border-t-[1.5px] border-rule lg:columns-2 lg:gap-x-12">
+          {themes.map((t, i) => (
+            <li key={i} className="t-body break-inside-avoid border-b-[1.5px] border-rule py-3 text-ink">{t.theme}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

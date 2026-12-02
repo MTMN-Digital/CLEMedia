@@ -30,11 +30,16 @@ export function Docket({
   rows,
   foot,
   className = "",
+  blocks,
 }: {
-  className?: string;
-  label: string;
+  /** Run 4: the block keys of the label, the rows and the foot, so the admin
+   *  preview outlines each exactly. A hidden (empty) label or foot, or no
+   *  rows, renders nothing for that part. */
   rows: DocketRow[];
+  blocks?: { rows?: string; foot?: string; label?: string };
+  label: string;
   foot?: ReactNode;
+  className?: string;
 }) {
   return (
     <div className={className}>
@@ -56,10 +61,11 @@ export function Docket({
           is named outright except the eyebrow, which inherits, and which went
           cream on cream the first time this sat on the bench. */}
       <div className="docket border-[1.5px] border-t-0 border-rule bg-raised px-5 py-6 sm:px-7">
-        <p className="eyebrow">{label}</p>
+        {label && <p className="eyebrow" data-cms-block={blocks?.label}>{label}</p>}
 
-        <dl className="mt-5 font-mono text-[14px] leading-[1.5]">
-          {rows.map((r) => (
+        {rows.length > 0 && (
+        <dl className="mt-5 font-mono text-[14px] leading-[1.5]" data-cms-block={blocks?.rows}>
+          {rows.filter((r) => r.k).map((r) => (
             <div key={r.k} className="flex items-baseline gap-2 py-[7px]">
               <dt className={r.strong ? "text-ink" : "text-body"}>{r.k}</dt>
               {/* The leader. A receipt lines its figures up with dots. */}
@@ -76,8 +82,9 @@ export function Docket({
             </div>
           ))}
         </dl>
+        )}
 
-        {foot && <p className="mt-5 border-t-[1.5px] border-rule pt-5 text-[15px] leading-[1.6] text-body">{foot}</p>}
+        {foot && <p className="mt-5 border-t-[1.5px] border-rule pt-5 text-[15px] leading-[1.6] text-body" data-cms-block={blocks?.foot}>{foot}</p>}
       </div>
     </div>
   );

@@ -28,35 +28,49 @@ export function TheLineTable() {
   const tools = useList("ethical-ai", "line.tools.items", LINE_TOOL_ITEMS);
   const peopleLabel = useBlock("ethical-ai", "line.people", COPY["line.people"]);
   const toolsLabel = useBlock("ethical-ai", "line.tools", COPY["line.tools"]);
+  if (!people.length && !tools.length) return null;
+  const cols = "md:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] md:gap-x-8";
   return (
-    <dl className="border-t-[1.5px] border-rule">
-      <div className="grid gap-y-3 py-6 md:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] md:gap-x-8">
-        <dt className="font-mono text-[14px] uppercase tracking-[0.14em] text-body">{peopleLabel}</dt>
-        <dd>
-          <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
-            {people.map((p, i) => (
-              <li key={i} className="text-[17px] font-semibold leading-[1.3] text-ink">
-                {p.text}
-              </li>
-            ))}
-          </ul>
-        </dd>
-      </div>
+    <dl className={people.length ? "border-t-[1.5px] border-rule" : ""}>
+      {people.length > 0 && (
+        <div className={`grid gap-y-3 py-6 ${peopleLabel ? cols : ""}`}>
+          {peopleLabel && (
+            <dt data-cms-block="line.people" className="font-mono text-[14px] uppercase tracking-[0.14em] text-body">
+              {peopleLabel}
+            </dt>
+          )}
+          <dd>
+            <ul data-cms-block="people.items" className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+              {people.map((p, i) => (
+                <li key={i} className="text-[17px] font-semibold leading-[1.3] text-ink">
+                  {p.text}
+                </li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+      )}
       {/* The boundary. Red, 3px: the only accent rule on the page outside the
           drawing, and the line the clause heading states in words. */}
-      <div className="grid gap-y-3 border-t-[3px] border-red-deep py-6 md:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] md:gap-x-8">
-        <dt className="font-mono text-[14px] uppercase tracking-[0.14em] text-body">{toolsLabel}</dt>
-        <dd>
-          <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
-            {tools.map((t, i) => (
-              <li key={i} className="text-[17px] leading-[1.3] text-body">
-                <strong className="font-semibold text-ink">{t.name}</strong>
-                <span className="block text-[15px] leading-[1.5]">{t.does}</span>
-              </li>
-            ))}
-          </ul>
-        </dd>
-      </div>
+      {tools.length > 0 && (
+        <div className={`grid gap-y-3 border-t-[3px] border-red-deep py-6 ${toolsLabel ? cols : ""}`}>
+          {toolsLabel && (
+            <dt data-cms-block="line.tools" className="font-mono text-[14px] uppercase tracking-[0.14em] text-body">
+              {toolsLabel}
+            </dt>
+          )}
+          <dd>
+            <ul data-cms-block="line.tools.items" className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+              {tools.map((t, i) => (
+                <li key={i} className="text-[17px] leading-[1.3] text-body">
+                  <strong className="font-semibold text-ink">{t.name}</strong>
+                  <span className="block text-[15px] leading-[1.5]">{t.does}</span>
+                </li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+      )}
     </dl>
   );
 }

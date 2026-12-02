@@ -13,6 +13,9 @@
    closing line. The paragraph beside the title and the one under the
    register's head were cut on 2026-10-28 at the client's request. */
 export const COPY: Record<string, string> = {
+  "seo.title": "Team and advisers",
+  "seo.description":
+    "The people behind CLÉ Family Media: the core team and advisers, what each of them does on an episode, and the five phases every episode passes through, in the company's own words.",
   "hero.title": "Team and advisers",
   "register.heading": "In their own words",
   "register.key":

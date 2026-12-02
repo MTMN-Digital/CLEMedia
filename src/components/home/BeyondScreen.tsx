@@ -62,17 +62,27 @@ export function BeyondScreen({ headingId }: { headingId: string }) {
           second line of the heading rather than as a block of explanation
           parked under it. The drawn rule between them is the kit's, so the
           separation is a mark rather than a margin. */}
-      <Settle>
-        <h2 id={headingId} className="t-display max-w-[11ch]">
-          {heading}
-        </h2>
-        <DrawnRule v={2} className="mt-8 max-w-[18rem]" />
-        <p className="mt-7 font-display text-[clamp(1.25rem,0.95rem+1.1vw,1.875rem)] leading-[1.26] tracking-[-0.005em]">
-          {lead}
-        </p>
-      </Settle>
+      {(heading || lead) && (
+        <Settle>
+          {heading && (
+            <h2 id={headingId} className="t-display max-w-[11ch]" data-cms-block="beyond.heading">
+              {heading}
+            </h2>
+          )}
+          {heading && lead && <DrawnRule v={2} className="mt-8 max-w-[18rem]" />}
+          {lead && (
+            <p
+              className={`${heading ? "mt-7 " : ""}font-display text-[clamp(1.25rem,0.95rem+1.1vw,1.875rem)] leading-[1.26] tracking-[-0.005em]`}
+              data-cms-block="beyond.lead"
+            >
+              {lead}
+            </p>
+          )}
+        </Settle>
+      )}
 
-      <div className="mt-14 grid gap-6 md:grid-cols-2 lg:mt-20 lg:gap-8">
+      {cards.length > 0 && (
+      <div data-cms-block="beyond.cards" className="mt-14 grid gap-6 md:grid-cols-2 lg:mt-20 lg:gap-8">
         {/* DRAWN, NOT CARD STOCK, since 2026-10-27. The edge is a path in the
             same hand as every other mark on the site rather than a radius and
             a shadow. See components/draw/kit.tsx. */}
@@ -90,6 +100,7 @@ export function BeyondScreen({ headingId }: { headingId: string }) {
           </Settle>
         ))}
       </div>
+      )}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { para, list, line, type BlockDef } from "@/lib/blockdefs";
+import { list, type BlockDef, para, line, slot } from "@/lib/blockdefs";
 import { STAGES, FINDINGS, ROUTES, FEEDBACK_PANELS, AI_RECORD, BEYOND_CARDS } from "@/components/home/lists";
 
 /* Extra editable blocks for the "home" page, owned by this page's folder.
@@ -12,6 +12,10 @@ export const CMS: BlockDef[] = [
   line("home", "Top of the page", "hero.eyebrow", "Small label, top left of the film", `${DIR}/HeroFilm.tsx: p.film-eyebrow`),
   line("home", "Top of the page", "hero.ages", "Age range beside that label", `${DIR}/HeroFilm.tsx: p.film-eyebrow span`),
   line("home", "Top of the page", "hero.note", "Short line, top right of the film", `${DIR}/HeroFilm.tsx: p.film-note`),
+  line("home", "Top of the page", "hero.title", "The three big words over the film", `${DIR}/HeroFilm.tsx: h1`),
+  line("home", "Top of the page", "hero.sound_on", "Film button that turns the sound on", `${DIR}/HeroFilm.tsx: sound button`),
+  line("home", "Top of the page", "hero.sound_off", "Film button that turns the sound off again", `${DIR}/HeroFilm.tsx: sound button`),
+  line("home", "Top of the page", "hero.cc", "Film button that shows the captions", `${DIR}/HeroFilm.tsx: CC button`),
   line("home", "Top of the page", "hero.cta_case", "Third button", `${DIR}/HeroFilm.tsx: third <Button> label`),
 
   list(
@@ -79,6 +83,12 @@ export const CMS: BlockDef[] = [
     AI_RECORD, { min: 1, max: 5 },
   ),
 
+  line("home", "Updates sign-up", "updates.cta", "Sign-up button", `${HOME}: NotifyForm cta`),
+  para("home", "Updates sign-up", "updates.done", "Message shown after someone signs up", `${HOME}: NotifyForm done`),
+
+  line("home", "Search and sharing", "seo.title", "Page title in search results and browser tabs", `${HOME}: Seo title`),
+  para("home", "Search and sharing", "seo.description", "Description under the title in search results", `${HOME}: Seo description`),
+
   line("home", "Get in touch", "touch.heading", "Headline", `${DIR}/GetInTouch.tsx: h2`),
   list(
     "home", "Get in touch", "touch.routes", "The people who might get in touch (first one is shown largest)",
@@ -93,5 +103,17 @@ export const CMS: BlockDef[] = [
   line("home", "The series", "slates.watch", "Link words at the foot of a released episode", `${DIR}/EpisodeSlate.tsx: last p`),
   line("home", "The series", "slates.guidance", "Small label before the guidance credit", `${DIR}/EpisodeSlate.tsx: dt`),
   line("home", "The series", "slates.passed_by", "Small label before the reviewer credit", `${DIR}/EpisodeSlate.tsx: dt`),
+  line("home", "The series", "slates.ep", "Short word before each episode number on the film strip", `${DIR}/EpisodeSlate.tsx: EP label`),
+  line("home", "The series", "slates.show", "Show name printed along the foot of each episode picture", `${DIR}/EpisodeSlate.tsx: slate strip`),
+  line("home", "The series", "filmstrip.count_word", "Word after the number of episodes above the film strip", `${DIR}/FilmStrip.tsx: count`),
+  line("home", "The series", "filmstrip.edge_long", "Film edge print on wide screens", `${DIR}/FilmStrip.tsx: edge print`),
+  line("home", "The series", "filmstrip.edge_short", "Film edge print on phones", `${DIR}/FilmStrip.tsx: edge print`),
   line("home", "The series", "filmstrip.hint", "Hint along the foot of the film strip", `${DIR}/FilmStrip.tsx: edge print`),
+
+  slot("home", "Top of the page", "slot.after-hero", "Your own sections after the film at the top"),
+  slot("home", "How an episode works", "slot.after-model", "Your own sections after the three stages"),
+  slot("home", "Feedback", "slot.after-feedback", "Your own sections after the feedback notes"),
+  slot("home", "The series", "slot.after-series", "Your own sections after the episodes"),
+  slot("home", "Who checks it", "slot.after-people", "Your own sections after the five-step film strip"),
+  slot("home", "Get in touch", "slot.after-touch", "Your own sections before the sign-up at the foot of the page"),
 ];

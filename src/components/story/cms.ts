@@ -1,4 +1,4 @@
-import { para, list, line, type BlockDef } from "@/lib/blockdefs";
+import { list, type BlockDef, para, line, slot } from "@/lib/blockdefs";
 import { DOG_ROWS } from "./copy";
 
 const STORY = "src/components/story/RealDogs.tsx";
@@ -12,5 +12,10 @@ export const CMS: BlockDef[] = [
     "story", "The real Finn and Fia", "dogs.rows", "Names under the two rows of photographs (first row, then second row)",
     `${STORY}: row figcaptions`, "name", [{ name: "name", label: "Name under the row", kind: "line" }], DOG_ROWS, { min: 2, max: 2 },
   ),
+  line("story", "Search and sharing", "seo.title", "Page title in search results and browser tabs", "src/pages/Story.tsx: Seo title"),
+  para("story", "Search and sharing", "seo.description", "Description under the page title in search results", "src/pages/Story.tsx: Seo description"),
+  slot("story", "The people who build it", "slot.after-letter", "Your own sections after the first half of the letter"),
+  slot("story", "Sign-off", "slot.after-signature", "Your own sections after the signature"),
+  slot("story", "The real Finn and Fia", "slot.after-photographs", "Your own sections after the photographs of the real dogs"),
   para("story", "The real Finn and Fia", "dogs.note", "Note under the photographs", `${STORY}: closing note`),
 ];

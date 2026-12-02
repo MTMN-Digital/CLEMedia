@@ -30,8 +30,9 @@ import { FOR_ITEMS } from "./lists";
 
 export function ForTheChild() {
   const items = useList("ethical-ai", "for.items", FOR_ITEMS);
+  if (!items.length) return null;
   return (
-    <dl className="border-b-[1.5px] border-rule">
+    <dl data-cms-block="for.items" className="border-b-[1.5px] border-rule">
       {items.map((f, i) => (
         <div key={i} className="hairline py-4">
           <dt className="font-mono text-[14px] uppercase tracking-[0.12em] text-body">{f.who}</dt>

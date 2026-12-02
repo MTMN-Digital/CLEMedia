@@ -3,13 +3,15 @@ import { useSearchParams, Link } from "react-router-dom";
 import { Seo } from "@/components/Seo";
 import { Settle } from "@/components/Settle";
 import { Figure } from "@/components/Figure";
-import { Button, Section, TextLink, Container } from "@/components/ui";
+import { Container, Section } from "@/components/ui";
+import { Btn, TLink } from "@/components/shop/bits";
+import { CmsSlot } from "@/components/CmsSlot";
 import { Watermark } from "@/components/draw/Mark";
 import { IconExternal, IconArrow, IconMail } from "@/components/icons";
 import { type Draft, type RouteId, Receipt, subjectFor } from "@/components/contact/Receipt";
 import { COMPANY_DEFAULT, SITE, LINKS_DEFAULT } from "@/lib/site";
 import { useTeam } from "@/components/team/useTeam";
-import { useBlock, useSetting, useList } from "@/lib/content";
+import { useList, useSectionHidden, useSetting, useBlock } from "@/lib/content";
 import { COPY } from "@/components/contact/copy";
 import { ELSEWHERE_ITEMS } from "@/components/contact/lists";
 import "@/components/contact/sheet.css";
@@ -171,6 +173,31 @@ export default function Contact() {
   const emailLabel = useBlock("contact", "form.email.label", COPY["form.email.label"]);
   const privacyLink = useBlock("contact", "form.privacy.link", COPY["form.privacy.link"]);
   const elsewhere = useList("contact", "else.items", ELSEWHERE_ITEMS);
+  const f = {
+    legend: useBlock("contact", "form.legend", COPY["form.legend"]),
+    name: useBlock("contact", "form.field.name", COPY["form.field.name"]),
+    email: useBlock("contact", "form.field.email", COPY["form.field.email"]),
+    organisation: useBlock("contact", "form.field.organisation", COPY["form.field.organisation"]),
+    optional: useBlock("contact", "form.field.optional", COPY["form.field.optional"]),
+    message: useBlock("contact", "form.field.message", COPY["form.field.message"]),
+    send: useBlock("contact", "form.send", COPY["form.send"]),
+    sending: useBlock("contact", "form.sending", COPY["form.sending"]),
+    required: useBlock("contact", "form.required", COPY["form.required"]),
+    errSend: useBlock("contact", "form.error.send", COPY["form.error.send"]),
+    errNet: useBlock("contact", "form.error.network", COPY["form.error.network"]),
+    regBefore: useBlock("contact", "form.registered.before", COPY["form.registered.before"]),
+    regAfter: useBlock("contact", "form.registered.after", COPY["form.registered.after"]),
+    seoTitle: useBlock("contact", "seo.title", COPY["seo.title"]),
+    seoDescription: useBlock("contact", "seo.description", COPY["seo.description"]),
+  };
+  const hideTop = useSectionHidden("contact", "Top of the page");
+  const hideForm = useSectionHidden("contact", "The form");
+  const hideReaders = useSectionHidden("contact", "Who reads it");
+  const hideElse = useSectionHidden("contact", "Answered elsewhere");
+  const showTitleRow = !hideTop && Boolean(title || lead);
+  const showReaders = !hideReaders && Boolean(readersHeading || readers.length || readersNote || readersLink);
+  const showMain = showTitleRow || !hideForm || showReaders;
+  const showElse = !hideElse && Boolean(elseHeading || elseLine || elsewhere.length);
 
   const subject = subjectFor(route, draft);
 
@@ -191,12 +218,12 @@ export default function Contact() {
       });
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        setError(d.error ?? "Could not send your message. Please try again.");
+        setError(d.error ?? (f.errSend || COPY["form.error.send"]));
       } else {
         setSent(true);
       }
     } catch {
-      setError("Could not send your message. Please check your connection.");
+      setError(f.errNet || COPY["form.error.network"]);
     } finally {
       setBusy(false);
     }
@@ -205,10 +232,12 @@ export default function Contact() {
   return (
     <>
       <Seo
-        title="Contact and partnerships"
-        description="Get in touch with CLÉ Family Media about partnership, distribution and investment, press enquiries, or anything else."
+        title={f.seoTitle || COPY["seo.title"]}
+        description={f.seoDescription || COPY["seo.description"]}
         path="/contact"
       />
+
+      <CmsSlot page="contact" k="slot.before-form" />
 
       {/* ═══ 1. THE TITLE ROW AND THE SHEET. One grid from the first pixel:
           the title row and the sheet row share the 40rem left column and the
@@ -216,46 +245,56 @@ export default function Contact() {
           and the readers column share the right column's edge. One Settle
           around both rows: the title lands first, the sheet and the readers
           60ms after. ═══ */}
+      {showMain && (
       <Section pad={["none", "normal"]} labelledBy="contact-h" className="mk-host pt-8 lg:pt-14">
         <Watermark shape="leaf" at="right" />
         <Container width="wide">
           <Settle>
-            <div className="grid gap-y-5 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:items-end lg:gap-x-16 xl:gap-x-24">
-              <h1 id="contact-h" className="t-h1">{title}</h1>
-              <p className="t-lead max-w-[44ch] text-body">{lead}</p>
-            </div>
+            {showTitleRow && (
+              <div className="grid gap-y-5 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:items-end lg:gap-x-16 xl:gap-x-24">
+                {title && <h1 id="contact-h" data-cms-block="title" className="t-h1">{title}</h1>}
+                {lead && <p data-cms-block="lead" className="t-lead max-w-[44ch] text-body">{lead}</p>}
+              </div>
+            )}
 
-            <div className="mt-8 grid gap-y-12 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:gap-x-16 xl:gap-x-24">
+            <div className={`${showTitleRow ? "mt-8 " : ""}grid gap-y-12 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:gap-x-16 xl:gap-x-24`}>
+              {!hideForm && (
               <div>
                 <h2 id="form-h" className="sr-only">Your message</h2>
 
                 {sent ? (
                   <div className="contact-sheet" role="status">
-                    <p className="eyebrow">{sentEyebrow}</p>
-                    <p className="t-h2 mt-4 font-display">{sentHeading}</p>
-                    <p className="t-lead mt-5 text-body">
-                      {sentLead}
-                    </p>
+                    {sentEyebrow && <p data-cms-block="sent.eyebrow" className="eyebrow">{sentEyebrow}</p>}
+                    {sentHeading && <p data-cms-block="sent.heading" className="t-h2 mt-4 font-display">{sentHeading}</p>}
+                    {sentLead && (
+                      <p data-cms-block="sent.lead" className="t-lead mt-5 text-body">
+                        {sentLead}
+                      </p>
+                    )}
                     <Receipt className="contact-receipt mt-8" route={route} draft={draft} sent />
-                    <div className="mt-8 flex flex-wrap gap-4">
-                      <Button to="/">{sentHome}<IconArrow size={16} /></Button>
-                      <Button to="/team" variant="quiet">{sentTeam}</Button>
-                    </div>
+                    {(sentHome || sentTeam) && (
+                      <div className="mt-8 flex flex-wrap gap-4">
+                        {sentHome && <Btn to="/" block="sent.home">{sentHome}<IconArrow size={16} /></Btn>}
+                        {sentTeam && <Btn to="/team" variant="quiet" block="sent.team">{sentTeam}</Btn>}
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <form className="contact-sheet" onSubmit={submit} aria-labelledby="form-h">
                     {/* The addressee, where a letter puts it: at the head of
                         the sheet. A plain ruled row, no leader. */}
-                    <dl className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b-[1.5px] border-rule pb-5">
-                      <dt className="field-label !mb-0 text-[15px]">{toLabel}</dt>
-                      <dd className="t-body text-ink">{toLine}</dd>
-                    </dl>
+                    {(toLabel || toLine) && (
+                      <dl className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b-[1.5px] border-rule pb-5">
+                        {toLabel && <dt data-cms-block="form.to.label" className="field-label !mb-0 text-[15px]">{toLabel}</dt>}
+                        {toLine && <dd data-cms-block="form.to" className="t-body text-ink">{toLine}</dd>}
+                      </dl>
+                    )}
 
                     <fieldset className="mt-7">
-                      <legend className="field-label">What is this about?</legend>
+                      <legend data-cms-block="form.legend" className={f.legend ? "field-label" : "sr-only"}>{f.legend || COPY["form.legend"]}</legend>
                       <div className="form-chips">
-                        {ROUTES.map((r) => (
-                          <label key={r.id} className="chip min-h-11" data-on={route === r.id ? "" : undefined}>
+                        {ROUTES.filter((r) => routeText[r.id].short).map((r) => (
+                          <label key={r.id} data-cms-block={`route.${r.id}.short`} className="chip min-h-11" data-on={route === r.id ? "" : undefined}>
                             <input
                               type="radio"
                               name="route"
@@ -268,9 +307,11 @@ export default function Contact() {
                           </label>
                         ))}
                       </div>
-                      <p className="t-sm mt-3 text-body">
-                        {routeText[route].blurb}
-                      </p>
+                      {routeText[route].blurb && (
+                        <p data-cms-block={`route.${route}.blurb`} className="t-sm mt-3 text-body">
+                          {routeText[route].blurb}
+                        </p>
+                      )}
                     </fieldset>
 
                     {/* The subject line, composing itself. subjectFor() is the
@@ -278,7 +319,7 @@ export default function Contact() {
                         route word is lower case because the API sends it
                         lower case. Not a box, not a card, not a heading. */}
                     <p className="form-subject mt-4" aria-live="polite">
-                      <span className="form-subject__label">{subjectLabel}</span>
+                      {subjectLabel && <span data-cms-block="form.subject.label" className="form-subject__label">{subjectLabel}</span>}
                       <span className="form-subject__line">
                         {subject.lead}{" "}
                         <span className="form-subject__from" data-empty={subject.from ? undefined : ""}>
@@ -295,17 +336,17 @@ export default function Contact() {
 
                     <div className="mt-8 grid gap-6 sm:grid-cols-2 sm:gap-x-6">
                       <div>
-                        <label htmlFor="name" className="field-label">Name</label>
+                        {f.name && <label htmlFor="name" data-cms-block="form.field.name" className="field-label">{f.name}</label>}
                         <input
-                          id="name" name="name" required autoComplete="name"
+                          id="name" name="name" required autoComplete="name" aria-label={f.name ? undefined : COPY["form.field.name"]}
                           value={draft.name} onChange={set("name")}
                           className="field-input"
                         />
                       </div>
                       <div>
-                        <label htmlFor="email" className="field-label">Email</label>
+                        {f.email && <label htmlFor="email" data-cms-block="form.field.email" className="field-label">{f.email}</label>}
                         <input
-                          id="email" name="email" type="email" required autoComplete="email"
+                          id="email" name="email" type="email" required autoComplete="email" aria-label={f.email ? undefined : COPY["form.field.email"]}
                           value={draft.email} onChange={set("email")}
                           className="field-input"
                         />
@@ -313,20 +354,23 @@ export default function Contact() {
                     </div>
 
                     <div className="mt-6">
-                      <label htmlFor="organisation" className="field-label">
-                        Organisation <span className="opt">(optional)</span>
-                      </label>
+                      {(f.organisation || f.optional) && (
+                        <label htmlFor="organisation" className="field-label">
+                          {f.organisation && <span data-cms-block="form.field.organisation">{f.organisation}</span>}{f.organisation && f.optional ? " " : ""}
+                          {f.optional && <span data-cms-block="form.field.optional" className="opt">{f.optional}</span>}
+                        </label>
+                      )}
                       <input
-                        id="organisation" name="organisation" autoComplete="organization"
+                        id="organisation" name="organisation" autoComplete="organization" aria-label={f.organisation || f.optional ? undefined : COPY["form.field.organisation"]}
                         value={draft.organisation} onChange={set("organisation")}
                         className="field-input"
                       />
                     </div>
 
                     <div className="mt-6">
-                      <label htmlFor="message" className="field-label">Message</label>
+                      {f.message && <label htmlFor="message" data-cms-block="form.field.message" className="field-label">{f.message}</label>}
                       <textarea
-                        id="message" name="message" rows={8} required
+                        id="message" name="message" rows={8} required aria-label={f.message ? undefined : COPY["form.field.message"]}
                         value={draft.message} onChange={set("message")}
                         className="field-textarea"
                       />
@@ -337,18 +381,20 @@ export default function Contact() {
                     )}
 
                     <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-                      <Button type="submit" disabled={busy}>
-                        {busy ? "Sending" : "Send message"}<IconMail size={16} />
-                      </Button>
-                      <p className="t-sm text-body">Name, email and message are required.</p>
+                      <Btn type="submit" disabled={busy} block="form.send">
+                        {busy ? f.sending : f.send || COPY["form.send"]}<IconMail size={16} />
+                      </Btn>
+                      {f.required && <p data-cms-block="form.required" className="t-sm text-body">{f.required}</p>}
                     </div>
 
                     {/* One line, not four bullets of implementation detail. The
                         page where an investor writes to the company is not the
                         place to explain the honeypot. */}
-                    <p className="t-sm mt-7 border-t-[1.5px] border-rule pt-5 text-body">
-                      {privacy}
-                    </p>
+                    {privacy && (
+                      <p data-cms-block="form.privacy" className="t-sm mt-7 border-t-[1.5px] border-rule pt-5 text-body">
+                        {privacy}
+                      </p>
+                    )}
 
                     {/* The registered details. The registered office is NOT
                         repeated here: legal pages only, because it is a family
@@ -356,16 +402,16 @@ export default function Contact() {
                         and naming them is what a reader of this page wants. */}
                     <dl className="mt-7 border-t-[1.5px] border-rule pt-5 text-[15px] leading-relaxed text-body">
                       <div className="flex flex-wrap gap-x-2">
-                        <dt className="font-semibold text-ink">{registeredLabel}</dt>
+                        {registeredLabel && <dt data-cms-block="form.registered.label" className="font-semibold text-ink">{registeredLabel}</dt>}
                         <dd>
-                          {company.legal}, registered in Ireland, company number{" "}
-                          {company.cro}. The registered office is at the head of the{" "}
-                          <TextLink to="/privacy">{privacyLink}</TextLink>.
+                          {company.legal}{f.regBefore && <>, <span data-cms-block="form.registered.before">{f.regBefore}</span></>}{" "}
+                          {company.cro}.{f.regAfter && <> <span data-cms-block="form.registered.after">{f.regAfter}</span></>}{privacyLink && <>{" "}
+                          <TLink to="/privacy" block="form.privacy.link">{privacyLink}</TLink>.</>}
                         </dd>
                       </div>
                       {email && (
                         <div className="mt-2 flex flex-wrap gap-x-2">
-                          <dt className="font-semibold text-ink">{emailLabel}</dt>
+                          {emailLabel && <dt data-cms-block="form.email.label" className="font-semibold text-ink">{emailLabel}</dt>}
                           <dd><a href={`mailto:${email}`} className="underline underline-offset-2 hover:text-ink">{email}</a></dd>
                         </div>
                       )}
@@ -373,15 +419,17 @@ export default function Contact() {
                   </form>
                 )}
               </div>
+              )}
 
               {/* ═══ 2. WHO READS WHAT YOU SEND. "The people who make it" as a
                   list a sender can verify: five faces at thumbnail, name and
                   role stacked, hairline rows. Held in view beside the sheet
                   on a wide screen; after it on a phone. Capped, because at
                   the content cap the column runs to 800px. ═══ */}
+              {showReaders && (
               <div className="lg:sticky lg:top-28 lg:max-w-[36rem] lg:self-start">
-                <h2 className="t-h3 max-w-[16ch]">{readersHeading}</h2>
-                <ul className="mt-6">
+                {readersHeading && <h2 data-cms-block="readers.heading" className="t-h3 max-w-[16ch]">{readersHeading}</h2>}
+                <ul className={readersHeading ? "mt-6" : ""}>
                   {readers.map((m) => (
                     <li
                       key={m.name}
@@ -404,15 +452,21 @@ export default function Contact() {
                     </li>
                   ))}
                 </ul>
-                <p className="max-w-[44ch] border-t-[1.5px] border-rule pt-5 text-[15px] leading-[1.6] text-ink">
-                  {readersNote}{" "}
-                  <TextLink to="/team">{readersLink}<IconArrow size={15} /></TextLink>
-                </p>
+                {(readersNote || readersLink) && (
+                  <p className="max-w-[44ch] border-t-[1.5px] border-rule pt-5 text-[15px] leading-[1.6] text-ink">
+                    {readersNote && <span data-cms-block="readers.note">{readersNote}</span>}{" "}
+                    {readersLink && <TLink to="/team" block="readers.link">{readersLink}<IconArrow size={15} /></TLink>}
+                  </p>
+                )}
               </div>
+              )}
             </div>
           </Settle>
         </Container>
       </Section>
+      )}
+
+      <CmsSlot page="contact" k="slot.after-form" />
 
       {/* ═══ 3. ANSWERED ELSEWHERE. The readers who came to read, not write,
           sent to the page that already answers them. A label over a list,
@@ -420,15 +474,18 @@ export default function Contact() {
           as hairline rows across the full width: an index is what a reader
           scanning for their own description wants. The page ends on this
           list; the footer is its closing. ═══ */}
+      {showElse && (
       <Section pad={["none", "normal"]} labelledBy="else-h">
         <Container width="wide">
           <div className="hairline pt-14 sm:pt-16">
-            <Settle className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
-              <h2 id="else-h" className="t-h3">{elseHeading}</h2>
-              <p className="t-sm text-body">{elseLine}</p>
-            </Settle>
+            {(elseHeading || elseLine) && (
+              <Settle className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
+                {elseHeading && <h2 id="else-h" data-cms-block="else.heading" className="t-h3">{elseHeading}</h2>}
+                {elseLine && <p data-cms-block="else.line" className="t-sm text-body">{elseLine}</p>}
+              </Settle>
+            )}
 
-            <Settle as="ul" className="mt-8">
+            <Settle as="ul" className={elseHeading || elseLine ? "mt-8" : ""}>
               {elsewhere.map((item, i) => {
                 const e = { ...item, ...TARGETS[i % TARGETS.length] };
                 const icon = e.href ? <IconExternal size={16} /> : <IconArrow size={16} />;
@@ -457,7 +514,7 @@ export default function Contact() {
                   /* No closing rule under the last row: the footer opens with
                      its own, and two hairlines 130px apart read as a mistake
                      rather than as a frame. */
-                  <li key={i} className="hairline">
+                  <li key={i} className="hairline" data-cms-block="else.items">
                     {e.to ? (
                       <Link to={e.to} className={cls}>{inner}</Link>
                     ) : (
@@ -473,6 +530,9 @@ export default function Contact() {
           </div>
         </Container>
       </Section>
+      )}
+
+      <CmsSlot page="contact" k="slot.after-elsewhere" />
     </>
   );
 }

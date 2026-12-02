@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { NotifyForm } from "@/components/NotifyForm";
 import { Seo } from "@/components/Seo";
-import { FactRows } from "@/components/FactRows";
+import { StatusRows } from "@/components/app/StatusRows";
+import { CmsSlot } from "@/components/CmsSlot";
 import { PupsMark } from "@/components/app/PupsMark";
 import { EpisodeSlates } from "@/components/app/EpisodeSlates";
 import { LearnMaterial, PAGE_CAPTIONS, COVERS_CAPTION } from "@/components/app/LearnMaterial";
@@ -13,7 +14,7 @@ import { Button, Section, TextLink, Container } from "@/components/ui";
 import { IconExternal, IconBell, IconArrow } from "@/components/icons";
 import type { AppSetting } from "@/lib/types";
 import { SITE, APP_LAUNCHED } from "@/lib/site";
-import { useList, useSetting, useImageBlock, useBlock } from "@/lib/content";
+import { useBlock, useSectionHidden, useImageBlock, useList, useSetting, useHidden } from "@/lib/content";
 import { type AppFeature, WATCH_ITEMS, PLAY_ITEMS, WALLS, GAMES, LEARN_ITEMS } from "@/components/app/items";
 import "@/components/app/sheet.css";
 
@@ -82,6 +83,14 @@ export const COPY: Record<string, string> = {
   "learn.title": STAGES[2].title,
   "learn.line": STAGES[2].line,
   "learn.covers_caption": COVERS_CAPTION,
+  "status.available": "Available now",
+  "status.in_development": "In development",
+  "next.cta": "Notify me",
+  "next.done": "Thanks. We will email you once, when it is live, and not for anything else.",
+  "seo.title_live": "The Pawsitive Pugs & Pals app",
+  "seo.title": "The Pawsitive Pugs & Pals app, coming soon",
+  "seo.description":
+    "The Pawsitive Pugs & Pals® app from CLÉ Family Media holds the Watch, Play, Learn model in one place: ad-free episodes of The Pawsitive Pugs & Pals, the songs, puzzles and games built from each one, and the printable and offline activities underneath. In development.",
 };
 
 /** The launch flag and the store links. APP_LAUNCHED in src/lib/site.ts is
@@ -117,18 +126,28 @@ function AnchorLink({ href, children }: { children: string; href: string }) {
 function StageLabel({ stage, items }: { items: AppFeature[]; stage: (typeof STAGES)[number] }) {
   return (
     <div>
-      <h3 className="t-h3 font-bold text-ink">{stage.title}</h3>
-      <p className="t-body mt-3 max-w-[40ch] text-ink">{stage.line}</p>
-      <ul className="mt-6 max-w-[44ch]">
-        {items.map((it, i) => (
-          <li key={i} className="t-body mt-4 text-body first:mt-0">
-            <span className="font-semibold text-ink">
-              <span>{it.title}</span>.
-            </span>{" "}
-            <span>{it.body}</span>
-          </li>
-        ))}
-      </ul>
+      {stage.title && (
+        <h3 data-cms-block={`${stage.id}.title`} className="t-h3 font-bold text-ink">
+          {stage.title}
+        </h3>
+      )}
+      {stage.line && (
+        <p data-cms-block={`${stage.id}.line`} className="t-body mt-3 max-w-[40ch] text-ink">
+          {stage.line}
+        </p>
+      )}
+      {items.length > 0 && (
+        <ul data-cms-block={`${stage.id}.items`} className="mt-6 max-w-[44ch]">
+          {items.map((it, i) => (
+            <li key={i} className="t-body mt-4 text-body first:mt-0">
+              <span className="font-semibold text-ink">
+                <span>{it.title}</span>.
+              </span>{" "}
+              <span>{it.body}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -136,6 +155,8 @@ function StageLabel({ stage, items }: { items: AppFeature[]; stage: (typeof STAG
 /* `grid-cols-1` and not a bare `grid`: a bare grid's implicit auto column
    grows to its widest child's max-content, and the Learn row's cover
    scroller is 800px of max-content on a 350px phone. minmax(0, 1fr) holds. */
+const launchedSeoKey = (launched: boolean) => (launched ? "seo.title_live" : "seo.title");
+
 const ROW = "grid grid-cols-1 gap-10 border-t-[1.5px] border-rule py-12 lg:grid-cols-[minmax(0,0.3fr)_minmax(0,1fr)] lg:gap-16 lg:py-16";
 const LABEL = "font-mono text-[14px] uppercase leading-[1.7] tracking-[0.16em] text-body";
 
@@ -190,6 +211,22 @@ export default function AppPage() {
   const learnLine = useBlock("app", "learn.line", COPY["learn.line"]);
   const coversCaption = useBlock("app", "learn.covers_caption", COPY["learn.covers_caption"]);
   const captions = useList("app", "learn.captions", PAGE_CAPTIONS);
+  const labelAvailable = useBlock("app", "status.available", COPY["status.available"]);
+  const labelInDev = useBlock("app", "status.in_development", COPY["status.in_development"]);
+  const nextCta = useBlock("app", "next.cta", COPY["next.cta"]);
+  const nextDone = useBlock("app", "next.done", COPY["next.done"]);
+  const seoTitle = useBlock("app", launchedSeoKey(launched), launched ? COPY["seo.title_live"] : COPY["seo.title"]);
+  const seoDescription = useBlock("app", "seo.description", COPY["seo.description"]);
+  const captureHidden = useHidden("app", "device.capture");
+
+  const hideTop = useSectionHidden("app", "Top of the page");
+  const hideStatus = useSectionHidden("app", "Status");
+  const hideContents = useSectionHidden("app", "What is in it");
+  const hideWalls = useSectionHidden("app", "What it will not do");
+  const hideCheck = useSectionHidden("app", "Who checks it");
+  const hideNext = useSectionHidden("app", "Hear when it lands");
+  const hideClose = useSectionHidden("app", "Closing");
+
   const stages: typeof STAGES = [
     { ...STAGES[0], title: watchTitle, line: watchLine },
     { ...STAGES[1], title: playTitle, line: playLine },
@@ -197,11 +234,16 @@ export default function AppPage() {
   ];
   const [watch, play, learn] = stages;
 
+  const showCheck = !hideCheck && Boolean(checkLine || checkLink);
+  const showWalls = !hideWalls && Boolean(wallsHeading || wallsLead || walls.length);
+  const showNotify = !hideNext && Boolean(nextHeading || nextLead || nextCta || (!launched && nextNote));
+  const showClose = !hideClose && Boolean(closeLine || closeShop || closeShow);
+
   return (
     <>
       <Seo
-        title={launched ? "The Pawsitive Pugs & Pals app" : "The Pawsitive Pugs & Pals app, coming soon"}
-        description="The Pawsitive Pugs & Pals® app from CLÉ Family Media holds the Watch, Play, Learn model in one place: ad-free episodes of The Pawsitive Pugs & Pals, the songs, puzzles and games built from each one, and the printable and offline activities underneath. In development."
+        title={seoTitle || (launched ? COPY["seo.title_live"] : COPY["seo.title"])}
+        description={seoDescription || COPY["seo.description"]}
         path="/app"
       />
 
@@ -209,182 +251,275 @@ export default function AppPage() {
           the name, the descriptor and the three stage tabs in the left column,
           vertically centred on the drawn device at the right; on a phone the
           title block, then the device, then the tabs. Under all of it the
-          status rows, plain ruled, no leaders. No image behind anything, no
-          band, no button pair: the two actions the old hero carried are the
-          links in the UNTIL THEN row. ═══ */}
-      <div className="pt-10 sm:pt-14">
-        <Container width="wide">
-          <PupsPlayerWalkthrough
-            episodes={episodes}
-            capture={capture}
-            stages={stages}
-            lead={
-              <div>
-                <PupsMark className="h-11 w-11 text-navy lg:h-14 lg:w-14" />
-                <h1 className="t-h1 mt-5 text-ink">
-                  {name}
-                  <sup className="relative top-[-0.1em] ml-[0.08em] text-[0.4em] font-sans font-semibold tracking-normal">&trade;</sup>
-                </h1>
-                <p className="t-lead mt-6 max-w-[40ch] text-ink">{citeShow(lead, true)}</p>
-              </div>
-            }
-            credit={
-              capture ? null : (
-                <p className="mt-6 text-right font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body">
-                  {credit}
-                </p>
-              )
-            }
-            after={
-              <FactRows
-                rows={[
-                  { label: labelStatus, value: launched ? "Available now" : "In development" },
-                  { label: labelHolds, value: citeShow(holds) },
-                  { label: labelFor, value: forWhom },
-                  {
-                    label: labelStores,
-                    value:
-                      liveLinks.length > 0 ? (
-                        <span className="flex flex-wrap gap-3">
-                          {liveLinks.map((l) => (
-                            <Button key={l.label} href={l.href}>
-                              {l.label}
-                              <IconExternal size={15} />
-                            </Button>
-                          ))}
-                        </span>
-                      ) : (
-                        storesEmpty
-                      ),
-                  },
-                  {
-                    label: labelUntil,
-                    value: (
-                      <>
-                        <span>{untilLead}</span>{" "}
-                        <AnchorLink href="#released">{untilLink}</AnchorLink>
-                        {!launched && (
-                          <>
-                            {" "}&middot; <AnchorLink href="#notify">{untilNotify}</AnchorLink>
-                          </>
-                        )}
-                      </>
-                    ),
-                  },
-                ]}
-              />
-            }
-          />
-        </Container>
-      </div>
+          status rows, plain ruled, no leaders. ═══ */}
+      {!hideTop && (
+        <div className="pt-10 sm:pt-14">
+          <Container width="wide">
+            <PupsPlayerWalkthrough
+              episodes={episodes}
+              capture={captureHidden ? null : capture}
+              stages={stages}
+              lead={
+                <div>
+                  <PupsMark className="h-11 w-11 text-navy lg:h-14 lg:w-14" />
+                  {name && (
+                    <h1 data-cms-block="device.name" className="t-h1 mt-5 text-ink">
+                      {name}
+                      <sup className="relative top-[-0.1em] ml-[0.08em] text-[0.4em] font-sans font-semibold tracking-normal">&trade;</sup>
+                    </h1>
+                  )}
+                  {lead && (
+                    <p data-cms-block="device.lead" className="t-lead mt-6 max-w-[40ch] text-ink">
+                      {citeShow(lead, true)}
+                    </p>
+                  )}
+                </div>
+              }
+              credit={
+                capture || !credit ? null : (
+                  <p data-cms-block="device.credit" className="mt-6 text-right font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body">
+                    {credit}
+                  </p>
+                )
+              }
+              after={
+                hideStatus ? null : (
+                  <StatusRows
+                    rows={[
+                      {
+                        labelKey: "status.label_status",
+                        label: labelStatus,
+                        valueKey: launched ? "status.available" : "status.in_development",
+                        value: launched ? labelAvailable : labelInDev,
+                      },
+                      { labelKey: "status.label_holds", label: labelHolds, valueKey: "status.holds", value: citeShow(holds) },
+                      { labelKey: "status.label_for", label: labelFor, valueKey: "status.for", value: forWhom },
+                      {
+                        labelKey: "status.label_stores",
+                        label: labelStores,
+                        valueKey: liveLinks.length > 0 ? undefined : "status.stores_empty",
+                        value:
+                          liveLinks.length > 0 ? (
+                            <span className="flex flex-wrap gap-3">
+                              {liveLinks.map((l) => (
+                                <Button key={l.label} href={l.href}>
+                                  {l.label}
+                                  <IconExternal size={15} />
+                                </Button>
+                              ))}
+                            </span>
+                          ) : (
+                            storesEmpty
+                          ),
+                      },
+                      {
+                        labelKey: "status.label_until",
+                        label: labelUntil,
+                        value:
+                          untilLead || untilLink || (!launched && untilNotify) ? (
+                            <>
+                              {untilLead && <span data-cms-block="until.lead">{untilLead}</span>}
+                              {untilLink && (
+                                <>
+                                  {untilLead && " "}
+                                  <span data-cms-block="until.link">
+                                    <AnchorLink href="#released">{untilLink}</AnchorLink>
+                                  </span>
+                                </>
+                              )}
+                              {!launched && untilNotify && (
+                                <>
+                                  {(untilLead || untilLink) && " "}
+                                  {(untilLead || untilLink) && <>&middot; </>}
+                                  <span data-cms-block="until.notify">
+                                    <AnchorLink href="#notify">{untilNotify}</AnchorLink>
+                                  </span>
+                                </>
+                              )}
+                            </>
+                          ) : null,
+                      },
+                    ]}
+                  />
+                )
+              }
+            />
+          </Container>
+        </div>
+      )}
+
+      <CmsSlot page="app" k="slot.after-top" />
 
       {/* ═══ 2. WHAT IS IN IT. The contents list by stage, three rows of one
           table, each opened by a rule: the stage and its commitments in the
-          label column, the real material beside it. Watch holds the six
-          slates; Play holds the games list as a spec, because the games are
-          software that does not exist yet and the page shows nothing it
-          cannot show; Learn holds the real books and pages, the page's
-          signature. ═══ */}
-      <Section labelledBy="contents-h" pad={["normal", "none"]}>
-        <Container width="wide">
-          <h2 id="contents-h" className="t-h2 max-w-[16ch]">{contentsHeading}</h2>
+          label column, the real material beside it. ═══ */}
+      {!hideContents && (
+        <Section labelledBy="contents-h" pad={["normal", "none"]}>
+          <Container width="wide">
+            {contentsHeading && (
+              <h2 id="contents-h" data-cms-block="contents.heading" className="t-h2 max-w-[16ch]">
+                {contentsHeading}
+              </h2>
+            )}
 
-          <div className="mt-10 border-b-[1.5px] border-rule sm:mt-12">
-            <div className={ROW}>
-              <StageLabel stage={watch} items={watchItems} />
-              <div>
-                <EpisodeSlates episodes={episodes} id="released" />
-                <p className="t-sm mt-7 text-body">{watchFootnote}</p>
+            <div className={`${contentsHeading ? "mt-10 sm:mt-12 " : ""}border-b-[1.5px] border-rule`}>
+              <div className={ROW}>
+                <StageLabel stage={watch} items={watchItems} />
+                <div>
+                  <EpisodeSlates episodes={episodes} id="released" />
+                  {watchFootnote && (
+                    <p data-cms-block="watch.footnote" className="t-sm mt-7 text-body">
+                      {watchFootnote}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className={ROW}>
+                <StageLabel stage={play} items={playItems} />
+                <div>
+                  {playSubhead && (
+                    <p data-cms-block="play.subhead" className="t-sm text-body">
+                      {playSubhead}
+                    </p>
+                  )}
+                  {games.length > 0 && (
+                    <ul
+                      data-cms-block="play.games"
+                      className={`${playSubhead ? "mt-3 " : ""}grid border-b-[1.5px] border-rule sm:grid-cols-2 sm:gap-x-16`}
+                    >
+                      {games.map((g, i) => (
+                        <li key={i} className="border-t-[1.5px] border-rule py-3 font-mono text-[14px] uppercase leading-[1.7] tracking-[0.14em] text-ink">
+                          {g.name}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              <div className={ROW}>
+                <StageLabel stage={learn} items={learnItems} />
+                <LearnMaterial awayCaption={awayCaption} note={learnNote} coversCaption={coversCaption} captions={captions} />
               </div>
             </div>
+          </Container>
+        </Section>
+      )}
 
-            <div className={ROW}>
-              <StageLabel stage={play} items={playItems} />
-              <div>
-                <p className="t-sm text-body">{playSubhead}</p>
-                <ul className="mt-3 grid border-b-[1.5px] border-rule sm:grid-cols-2 sm:gap-x-16">
-                  {games.map((g, i) => (
-                    <li key={i} className="border-t-[1.5px] border-rule py-3 font-mono text-[14px] uppercase leading-[1.7] tracking-[0.14em] text-ink">
-                      {g.name}
-                    </li>
-                  ))}
-                </ul>
+      <CmsSlot page="app" k="slot.after-contents" />
+
+      {/* ═══ 3. WHAT IT WILL NOT DO, and 4. WHO CHECKS IT in one sentence. ═══ */}
+      {(showWalls || showCheck) && (
+        <Section labelledBy="walls-h" pad="normal">
+          <Container width="wide">
+            {showWalls && (
+              <>
+                {wallsHeading && (
+                  <h2 id="walls-h" data-cms-block="walls.heading" className="t-h2 max-w-[16ch]">
+                    {wallsHeading}
+                  </h2>
+                )}
+                {wallsLead && (
+                  <p data-cms-block="walls.lead" className="t-lead mt-6 max-w-[40ch] text-ink">
+                    {wallsLead}
+                  </p>
+                )}
+                {walls.length > 0 && (
+                  <dl data-cms-block="walls.items" className="mt-10 grid border-b-[1.5px] border-rule lg:grid-cols-2 lg:gap-x-16">
+                    {walls.map((w, i) => (
+                      <div key={i} className="grid gap-x-6 gap-y-1 border-t-[1.5px] border-rule py-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
+                        <dt className={LABEL}>{w.label}</dt>
+                        <dd className="t-body text-ink">{w.line}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </>
+            )}
+
+            {showCheck && (
+              <>
+                {checkLine && (
+                  <p data-cms-block="check.line" className={`t-body ${showWalls ? "mt-12 " : ""}max-w-[60ch] text-body`}>
+                    {checkLine}
+                  </p>
+                )}
+                {checkLink && (
+                  <p className="mt-4">
+                    <TextLink to="/ethical-ai">
+                      <span data-cms-block="check.link">{checkLink}</span>
+                      <IconArrow size={15} />
+                    </TextLink>
+                  </p>
+                )}
+              </>
+            )}
+          </Container>
+        </Section>
+      )}
+
+      <CmsSlot page="app" k="slot.after-walls" />
+
+      {/* ═══ 5. HEAR WHEN IT LANDS, and 6. CLOSING. ═══ */}
+      {(showNotify || showClose) && (
+        <Section labelledBy="next-h" pad={["none", "normal"]}>
+          <Container width="wide">
+            {showNotify && (
+              <div id="notify" className="sheet-notify grid gap-12 border-t-[1.5px] border-rule pt-12 scroll-mt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-20 lg:pt-16">
+                <div>
+                  {nextHeading && (
+                    <h2 id="next-h" data-cms-block="next.heading" className="t-h2 max-w-[16ch]">
+                      {nextHeading}
+                    </h2>
+                  )}
+                  {nextLead && (
+                    <p data-cms-block="next.lead" className="t-body mt-4 max-w-[44ch] text-ink">
+                      {nextLead}
+                    </p>
+                  )}
+                  {nextCta && (
+                    <div data-cms-block="next.cta">
+                      <NotifyForm cta={nextCta} icon={<IconBell size={16} />} done={nextDone || COPY["next.done"]} />
+                    </div>
+                  )}
+                </div>
+                {!launched && nextNote && (
+                  <p data-cms-block="next.note" className="t-body max-w-[44ch] text-body lg:pt-3">
+                    {nextNote}
+                  </p>
+                )}
               </div>
-            </div>
+            )}
 
-            <div className={ROW}>
-              <StageLabel stage={learn} items={learnItems} />
-              <LearnMaterial awayCaption={awayCaption} note={learnNote} coversCaption={coversCaption} captions={captions} />
-            </div>
-          </div>
-        </Container>
-      </Section>
-
-      {/* ═══ 3. WHAT IT WILL NOT DO. The four refusals as the specification
-          they are: the page's best sentence as the lead, then a ruled list in
-          two columns of two, the labels in the same mono and the same 9rem
-          column as the status rows, so the sheet's two tables look like one
-          document's two tables. ═══ */}
-      <Section labelledBy="walls-h" pad="normal">
-        <Container width="wide">
-          <h2 id="walls-h" className="t-h2 max-w-[16ch]">{wallsHeading}</h2>
-          <p className="t-lead mt-6 max-w-[40ch] text-ink">{wallsLead}</p>
-          <dl className="mt-10 grid border-b-[1.5px] border-rule lg:grid-cols-2 lg:gap-x-16">
-            {walls.map((w, i) => (
-              <div key={i} className="grid gap-x-6 gap-y-1 border-t-[1.5px] border-rule py-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
-                <dt className={LABEL}>{w.label}</dt>
-                <dd className="t-body text-ink">{w.line}</dd>
+            {showClose && (
+              <div className={`${showNotify ? "mt-16 lg:mt-20 " : ""}border-t-[1.5px] border-rule pt-8`}>
+                {closeLine && (
+                  <p data-cms-block="close.line" className="t-lead max-w-[56ch] text-ink">
+                    {closeLine}
+                  </p>
+                )}
+                {(closeShop || closeShow) && (
+                  <p className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+                    {closeShop && (
+                      <Link to="/shop" className="link-draw inline-flex items-center gap-1.5 text-[15px] font-semibold text-red-deep">
+                        <span data-cms-block="close.shop">{closeShop}</span>
+                        <IconArrow size={15} />
+                      </Link>
+                    )}
+                    {closeShow && (
+                      <TextLink href={SITE.showUrl}>
+                        <span data-cms-block="close.show">{closeShow}</span>
+                        <IconExternal size={14} />
+                      </TextLink>
+                    )}
+                  </p>
+                )}
               </div>
-            ))}
-          </dl>
-
-          {/* ═══ 4. WHO CHECKS IT, in one sentence. Not a section: the faces
-              are on /team, /story and /contact, and this page points at the
-              review sequence rather than drawing it a fourth time. ═══ */}
-          <p className="t-body mt-12 max-w-[60ch] text-body">{checkLine}</p>
-          <p className="mt-4">
-            <TextLink to="/ethical-ai">
-              {checkLink}
-              <IconArrow size={15} />
-            </TextLink>
-          </p>
-        </Container>
-      </Section>
-
-      {/* ═══ 5. HEAR WHEN IT LANDS. The notify slot and the plain status
-          note, on paper. ═══ */}
-      <Section labelledBy="next-h" pad={["none", "normal"]}>
-        <Container width="wide">
-          <div id="notify" className="sheet-notify grid gap-12 border-t-[1.5px] border-rule pt-12 scroll-mt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-20 lg:pt-16">
-            <div>
-              <h2 id="next-h" className="t-h2 max-w-[16ch]">{nextHeading}</h2>
-              <p className="t-body mt-4 max-w-[44ch] text-ink">{nextLead}</p>
-              <NotifyForm
-                cta="Notify me"
-                icon={<IconBell size={16} />}
-                done="Thanks. We will email you once, when it is live, and not for anything else."
-              />
-            </div>
-            {!launched && <p className="t-body max-w-[44ch] text-body lg:pt-3">{nextNote}</p>}
-          </div>
-
-          {/* ═══ 6. CLOSING. One line and the page's two outward links; the
-              footer is the closing. ═══ */}
-          <div className="mt-16 border-t-[1.5px] border-rule pt-8 lg:mt-20">
-            <p className="t-lead max-w-[56ch] text-ink">{closeLine}</p>
-            <p className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
-              <Link to="/shop" className="link-draw inline-flex items-center gap-1.5 text-[15px] font-semibold text-red-deep">
-                {closeShop}
-                <IconArrow size={15} />
-              </Link>
-              <TextLink href={SITE.showUrl}>
-                {closeShow}
-                <IconExternal size={14} />
-              </TextLink>
-            </p>
-          </div>
-        </Container>
-      </Section>
+            )}
+          </Container>
+        </Section>
+      )}
     </>
   );
 }

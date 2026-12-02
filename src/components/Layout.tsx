@@ -1,26 +1,84 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, Outlet, useLocation, NavLink } from "react-router-dom";
 import { SITE, NAV, LINKS_DEFAULT, FOOTER_GROUPS } from "@/lib/site";
+import { useSiteSet, useSiteSectionHidden, useSiteTag } from "@/components/site/useSite";
 import { useSetting } from "@/lib/content";
 import type { SocialNetwork } from "@/lib/types";
 import type { NavEntry } from "@/lib/site";
 import { Wordmark } from "@/components/Wordmark";
 import navMark from "@/assets/brand/cle-nav.webp";
 import { IconMail, IconExternal } from "@/components/icons";
-import { TextLink, Container } from "@/components/ui";
+import { Container } from "@/components/ui";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { InkDefs } from "@/components/draw/InkDefs";
 import { landing } from "@/lib/landing";
 
-function ShowSiteLink({ className = "" }: { className?: string }) {
+/* Editable wording (page id "site", see components/site). The menu and the
+   footer links keep their routes in lib/site.ts; the words come from blocks,
+   matched by route. A label the editor hid is empty and the item is dropped. */
+const NAV_KEY: Record<string, string> = {
+  About: "nav.about",
+  "/story": "nav.story",
+  "/team": "nav.team",
+  "/ethical-ai": "nav.ai",
+  "/case-study": "nav.case",
+  "/journal": "nav.journal",
+  "/app": "nav.app",
+  "/shop": "nav.shop",
+  "/contact": "nav.contact",
+};
+const HEADER_KEYS = [...Object.values(NAV_KEY), "header.show_link"] as const;
+
+const FOOTER_TITLE_KEY: Record<string, string> = {
+  Explore: "footer.explore.title",
+  Company: "footer.company.title",
+  "Work with us": "footer.work.title",
+};
+const FOOTER_LINK_KEY: Record<string, string> = {
+  "/story": "footer.explore.story",
+  "/app": "footer.explore.app",
+  "/case-study": "footer.explore.case",
+  "/shop": "footer.explore.shop",
+  "/team": "footer.company.team",
+  "/ethical-ai": "footer.company.ai",
+  "/journal": "footer.company.journal",
+  "/contact?route=partnership": "footer.work.broadcasters",
+  "/contact?route=educator": "footer.work.schools",
+  "/media": "footer.work.press",
+};
+const LEGAL_LINKS = [
+  ["/privacy", "footer.legal.privacy"],
+  ["/terms", "footer.legal.terms"],
+  ["/cookies", "footer.legal.cookies"],
+] as const;
+const FOOTER_KEYS = [
+  ...Object.values(FOOTER_TITLE_KEY),
+  ...Object.values(FOOTER_LINK_KEY),
+  "footer.blurb",
+  "footer.elsewhere.title",
+  "footer.elsewhere.show_note",
+  "footer.elsewhere.partner",
+  "footer.elsewhere.partner_note",
+  "footer.copyright",
+  "header.show_link",
+  ...LEGAL_LINKS.map((l) => l[1]),
+] as const;
+
+type Tag = { "data-cms-block"?: string };
+type RItem = { key: string; label: string; to: string };
+type REntry = RItem | { key: string; items: RItem[]; label: string };
+
+function ShowSiteLink({ className = "", label, tag = {} }: { className?: string; tag?: Tag; label: string }) {
+  if (!label) return null;
   return (
     <a
       href={SITE.showUrl}
       target="_blank"
       rel="noopener noreferrer"
       className={`items-center gap-1.5 ${className}`}
+      {...tag}
     >
-      Visit the show site
+      {label}
       <IconExternal size={13} />
       <span className="sr-only">(opens in a new tab)</span>
     </a>
@@ -42,7 +100,7 @@ function ShowSiteLink({ className = "" }: { className?: string }) {
    usually loses: on a flat bar the page you are on is underlined, and in a
    menu it disappears behind a word that never changes.
    ========================================================================== */
-function NavGroup({ label, items }: { items: readonly { to: string; label: string }[]; label: string }) {
+function NavGroup({ label, items, tag }: { items: readonly RItem[]; tag: (k: string) => Tag; label: string }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const box = useRef<HTMLDivElement>(null);
@@ -74,6 +132,7 @@ function NavGroup({ label, items }: { items: readonly { to: string; label: strin
         className={`flex items-center gap-1.5 font-body text-[14.5px] font-medium transition-colors ${
           inside ? "text-red-deep" : "hover:text-ink"
         }`}
+        {...tag(NAV_KEY.About)}
       >
         {label}
         <svg
@@ -98,6 +157,7 @@ function NavGroup({ label, items }: { items: readonly { to: string; label: strin
                 className={({ isActive }) =>
                   `block px-4 py-2.5 font-body text-[14.5px] ${isActive ? "text-red-deep" : "text-body hover:text-ink"}`
                 }
+                {...tag(i.key)}
               >
                 {i.label}
               </NavLink>
@@ -116,6 +176,20 @@ function NavGroup({ label, items }: { items: readonly { to: string; label: strin
  * company site needs one, and this is the least it can weigh.
  */
 function Header() {
+  const hidden = useSiteSectionHidden("Header");
+  const tag = useSiteTag();
+  const t = useSiteSet(HEADER_KEYS);
+  const nav: REntry[] = (NAV as readonly NavEntry[]).flatMap((item): REntry[] => {
+    if ("items" in item) {
+      const items = item.items
+        .map((i) => ({ to: i.to, key: NAV_KEY[i.to], label: t[NAV_KEY[i.to]] }))
+        .filter((i) => i.label);
+      return t[NAV_KEY.About] && items.length ? [{ key: NAV_KEY.About, label: t[NAV_KEY.About], items }] : [];
+    }
+    const label = t[NAV_KEY[item.to]];
+    return label ? [{ to: item.to, key: NAV_KEY[item.to], label }] : [];
+  });
+  const showLink = t["header.show_link"];
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const bar = useRef<HTMLElement>(null);
@@ -181,6 +255,7 @@ function Header() {
   const isOver = over && !open;
   const isSolid = solid || open;
 
+  if (hidden) return null;
   return (
     <header
       ref={bar}
@@ -204,10 +279,10 @@ function Header() {
 
         <nav aria-label="Main" className="ml-auto hidden lg:block">
           <ul className="flex items-center gap-7">
-            {(NAV as readonly NavEntry[]).map((item) =>
+            {nav.map((item) =>
               "items" in item ? (
-                <li key={item.label}>
-                  <NavGroup label={item.label} items={item.items} />
+                <li key={item.key}>
+                  <NavGroup label={item.label} items={item.items} tag={tag} />
                 </li>
               ) : (
                 <li key={item.to}>
@@ -218,6 +293,7 @@ function Header() {
                         isActive ? "text-red-deep" : "hover:text-ink"
                       }`
                     }
+                    {...tag(item.key)}
                   >
                     {item.label}
                   </NavLink>
@@ -228,6 +304,8 @@ function Header() {
         </nav>
 
         <ShowSiteLink
+          label={showLink}
+          tag={tag("header.show_link")}
           className="hidden shrink-0 rounded-[var(--radius-pill)] border-[1.5px] px-4 py-2.5 font-body text-[14px] font-bold text-ink transition-colors hover:border-ink lg:inline-flex"
         />
 
@@ -256,7 +334,7 @@ function Header() {
         <nav id="mobile-nav" aria-label="Main" className="border-b-[1.5px] border-[var(--color-rule)] bg-[rgba(245,236,217,0.97)] lg:hidden">
           <Container width="wide">
             <ul className="pb-3">
-              {(NAV as readonly NavEntry[]).flatMap((item) =>
+              {nav.flatMap((item) =>
                 "items" in item
                   ? item.items.map((i) => (
                       <li key={i.to} className="hairline">
@@ -265,6 +343,7 @@ function Header() {
                           className={({ isActive }) =>
                             `block py-3.5 font-body text-[16px] font-medium ${isActive ? "text-red-deep" : ""}`
                           }
+                          {...tag(i.key)}
                         >
                           {i.label}
                         </NavLink>
@@ -277,15 +356,18 @@ function Header() {
                           className={({ isActive }) =>
                             `block py-3.5 font-body text-[16px] font-medium ${isActive ? "text-red-deep" : ""}`
                           }
+                          {...tag(item.key)}
                         >
                           {item.label}
                         </NavLink>
                       </li>,
                     ],
               )}
-              <li className="py-4">
-                <ShowSiteLink className="link-draw inline-flex font-body text-[16px] font-bold text-red-deep" />
-              </li>
+              {showLink && (
+                <li className="py-4">
+                  <ShowSiteLink label={showLink} tag={tag("header.show_link")} className="link-draw inline-flex font-body text-[16px] font-bold text-red-deep" />
+                </li>
+              )}
             </ul>
           </Container>
         </nav>
@@ -330,9 +412,21 @@ const SOCIAL_LABEL: Record<SocialNetwork, string> = {
 };
 
 function Footer() {
+  const hidden = useSiteSectionHidden("Footer");
+  const tag = useSiteTag();
+  const t = useSiteSet(FOOTER_KEYS);
+  const groups = FOOTER_GROUPS.map((g) => ({
+    title: g.title,
+    key: FOOTER_TITLE_KEY[g.title],
+    label: t[FOOTER_TITLE_KEY[g.title]],
+    links: g.links
+      .map((l) => ({ to: l.to, key: FOOTER_LINK_KEY[l.to], label: t[FOOTER_LINK_KEY[l.to]] }))
+      .filter((l) => l.label),
+  })).filter((g) => g.label && g.links.length);
   /* Entered in the admin (Links and settings). Nothing shows until they are. */
   const { email, social } = useSetting("links", LINKS_DEFAULT);
   const accounts = (Object.keys(SOCIAL_LABEL) as SocialNetwork[]).filter((k) => social?.[k]);
+  if (hidden) return null;
   return (
     /* The ropes run off the top of the band rather than beginning in mid air,
        which is the difference between an object hung from the ceiling and an
@@ -352,18 +446,20 @@ function Footer() {
                 where they start. Clipped by the band, so they do not reach up
                 into whatever section the page ends on. */}
             <Wordmark size={176} className="-mt-9 lg:-mt-11" />
-            <p className="mt-7 max-w-[32ch] font-body text-[14.5px] leading-relaxed opacity-95">
-              Calm, purposeful edutainment for young children, built on research and made by people.
-            </p>
+            {t["footer.blurb"] && (
+              <p {...tag("footer.blurb")} className="mt-7 max-w-[32ch] font-body text-[14.5px] leading-relaxed opacity-95">
+                {t["footer.blurb"]}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-x-12 gap-y-10 lg:pt-16">
             {/* The headings are no longer invented: they are the client's
                 own, out of his deck. That is the difference between this and
                 the four columns that were sent back. */}
-            {FOOTER_GROUPS.map((g) => (
-              <nav key={g.title} aria-label={g.title}>
-                <p className="eyebrow">{g.title}</p>
+            {groups.map((g) => (
+              <nav key={g.title} aria-label={g.label}>
+                <p className="eyebrow" {...tag(g.key)}>{g.label}</p>
                 {/* `space-y-4` on a phone, `space-y-2.5` once there is a
                     pointer. A 14.5px link sets a 22px high box, and at 10px
                     apart two of them are 32px centre to centre, which is
@@ -373,8 +469,8 @@ function Footer() {
                     drops the underline off the word. */}
                 <ul className="mt-5 space-y-4 sm:space-y-2.5">
                   {g.links.map((i) => (
-                    <li key={i.label}>
-                      <Link to={i.to} className="link-draw font-body text-[14.5px] opacity-90 hover:opacity-100">
+                    <li key={i.to}>
+                      <Link to={i.to} className="link-draw font-body text-[14.5px] opacity-90 hover:opacity-100" {...tag(i.key)}>
                         {i.label}
                       </Link>
                     </li>
@@ -384,23 +480,37 @@ function Footer() {
             ))}
 
             <div>
-              <p className="eyebrow">Elsewhere</p>
+              {t["footer.elsewhere.title"] && <p className="eyebrow" {...tag("footer.elsewhere.title")}>{t["footer.elsewhere.title"]}</p>}
               <ul className="mt-5 space-y-4">
-                <li>
-                  <ShowSiteLink className="link-draw inline-flex font-body text-[14.5px] font-bold" />
-                  <p className="mt-1.5 max-w-[26ch] font-body text-[15px] leading-relaxed opacity-95">
-                    Episodes, characters and activities.
-                  </p>
-                </li>
-                <li>
-                  <TextLink to="/contact">
-                    <IconMail size={15} />
-                    Partnership enquiries
-                  </TextLink>
-                  <p className="mt-1.5 max-w-[26ch] font-body text-[15px] leading-relaxed opacity-95">
-                    Distribution, investment and press.
-                  </p>
-                </li>
+                {(t["header.show_link"] || t["footer.elsewhere.show_note"]) && (
+                  <li>
+                    <ShowSiteLink label={t["header.show_link"]} tag={tag("header.show_link")} className="link-draw inline-flex font-body text-[14.5px] font-bold" />
+                    {t["footer.elsewhere.show_note"] && (
+                      <p {...tag("footer.elsewhere.show_note")} className="mt-1.5 max-w-[26ch] font-body text-[15px] leading-relaxed opacity-95">
+                        {t["footer.elsewhere.show_note"]}
+                      </p>
+                    )}
+                  </li>
+                )}
+                {(t["footer.elsewhere.partner"] || t["footer.elsewhere.partner_note"]) && (
+                  <li>
+                    {t["footer.elsewhere.partner"] && (
+                      <Link
+                        to="/contact"
+                        className="link-draw inline-flex items-center gap-1.5 text-[15px] font-semibold text-red-deep"
+                        {...tag("footer.elsewhere.partner")}
+                      >
+                        <IconMail size={15} />
+                        {t["footer.elsewhere.partner"]}
+                      </Link>
+                    )}
+                    {t["footer.elsewhere.partner_note"] && (
+                      <p {...tag("footer.elsewhere.partner_note")} className="mt-1.5 max-w-[26ch] font-body text-[15px] leading-relaxed opacity-95">
+                        {t["footer.elsewhere.partner_note"]}
+                      </p>
+                    )}
+                  </li>
+                )}
                 {email && (
                   <li>
                     <a href={`mailto:${email}`} className="link-draw font-body text-[14.5px] opacity-90 hover:opacity-100">
@@ -424,19 +534,16 @@ function Footer() {
         </div>
 
         <div className="hairline mt-12 flex flex-col gap-3 pt-7 sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-body text-[14px] opacity-90">
-            © {new Date().getFullYear()} CLÉ Family Media. The Pawsitive Pugs &amp; Pals® is a trade mark of
-            CLÉ Family Media.
-          </p>
+          {t["footer.copyright"] && (
+            <p {...tag("footer.copyright")} className="font-body text-[14px] opacity-90">
+              © {new Date().getFullYear()} {t["footer.copyright"]}
+            </p>
+          )}
           <ul className="flex flex-wrap gap-x-6 gap-y-3">
-            {[
-              ["/privacy", "Privacy"],
-              ["/terms", "Terms"],
-              ["/cookies", "Cookies"],
-            ].map(([to, label]) => (
+            {LEGAL_LINKS.filter(([, k]) => t[k]).map(([to, k]) => (
               <li key={to}>
-                <Link to={to} className="font-body text-[14px] opacity-90 hover:opacity-100">
-                  {label}
+                <Link to={to} className="font-body text-[14px] opacity-90 hover:opacity-100" {...tag(k)}>
+                  {t[k]}
                 </Link>
               </li>
             ))}

@@ -233,7 +233,11 @@ export function ProductionFlat({ className = "" }: { className?: string }) {
       {/* Said in words inside the loop. Hidden under 900px, where the loop is
           about 20px tall and the caption under the drawing says the same
           thing. */}
-      <p className="ink-label pline__return">{returnLabel}</p>
+      {returnLabel && (
+        <p data-cms-block="figure.return" className="ink-label pline__return">
+          {returnLabel}
+        </p>
+      )}
     </Settle>
   );
 }

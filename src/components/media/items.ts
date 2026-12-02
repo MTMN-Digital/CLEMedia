@@ -54,3 +54,25 @@ export const ART_LABELS: { label: string }[] = [
   { label: "Frames" },
   { label: "The film" },
 ];
+
+/* The standing Appearances rows, shown until the press index has anything in
+   it. The first is a booking, the rest are expected. `detail_live` replaces
+   `detail` once the app is out (empty means no change). */
+export type StandingItem = { when: string; what: string; missing: string; detail_live: string; detail: string };
+
+export const STANDING: StandingItem[] = [
+  {
+    when: "December",
+    what: "A UK podcast appearance",
+    detail: "Booked. Show, episode and link to follow.",
+    detail_live: "",
+    missing: "Show · Date · Link: to be confirmed",
+  },
+  {
+    when: "To be confirmed",
+    what: "More around the app launch",
+    detail: "Further appearances are expected as the app launches.",
+    detail_live: "Further appearances are expected as the app reaches more families.",
+    missing: "",
+  },
+];

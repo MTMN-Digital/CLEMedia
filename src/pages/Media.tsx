@@ -6,12 +6,13 @@ import { IconExternal, IconArrow } from "@/components/icons";
 import { useTeam } from "@/components/team/useTeam";
 import { SITE, APP_LAUNCHED, COMPANY_DEFAULT } from "@/lib/site";
 import type { CompanySetting } from "@/lib/types";
-import { useBlock, useSetting, useList } from "@/lib/content";
+import { useList, useSectionHidden, useSetting, useBlock } from "@/lib/content";
+import { CmsSlot } from "@/components/CmsSlot";
 import type { AppSetting, MediaItem } from "@/lib/types";
 import { PRESS_PORTRAITS, ART, sheetDate, UPDATED } from "@/components/media/press";
 import { ContactRow } from "@/components/media/ContactSheet";
 import { CopyFacts } from "@/components/media/CopyFacts";
-import { SPELLINGS, ART_LABELS, FACTS } from "@/components/media/items";
+import { STANDING, FACTS, SPELLINGS, ART_LABELS } from "@/components/media/items";
 import "@/components/media/kit.css";
 
 /* ============================================================================
@@ -92,6 +93,9 @@ export const COPY: Record<string, string> = {
   "appearances.tag_expected": "Expected",
   "appearances.tag_published": "Published",
   "appearances.open": "Open",
+  "seo.title": "Press kit",
+  "seo.description":
+    "Facts, spellings, art for download and the press route for anyone writing about CLÉ Family Media or The Pawsitive Pugs & Pals.",
 };
 
 /* The player's state. APP_LAUNCHED in src/lib/site.ts is the value the page
@@ -99,9 +103,13 @@ export const COPY: Record<string, string> = {
    over once it arrives. Both /app and this page read the same row. */
 const APP_DEFAULT: AppSetting = { launched: APP_LAUNCHED, target_window: null, app_store_url: null, play_store_url: null };
 
-type FactLink = { label: string; to?: string; href?: string };
+type FactLink = { label: string; to?: string; href?: string; /** the block the link text is */ key?: string };
 
 interface Fact {
+  /** The block the label is, for the two rows built in code. */
+  labelKey?: string;
+  /** The list block the row comes from. */
+  rowKey?: string;
   label: string;
   /** The plain value, which is also what "Copy the facts" writes. */
   value: string;
@@ -123,17 +131,19 @@ function factsFor(launched: boolean, co: CompanySetting, rows: typeof FACTS, w: 
     const t = FACT_TARGETS[i];
     const link: FactLink | undefined =
       r.link && t ? (typeof t === "string" ? { label: r.link, to: t } : { label: r.link, href: t.href }) : undefined;
-    return { label: r.label, value: r.value, link };
+    return { label: r.label, value: r.value, link, rowKey: "facts.items" };
   });
   const registered: Fact = {
     label: w.registered,
+    labelKey: "facts.label_registered",
     value: `${co.legal}, registered in Ireland, company number ${co.cro}. Registered office: ${co.office}.`,
-    link: { label: w.privacy, to: "/privacy" },
+    link: { label: w.privacy, to: "/privacy", key: "facts.link_privacy" },
   };
   const player: Fact = {
     label: w.player,
+    labelKey: "facts.label_player",
     value: `${SITE.playerName}, ${launched ? "released." : "in development, not released."}`,
-    link: { label: w.app, to: "/app" },
+    link: { label: w.app, to: "/app", key: "facts.link_app" },
   };
   /* The honest form of the Imagery row pulled on 2026-10-08: no claim either
      way, and it points at the page that names the tools. */
@@ -154,24 +164,16 @@ interface Standing {
 /* The standing rows, used until `media_items` has anything in it. The
    booking is the client's own fact and is stated exactly as given: a UK
    podcast, in December, with more expected around the launch. No show name,
-   no date, no host, because none has been supplied. */
-function standingFor(launched: boolean): Standing[] {
-  return [
-    {
-      when: "December",
-      what: "A UK podcast appearance",
-      detail: "Booked. Show, episode and link to follow.",
-      missing: "Show · Date · Link: to be confirmed",
-    },
-    {
-      when: "To be confirmed",
-      what: `More around the app launch`,
-      detail: launched
-        ? `Further appearances are expected as the app reaches more families.`
-        : `Further appearances are expected as the app launches.`,
-      pending: true,
-    },
-  ];
+   no date, no host, because none has been supplied. The words are STANDING in
+   items.ts; the first row is a booking, the rest are expected. */
+function standingFor(launched: boolean, rows: typeof STANDING): Standing[] {
+  return rows.map((r, i) => ({
+    when: r.when,
+    what: r.what,
+    detail: launched && r.detail_live ? r.detail_live : r.detail,
+    missing: r.missing || undefined,
+    pending: i > 0,
+  }));
 }
 
 type Load = "empty" | "failed" | "ready" | "loading";
@@ -235,7 +237,7 @@ function monthYear(iso: string | null): string {
   return new Intl.DateTimeFormat("en-IE", { month: "long", year: "numeric", timeZone: "UTC" }).format(d);
 }
 
-type Entry = { when: string; missing?: string; status: string; key: string; body: string; title: string };
+type Entry = { body: string; statusKey: string; status: string; missing?: string; standing: boolean; when: string; key: string; title: string };
 
 /* ---------------------------------------------------------------------------
    The sheet's own small parts. Plain ruled rows: a 1.5px rule between rows,
@@ -254,24 +256,28 @@ const MONO_NOTE = "font-mono text-[13px] uppercase leading-[1.6] tracking-[0.12e
    in lines.mjs and the floor is 3:1. */
 const ROW = "grid gap-x-8 gap-y-1 border-t-[1.5px] border-rule py-3.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:py-4";
 
-function Row({ label, children }: { children: ReactNode; label: string }) {
+function Row({ label, labelKey, rowKey, children }: { children: ReactNode; rowKey?: string; label: string; labelKey?: string }) {
   return (
-    <div className={ROW}>
-      <dt className={DT}>{label}</dt>
+    <div data-cms-block={rowKey} className={ROW}>
+      <dt data-cms-block={labelKey} className={DT}>{label}</dt>
       <dd className={DD}>{children}</dd>
     </div>
   );
 }
 
 /* A group of the sheet: a rule, a mono label, the rows. Mono labels alone,
-   no numerals; the numerals belong to the documents. */
-function Group({ id, label, children }: { children: ReactNode; id: string; label: string }) {
+   no numerals; the numerals belong to the documents. `section` is the
+   registry section the editor can hide it by. */
+function Group({ id, label, labelKey, section, children }: { id: string; labelKey: string; label: string; section: string; children: ReactNode }) {
+  if (useSectionHidden("media", section)) return null;
   return (
     <section aria-labelledby={id} className="border-t-[1.5px] border-rule pt-6 pb-6 sm:pt-7">
-      <h2 id={id} className="font-mono text-[14px] uppercase tracking-[0.14em] text-muted">
-        {label}
-      </h2>
-      <div className="mt-4 sm:mt-5">{children}</div>
+      {label && (
+        <h2 id={id} data-cms-block={labelKey} className="font-mono text-[14px] uppercase tracking-[0.14em] text-muted">
+          {label}
+        </h2>
+      )}
+      <div className={label ? "mt-4 sm:mt-5" : ""}>{children}</div>
     </section>
   );
 }
@@ -279,12 +285,12 @@ function Group({ id, label, children }: { children: ReactNode; id: string; label
 function FactLinkOut({ link }: { link: FactLink }) {
   return link.to ? (
     <TextLink to={link.to} className="ml-2 align-baseline">
-      {link.label}
+      <span data-cms-block={link.key}>{link.label}</span>
       <IconArrow size={14} />
     </TextLink>
   ) : (
     <TextLink href={link.href} className="ml-2 align-baseline">
-      {link.label}
+      <span data-cms-block={link.key}>{link.label}</span>
       <IconExternal size={13} />
     </TextLink>
   );
@@ -349,6 +355,16 @@ export default function Media() {
   const tagExpected = useCopy("appearances.tag_expected");
   const tagPublished = useCopy("appearances.tag_published");
   const openWord = useCopy("appearances.open");
+  const standing = useList("media", "appearances.standing", STANDING);
+  const seoTitle = useCopy("seo.title");
+  const seoDescription = useCopy("seo.description");
+  const hideTop = useSectionHidden("media", "Top of the page");
+  const hideFacts = useSectionHidden("media", "Facts");
+  const hideSpellings = useSectionHidden("media", "Spellings and marks");
+  const hideArt = useSectionHidden("media", "Art for download");
+  const hideAppearances = useSectionHidden("media", "Appearances");
+  const hideRoute = useSectionHidden("media", "Press route");
+  const hideSheet = hideFacts && hideSpellings && hideArt && hideAppearances && hideRoute && !endsLine;
   const facts = factsFor(launched, company, factRows, { registered: labelRegistered, privacy: linkPrivacy, player: labelPlayer, app: linkApp });
   const factsText = facts.map((f) => `${f.label}: ${f.value}`).join("\n");
 
@@ -367,14 +383,18 @@ export default function Media() {
         title: m.outlet ? `${m.outlet}: ${m.title}` : m.title,
         body: m.description ?? "",
         status: tagPublished,
+        statusKey: "appearances.tag_published",
+        standing: false,
       }))
-    : standingFor(launched).map((s) => ({
-        key: s.what,
-        when: s.when,
-        title: s.what,
-        body: s.detail,
-        status: s.pending ? tagExpected : tagBooked,
-        missing: s.missing,
+    : standingFor(launched, standing).map((st, i) => ({
+        key: `${i}-${st.what}`,
+        when: st.when,
+        title: st.what,
+        body: st.detail,
+        status: st.pending ? tagExpected : tagBooked,
+        statusKey: st.pending ? "appearances.tag_expected" : "appearances.tag_booked",
+        missing: st.missing,
+        standing: true,
       }));
 
   const status =
@@ -385,169 +405,238 @@ export default function Media() {
         : load === "failed"
           ? statusFailed
           : statusLoading;
+  const statusKey =
+    load === "ready" && items
+      ? undefined
+      : load === "empty"
+        ? "appearances.status_empty"
+        : load === "failed"
+          ? "appearances.status_failed"
+          : "appearances.status_loading";
+
+  const showTitleBlock = !hideTop && Boolean(eyebrow || title || updated || intro || linkPress || linkShow);
+  const hasSheet = !hideSheet;
 
   return (
     <>
-      <Seo
-        title="Press kit"
-        description="Facts, spellings, art for download and the press route for anyone writing about CLÉ Family Media or The Pawsitive Pugs & Pals."
-        path="/media"
-      />
+      <Seo title={seoTitle || COPY["seo.title"]} description={seoDescription || COPY["seo.description"]} path="/media" />
+
+      <CmsSlot page="media" k="slot.before-sheet" />
 
       {/* One surface, paper, from the header to the footer. The title block
           holds at the left; the sheet is the page. */}
-      <Section pad="none" className="pt-8 pb-10 sm:pt-12 lg:pt-[4.5rem]">
-        <Container width="wide">
-          <div className="grid gap-8 sm:gap-12 lg:grid-cols-[minmax(0,0.36fr)_minmax(0,0.64fr)] lg:gap-24">
-            {/* ═══ THE TITLE BLOCK. The company's name is the title. Not a
-                sentence, not a claim. Links, not buttons. ═══ */}
-            <Settle className="lg:sticky lg:top-28 lg:self-start">
-              <p className="eyebrow eyebrow-sm">{eyebrow}</p>
-              <h1 className="t-h1 mt-3 max-w-[12ch] sm:mt-4">{title}</h1>
-              <p className={`${MONO_NOTE} mt-4 tnum sm:mt-5`}><span>{updated}</span> {sheetDate(UPDATED)}</p>
-              <p className="mt-5 max-w-[44ch] text-[17px] leading-[1.65] text-body sm:mt-6">{intro}</p>
-              <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-3 sm:mt-7">
-                <TextLink to="/contact?route=press">
-                  {linkPress}
-                  <IconArrow size={15} />
-                </TextLink>
-                <TextLink href={SITE.showUrl}>
-                  {linkShow}
-                  <IconExternal size={14} />
-                </TextLink>
-              </div>
-            </Settle>
-
-            {/* ═══ THE SHEET. Five groups, each a rule, a mono label and
-                plain ruled rows. ═══ */}
-            <Settle>
-              {/* FACTS: the lines a journalist copies. Each one with a page
-                  behind it carries the link to that page. */}
-              <Group id="kit-facts" label={factsHeading}>
-                <dl>
-                  {facts.map((f, i) => (
-                    <Row key={i} label={f.label}>
-                      <span>{f.value}</span>
-                      {f.link && <FactLinkOut link={f.link} />}
-                    </Row>
-                  ))}
-                </dl>
-                <div className="mt-5">
-                  <CopyFacts text={factsText} label={copyLabel} copied={copiedLabel} />
-                </div>
-              </Group>
-
-              {/* SPELLINGS AND MARKS: the mistakes the company does not want
-                  in print. */}
-              <Group id="kit-spellings" label={spellingsHeading}>
-                <dl>
-                  {spellings.map((s, i) => (
-                    <Row key={i} label={s.label}>
-                      <span>{s.value}</span>
-                      {s.pending && <span className={`${MONO_NOTE} mt-1 block`}>{s.pending}</span>}
-                    </Row>
-                  ))}
-                </dl>
-              </Group>
-
-              {/* ART FOR DOWNLOAD: the contact sheet, and the only place on
-                  this page a show frame appears, small, with a caption that
-                  says what it is. */}
-              <Group id="kit-art" label={artHeading}>
-                <p className="max-w-[62ch] text-[17px] leading-[1.65] text-body">{artIntro}</p>
-                <dl className="mt-5">
-                  {ART.map((row, i) => (
-                    <ContactRow key={i} label={artLabels[i]?.label ?? row.label} files={row.files} />
-                  ))}
-                  {/* People: names and roles, no portraits. The sitters have
-                      not been asked whether their photographs may be offered
-                      for reuse. PRESS_PORTRAITS is the switch, by hand, after
-                      written consent. */}
-                  {!PRESS_PORTRAITS && (
-                    <Row label={peopleLabel}>
-                      <NameList people={people} />
-                      <p className="mt-3 text-[17px] leading-[1.6] text-body">{peopleNote}</p>
-                    </Row>
+      {(showTitleBlock || hasSheet) && (
+        <Section pad="none" className="pt-8 pb-10 sm:pt-12 lg:pt-[4.5rem]">
+          <Container width="wide">
+            <div
+              className={`grid gap-8 sm:gap-12 ${
+                showTitleBlock && hasSheet ? "lg:grid-cols-[minmax(0,0.36fr)_minmax(0,0.64fr)] lg:gap-24" : ""
+              }`}
+            >
+              {/* ═══ THE TITLE BLOCK. The company's name is the title. Not a
+                  sentence, not a claim. Links, not buttons. ═══ */}
+              {showTitleBlock && (
+                <Settle className="lg:sticky lg:top-28 lg:self-start">
+                  {eyebrow && (
+                    <p data-cms-block="kit.eyebrow" className="eyebrow eyebrow-sm">
+                      {eyebrow}
+                    </p>
                   )}
-                </dl>
-              </Group>
-
-              {/* APPEARANCES: the index with its load state kept exactly as
-                  built, because a failed load must never read as "nothing
-                  has run". */}
-              <Group id="kit-appearances" label={appearancesHeading}>
-                <p className={MONO_NOTE} role="status">
-                  {status}
-                </p>
-                <dl className="mt-4">
-                  {entries.map((e) => (
-                    <div key={e.key} className={ROW}>
-                      <dt className={DT}>{e.when}</dt>
-                      <dd className="grid gap-x-8 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                        <div>
-                          <p className="text-[17px] font-semibold leading-[1.4] text-ink">{e.title}</p>
-                          {e.body && <p className="mt-1 max-w-[58ch] text-[17px] leading-[1.6] text-body">{e.body}</p>}
-                          {e.missing && <p className={`${MONO_NOTE} mt-2`}>{e.missing}</p>}
-                        </div>
-                        <p className="font-mono text-[14px] uppercase leading-[1.7] tracking-[0.14em] text-muted sm:text-right">
-                          {e.status}
-                        </p>
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-
-                {/* The links sit under the rows rather than inside one, so a
-                    row stays one scannable entry. */}
-                {items && items.some((m) => m.link) && (
-                  <ul className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
-                    {items.filter((m) => m.link).map((m) => (
-                      <li key={m.id}>
-                        <TextLink href={m.link as string}>
-                          {openWord} {m.title}
+                  {title && (
+                    <h1 data-cms-block="kit.title" className="t-h1 mt-3 max-w-[12ch] sm:mt-4">
+                      {title}
+                    </h1>
+                  )}
+                  {updated && (
+                    <p className={`${MONO_NOTE} mt-4 tnum sm:mt-5`}>
+                      <span data-cms-block="kit.updated">{updated}</span> {sheetDate(UPDATED)}
+                    </p>
+                  )}
+                  {intro && (
+                    <p data-cms-block="kit.intro" className="mt-5 max-w-[44ch] text-[17px] leading-[1.65] text-body sm:mt-6">
+                      {intro}
+                    </p>
+                  )}
+                  {(linkPress || linkShow) && (
+                    <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-3 sm:mt-7">
+                      {linkPress && (
+                        <TextLink to="/contact?route=press">
+                          <span data-cms-block="kit.link_press">{linkPress}</span>
+                          <IconArrow size={15} />
+                        </TextLink>
+                      )}
+                      {linkShow && (
+                        <TextLink href={SITE.showUrl}>
+                          <span data-cms-block="kit.link_show">{linkShow}</span>
                           <IconExternal size={14} />
                         </TextLink>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                      )}
+                    </div>
+                  )}
+                </Settle>
+              )}
 
-                {load === "failed" && (
-                  <p className="mt-5 max-w-[56ch] text-[17px] leading-[1.65] text-body">
-                    {failedNote}
-                  </p>
-                )}
-                {load === "empty" && (
-                  <p className="mt-5 max-w-[56ch] text-[17px] leading-[1.65] text-body">
-                    {emptyNote}
-                  </p>
-                )}
-              </Group>
+              {/* ═══ THE SHEET. Five groups, each a rule, a mono label and
+                  plain ruled rows. ═══ */}
+              {hasSheet && (
+                <Settle>
+                  {/* FACTS: the lines a journalist copies. */}
+                  <Group id="kit-facts" label={factsHeading} labelKey="facts.heading" section="Facts">
+                    <dl>
+                      {facts.map((f, i) => (
+                        <Row key={i} label={f.label} labelKey={f.labelKey} rowKey={f.rowKey}>
+                          <span>{f.value}</span>
+                          {f.link && <FactLinkOut link={f.link} />}
+                        </Row>
+                      ))}
+                    </dl>
+                    {copyLabel && (
+                      <div className="mt-5">
+                        <CopyFacts text={factsText} label={copyLabel} copied={copiedLabel} />
+                      </div>
+                    )}
+                  </Group>
 
-              {/* PRESS ROUTE: a person. */}
-              <Group id="kit-route" label={routeHeading}>
-                <dl>
-                  <Row label={labelEnquiries}>
-                    <span className="block max-w-[58ch]">{pressLead}</span>
-                    <span className="mt-3 block">
-                      <TextLink to="/contact?route=press">
-                        {linkPress}
-                        <IconArrow size={15} />
-                      </TextLink>
-                    </span>
-                  </Row>
-                  <Row label={labelReaders}>
-                    <NameList people={readers} />
-                  </Row>
-                </dl>
-              </Group>
+                  {/* SPELLINGS AND MARKS: the mistakes the company does not
+                      want in print. */}
+                  <Group id="kit-spellings" label={spellingsHeading} labelKey="spellings.heading" section="Spellings and marks">
+                    {spellings.length > 0 && (
+                      <dl data-cms-block="spellings.items">
+                        {spellings.map((sp, i) => (
+                          <Row key={i} label={sp.label}>
+                            <span>{sp.value}</span>
+                            {sp.pending && <span className={`${MONO_NOTE} mt-1 block`}>{sp.pending}</span>}
+                          </Row>
+                        ))}
+                      </dl>
+                    )}
+                  </Group>
 
-              {/* The sheet ends as a sheet does. */}
-              <p className="hairline mt-2 pt-6 font-mono text-[14.5px] uppercase tracking-[0.2em] text-muted">{endsLine}</p>
-            </Settle>
-          </div>
-        </Container>
-      </Section>
+                  {/* ART FOR DOWNLOAD: the contact sheet. */}
+                  <Group id="kit-art" label={artHeading} labelKey="art.heading" section="Art for download">
+                    {artIntro && (
+                      <p data-cms-block="art.intro" className="max-w-[62ch] text-[17px] leading-[1.65] text-body">
+                        {artIntro}
+                      </p>
+                    )}
+                    <dl className={artIntro ? "mt-5" : ""}>
+                      {ART.map((row, i) => (
+                        <ContactRow
+                          key={i}
+                          label={artLabels.length ? (artLabels[i]?.label ?? row.label) : ""}
+                          labelKey="art.labels"
+                          files={row.files}
+                        />
+                      ))}
+                      {/* People: names and roles, no portraits, until the
+                          sitters consent. PRESS_PORTRAITS is the switch. */}
+                      {!PRESS_PORTRAITS && (
+                        <Row label={peopleLabel} labelKey="people.label">
+                          <NameList people={people} />
+                          {peopleNote && (
+                            <p data-cms-block="people.note" className="mt-3 text-[17px] leading-[1.6] text-body">
+                              {peopleNote}
+                            </p>
+                          )}
+                        </Row>
+                      )}
+                    </dl>
+                  </Group>
+
+                  {/* APPEARANCES: the index with its load state kept exactly
+                      as built, because a failed load must never read as
+                      "nothing has run". */}
+                  <Group id="kit-appearances" label={appearancesHeading} labelKey="appearances.heading" section="Appearances">
+                    {status && (
+                      <p data-cms-block={statusKey} className={MONO_NOTE} role="status">
+                        {status}
+                      </p>
+                    )}
+                    <dl className={status ? "mt-4" : ""}>
+                      {entries.map((e) => (
+                        <div key={e.key} className={ROW}>
+                          <dt data-cms-block={e.standing ? "appearances.standing" : undefined} className={DT}>{e.when}</dt>
+                          <dd className="grid gap-x-8 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                            <div>
+                              <p data-cms-block={e.standing ? "appearances.standing" : undefined} className="text-[17px] font-semibold leading-[1.4] text-ink">{e.title}</p>
+                              {e.body && <p data-cms-block={e.standing ? "appearances.standing" : undefined} className="mt-1 max-w-[58ch] text-[17px] leading-[1.6] text-body">{e.body}</p>}
+                              {e.missing && <p data-cms-block={e.standing ? "appearances.standing" : undefined} className={`${MONO_NOTE} mt-2`}>{e.missing}</p>}
+                            </div>
+                            {e.status && (
+                              <p data-cms-block={e.statusKey} className="font-mono text-[14px] uppercase leading-[1.7] tracking-[0.14em] text-muted sm:text-right">
+                                {e.status}
+                              </p>
+                            )}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+
+                    {/* The links sit under the rows rather than inside one,
+                        so a row stays one scannable entry. */}
+                    {items && items.some((m) => m.link) && (
+                      <ul className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
+                        {items.filter((m) => m.link).map((m) => (
+                          <li key={m.id}>
+                            <TextLink href={m.link as string}>
+                              {openWord && <span data-cms-block="appearances.open">{openWord}</span>} {m.title}
+                              <IconExternal size={14} />
+                            </TextLink>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {load === "failed" && failedNote && (
+                      <p data-cms-block="appearances.failed" className="mt-5 max-w-[56ch] text-[17px] leading-[1.65] text-body">
+                        {failedNote}
+                      </p>
+                    )}
+                    {load === "empty" && emptyNote && (
+                      <p data-cms-block="appearances.empty" className="mt-5 max-w-[56ch] text-[17px] leading-[1.65] text-body">
+                        {emptyNote}
+                      </p>
+                    )}
+                  </Group>
+
+                  {/* PRESS ROUTE: a person. */}
+                  <Group id="kit-route" label={routeHeading} labelKey="route.heading" section="Press route">
+                    <dl>
+                      <Row label={labelEnquiries} labelKey="route.label_enquiries">
+                        {pressLead && (
+                          <span data-cms-block="press.lead" className="block max-w-[58ch]">
+                            {pressLead}
+                          </span>
+                        )}
+                        {linkPress && (
+                          <span className={`${pressLead ? "mt-3 " : ""}block`}>
+                            <TextLink to="/contact?route=press">
+                              <span data-cms-block="kit.link_press">{linkPress}</span>
+                              <IconArrow size={15} />
+                            </TextLink>
+                          </span>
+                        )}
+                      </Row>
+                      <Row label={labelReaders} labelKey="route.label_readers">
+                        <NameList people={readers} />
+                      </Row>
+                    </dl>
+                  </Group>
+
+                  {/* The sheet ends as a sheet does. */}
+                  {endsLine && (
+                    <p data-cms-block="ends.line" className="hairline mt-2 pt-6 font-mono text-[14.5px] uppercase tracking-[0.2em] text-muted">
+                      {endsLine}
+                    </p>
+                  )}
+                </Settle>
+              )}
+            </div>
+          </Container>
+        </Section>
+      )}
+
+      <CmsSlot page="media" k="slot.after-sheet" />
     </>
   );
 }

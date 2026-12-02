@@ -65,3 +65,23 @@ export const WALLS: { label: string; line: string }[] = [
   { label: "Advertising", line: "No advertising to children anywhere in it, and nothing recommending the next thing to watch." },
   { label: "Grown-ups", line: "Clear settings for parents, behind the Grown-ups button in the player." },
 ];
+
+/* The words drawn on the tablet's screens, keyed as the registry names them.
+   The walkthrough reads each with useBlock(); an empty table shows these. */
+export const TABLET: Record<string, string> = {
+  "tablet.name": "Pawsitive Pugs & Pals",
+  "tablet.grownups": "Grown-ups",
+  "tablet.watch_heading": "Choose an episode",
+  "tablet.watch_line": "Nothing plays until someone picks it.",
+  "tablet.play_heading": "Time to move",
+  "tablet.play_line": "A short movement or breathing prompt, before anything else plays.",
+  "tablet.play_finished": "Finished",
+  "tablet.play_start": "Start",
+  "tablet.learn_heading": "Off the screen now",
+  "tablet.learn_line": "A printable from {episode}, to take to the table.",
+  "tablet.learn_print": "Print",
+  "tablet.learn_note": "Educator designed, and reviewed against early years practice before it is included.",
+  "tablet.sheet_colour": "Colouring",
+  "tablet.sheet_activity": "Activity sheet",
+  "tablet.sheet_puzzle": "Puzzle",
+};

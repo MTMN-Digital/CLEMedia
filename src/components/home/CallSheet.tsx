@@ -1,5 +1,5 @@
 import { Settle } from "@/components/Settle";
-import { TextLink } from "@/components/ui";
+import { Link } from "react-router-dom";
 import { IconArrow } from "@/components/icons";
 import { PhaseStrip } from "./PhaseStrip";
 import { useBlock } from "@/lib/content";
@@ -30,20 +30,24 @@ export function CallSheet({ headingId }: { headingId: string }) {
   const linkText = useBlock("home", "callsheet.link", COPY["callsheet.link"]);
   return (
     <div>
-      <Settle>
-        <h2 id={headingId} className="t-h2">
-          {heading}
-        </h2>
-      </Settle>
+      {heading && (
+        <Settle>
+          <h2 id={headingId} className="t-h2" data-cms-block="callsheet.heading">
+            {heading}
+          </h2>
+        </Settle>
+      )}
 
       <PhaseStrip />
 
-      <Settle className="mt-10">
-        <TextLink to="/team">
-          {linkText}
-          <IconArrow size={15} />
-        </TextLink>
-      </Settle>
+      {linkText && (
+        <Settle className="mt-10">
+          <Link to="/team" className="link-draw inline-flex items-center gap-1.5 text-[15px] font-semibold text-red-deep " data-cms-block="callsheet.link">
+            {linkText}
+            <IconArrow size={15} />
+          </Link>
+        </Settle>
+      )}
     </div>
   );
 }

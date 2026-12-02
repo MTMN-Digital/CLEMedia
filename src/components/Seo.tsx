@@ -3,15 +3,18 @@ import { SITE } from "@/lib/site";
 
 interface Props {
   title: string;
-  description: string;
   path: string;
-  image?: string;
-  type?: "website" | "article" | "product";
-  jsonLd?: Record<string, unknown>;
+  description: string;
   noIndex?: boolean;
+  jsonLd?: Record<string, unknown>;
+  type?: "article" | "product" | "website";
+  image?: string;
 }
 
-export function Seo({ title, description, path, image, type = "website", jsonLd, noIndex }: Props) {
+export function Seo({ title: t, description: d, path, image, type = "website", jsonLd, noIndex }: Props) {
+  /* An editor can hide a page's search title or description; never ship an empty one. */
+  const title = t || SITE.name;
+  const description = d || SITE.tagline;
   const url = `${SITE.url}${path}`;
   const full = path === "/" ? `${SITE.name} · ${SITE.tagline}` : `${title} · ${SITE.name}`;
   /* No fabricated default. This fell back to `/brand/og-default.png`, which

@@ -28,17 +28,27 @@ export function ToolsTable() {
   const hUsed = useBlock("ethical-ai", "table.used", COPY["table.used"]);
   const hBefore = useBlock("ethical-ai", "table.before", COPY["table.before"]);
   const placed = TOOL_PLACEMENT !== null && TOOL_PLACEMENT.trim() !== "";
+  if (!rows.length) return null;
+  const heads = hTool || hUsed || hBefore;
   return (
     <table className="pos-table w-full border-t-[1.5px] border-rule text-left">
-      <thead>
-        <tr>
-          <th scope="col">{hTool}</th>
-          <th scope="col">{hUsed}</th>
-          <th scope="col">{hBefore}</th>
-          {placed && <th scope="col">Where on the line</th>}
-        </tr>
-      </thead>
-      <tbody>
+      {heads && (
+        <thead>
+          <tr>
+            <th scope="col" data-cms-block="table.tool">
+              {hTool}
+            </th>
+            <th scope="col" data-cms-block="table.used">
+              {hUsed}
+            </th>
+            <th scope="col" data-cms-block="table.before">
+              {hBefore}
+            </th>
+            {placed && <th scope="col">Where on the line</th>}
+          </tr>
+        </thead>
+      )}
+      <tbody data-cms-block="tools.items">
         {rows.map((c, i) => (
           <tr key={i}>
             <th scope="row" data-label={hTool}>

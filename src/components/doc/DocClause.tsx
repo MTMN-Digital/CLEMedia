@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { REVISED_LABEL } from "./dates";
+import { useSiteSectionHidden, useSite } from "@/components/site/useSite";
 
 /**
  * One numbered clause. The `<section id>` is what useActiveSection reads and
@@ -18,6 +18,8 @@ export function DocClause({
   title,
   children,
   className = "",
+  titleBlock,
+  bodyBlock,
 }: {
   id: string;
   n: string;
@@ -25,24 +27,29 @@ export function DocClause({
   title: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Block keys of the heading and the text, so the admin preview can find them. */
+  titleBlock?: string;
+  bodyBlock?: string;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className={`scroll-mt-28 pt-9 sm:pt-11 ${className}`}>
+    <section id={id} aria-labelledby={title ? `${id}-h` : undefined} className={`scroll-mt-28 pt-9 sm:pt-11 ${className}`}>
       <div className="grid gap-x-5 sm:grid-cols-[2rem_minmax(0,1fr)]">
         <p aria-hidden="true" className="tnum hidden font-mono text-[14px] leading-[2.4] text-muted sm:block">
           {n}
         </p>
         <div>
-          <h2 id={`${id}-h`} className="t-h3 font-sans font-bold tracking-[-0.01em]">
-            <span
-              aria-hidden="true"
-              className="tnum mr-2 font-mono text-[14px] font-normal tracking-normal text-muted sm:hidden"
-            >
-              {n}
-            </span>
-            {title}
-          </h2>
-          <div className="t-body mt-4 space-y-4 text-body">{children}</div>
+          {title && (
+            <h2 id={`${id}-h`} className="t-h3 font-sans font-bold tracking-[-0.01em]" data-cms-block={titleBlock}>
+              <span
+                aria-hidden="true"
+                className="tnum mr-2 font-mono text-[14px] font-normal tracking-normal text-muted sm:hidden"
+              >
+                {n}
+              </span>
+              {title}
+            </h2>
+          )}
+          <div className={`t-body ${title ? "mt-4 " : ""}space-y-4 text-body`} data-cms-block={bodyBlock}>{children}</div>
         </div>
       </div>
     </section>
@@ -79,9 +86,18 @@ export function DocSubClause({
 /** The document's foot line, under the last clause: "Privacy policy.
  *  Wording last revised 24 October 2026." Never "Draft", never a version. */
 export function DocFoot({ title, revised }: { revised: string; title: string }) {
+  const label = useSite("doc.revised_label");
+  const hidden = useSiteSectionHidden("Document labels");
+  if (hidden) return null;
   return (
     <p className="mt-12 border-t-[1.5px] border-rule pt-5 font-mono text-[14.5px] text-muted">
-      {title}. {REVISED_LABEL} <span className="tnum">{revised}</span>.
+      {title}.
+      {label && (
+        <>
+          {" "}
+          {label} <span className="tnum">{revised}</span>.
+        </>
+      )}
     </p>
   );
 }

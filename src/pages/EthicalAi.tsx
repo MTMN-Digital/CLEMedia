@@ -9,23 +9,23 @@ import { STATIONS } from "@/components/ethical-ai/stations";
 import { APPROVED_BY, ADOPTED, REVISED } from "@/components/ethical-ai/document";
 import { COPY } from "@/components/ethical-ai/copy";
 import { QUESTION_ITEMS, PHASE_ITEMS, COMMITMENT_ITEMS, REFUSAL_ITEMS } from "@/components/ethical-ai/lists";
+import { Clause, Status, SubClause } from "@/components/ethical-ai/Clause";
+import { FOR_ITEMS } from "@/components/ethical-ai/lists";
+import { CmsSlot } from "@/components/CmsSlot";
 import {
-  useActiveSection,
-  DocSheet,
-  DOC_GRID,
-  DocContents,
-  DocStatus,
-  DocClause,
   DocFoot,
-  DocSubClause,
-  REVISED_LABEL,
+  useActiveSection,
+  DocContents,
   longDate,
   DocPublisher,
+  REVISED_LABEL,
+  DOC_GRID,
+  DocSheet,
   DocumentsShelf,
 } from "@/components/doc";
 import { TextLink, Container, DisclosurePanel, Section } from "@/components/ui";
 import { IconArrow } from "@/components/icons";
-import { useList, useBlock } from "@/lib/content";
+import { useSectionHidden, useList, useBlock } from "@/lib/content";
 import "@/components/ethical-ai/pos.css";
 
 /* ============================================================================
@@ -77,13 +77,13 @@ import "@/components/ethical-ai/pos.css";
 /* The five phases and the tool station, in the order Figure 1 draws them.
    The numerals are the document's; the phase numbers after the titles are
    the company's own (stations.ts `index`). See the note at the top. */
-function subClauses(items: { body: string; title: string; who: string }[]) {
+function subClauses(items: { body: string; title: string; who: string }[], toolsMark: string, phaseWord: string) {
   let n = 0;
   return items.map((it, i) => {
     const st = STATIONS[i];
-    if (st?.kind === "tool") return { ...it, kind: st.kind, n: "Tools", suffix: "" };
+    if (st?.kind === "tool") return { ...it, kind: st.kind, n: toolsMark, suffix: "" };
     n += 1;
-    return { ...it, kind: st?.kind ?? "person", n: `2.${n}`, suffix: st?.index ? ` (phase ${st.index})` : "" };
+    return { ...it, kind: st?.kind ?? "person", n: `2.${n}`, suffix: st?.index && phaseWord ? ` (${phaseWord} ${st.index})` : "" };
   });
 }
 
@@ -137,35 +137,57 @@ function FigureOne({
   captionFirst?: boolean;
   className?: string;
 }) {
+  const hidden = useSectionHidden("ethical-ai", "Figure 1");
+  if (hidden) return null;
+  const hasCaption = labels.figure || first || caption;
+  const hasKey = labels.person || labels.tool || labels.signoff;
   return (
     <figure className={`flex flex-col ${className}`}>
       <ProductionFlat className={captionFirst ? "order-2 mt-5" : ""} />
-      <div className={`flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-10 ${captionFirst ? "order-1" : "mt-5"}`}>
-        <figcaption className="max-w-[72ch] text-[15px] leading-[1.6] text-body">
-          <span className="mr-2 font-mono text-[14px] uppercase tracking-[0.14em] text-red-deep">{labels.figure}</span>
-          {first} {caption}
-        </figcaption>
-        <ul
-          className="flex shrink-0 flex-wrap gap-x-6 gap-y-2.5 font-mono text-[14px] uppercase tracking-[0.14em] text-body"
-          aria-label="Key to Figure 1"
-        >
-          <li className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full border-[1.5px] border-rule bg-raised" />
-            {labels.person}
-          </li>
-          <li className="flex items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              className="h-3.5 w-3.5 rounded-[3px] border-[1.5px] border-rule bg-[color-mix(in_srgb,var(--color-sage)_46%,var(--color-raised))]"
-            />
-            {labels.tool}
-          </li>
-          <li className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full bg-raised ring-2 ring-red/70" />
-            {labels.signoff}
-          </li>
-        </ul>
-      </div>
+      {(hasCaption || hasKey) && (
+        <div className={`flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-10 ${captionFirst ? "order-1" : "mt-5"}`}>
+          {hasCaption && (
+            <figcaption className="max-w-[72ch] text-[15px] leading-[1.6] text-body">
+              {labels.figure && (
+                <span data-cms-block="figure.label" className="mr-2 font-mono text-[14px] uppercase tracking-[0.14em] text-red-deep">
+                  {labels.figure}
+                </span>
+              )}
+              {first && <span data-cms-block="line.heading">{first}</span>}
+              {first && caption ? " " : ""}
+              {caption && <span data-cms-block="figure.caption">{caption}</span>}
+            </figcaption>
+          )}
+          {hasKey && (
+            <ul
+              className="flex shrink-0 flex-wrap gap-x-6 gap-y-2.5 font-mono text-[14px] uppercase tracking-[0.14em] text-body"
+              aria-label="Key to Figure 1"
+            >
+              {labels.person && (
+                <li data-cms-block="key.person" className="flex items-center gap-2.5">
+                  <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full border-[1.5px] border-rule bg-raised" />
+                  {labels.person}
+                </li>
+              )}
+              {labels.tool && (
+                <li data-cms-block="key.tool" className="flex items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 rounded-[3px] border-[1.5px] border-rule bg-[color-mix(in_srgb,var(--color-sage)_46%,var(--color-raised))]"
+                  />
+                  {labels.tool}
+                </li>
+              )}
+              {labels.signoff && (
+                <li data-cms-block="key.signoff" className="flex items-center gap-2.5">
+                  <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full bg-raised ring-2 ring-red/70" />
+                  {labels.signoff}
+                </li>
+              )}
+            </ul>
+          )}
+        </div>
+      )}
     </figure>
   );
 }
@@ -219,25 +241,43 @@ export default function EthicalAi() {
   const returnTitle = useBlock("ethical-ai", "return.title", COPY["return.title"]);
   const reviewsTitle = useBlock("ethical-ai", "reviews.title", COPY["reviews.title"]);
   const teamLink = useBlock("ethical-ai", "team.link", COPY["team.link"]);
-  const phases = subClauses(useList("ethical-ai", "phases.items", PHASE_ITEMS));
+  const publisher = useBlock("ethical-ai", "doc.publisher", COPY["doc.publisher"]);
+  const contentsSummary = useBlock("ethical-ai", "contents.summary", COPY["contents.summary"]);
+  const toolsMark = useBlock("ethical-ai", "phase.tools_mark", COPY["phase.tools_mark"]);
+  const phaseWord = useBlock("ethical-ai", "phase.word", COPY["phase.word"]);
+  const seoTitle = useBlock("ethical-ai", "seo.title", COPY["seo.title"]) || COPY["seo.title"];
+  const seoDescription = useBlock("ethical-ai", "seo.description", COPY["seo.description"]) || COPY["seo.description"];
+  const phases = subClauses(useList("ethical-ai", "phases.items", PHASE_ITEMS), toolsMark, phaseWord);
+  const forItems = useList("ethical-ai", "for.items", FOR_ITEMS);
   const refusals = useList("ethical-ai", "refusals.items", REFUSAL_ITEMS);
   const commitments = useList("ethical-ai", "commitments.items", COMMITMENT_ITEMS);
   const questions = useList("ethical-ai", "questions.items", QUESTION_ITEMS);
 
+  /* Hidden sections: the editor's "Hide on the site" for a whole part. */
+  const hideTitle = useSectionHidden("ethical-ai", "Title block");
+  const hideContents = useSectionHidden("ethical-ai", "Contents list") || !contentsSummary;
+  const hide1 = useSectionHidden("ethical-ai", "1 Position");
+  const hide2 = useSectionHidden("ethical-ai", "2 How an episode is made");
+  const hide3 = useSectionHidden("ethical-ai", "3 The tools");
+  const hide4 = useSectionHidden("ethical-ai", "4 What a tool is never used for");
+  const hide5 = useSectionHidden("ethical-ai", "5 Six commitments");
+  const hide6 = useSectionHidden("ethical-ai", "6 Review of this position");
+  const hideA = useSectionHidden("ethical-ai", "Appendix A");
+
   const headings = [h1, h2, h3, h4, h5, h6];
+  const hidden = [hide1, hide2, hide3, hide4, hide5, hide6];
   const contents = [
-    ...CONTENTS_IDS.map((id, i) => ({ id, n: String(i + 1), label: headings[i] })),
-    { id: "appendix-a", n: "A", label: hA },
-  ];
+    ...CONTENTS_IDS.map((id, i) => ({ id, n: String(i + 1), label: headings[i], gone: hidden[i] })),
+    { id: "appendix-a", n: "A", label: hA, gone: hideA },
+  ]
+    .filter((c) => !c.gone && c.label)
+    .map(({ id, n, label }) => ({ id, n, label }));
   const revised = longDate(REVISED);
+  const showCommit6 = commitHeading || commitLead;
 
   return (
     <>
-      <Seo
-        title="Responsible AI"
-        description="How CLÉ Family Media uses Runway and ElevenLabs inside a human-led production process: five phases, the same five people reading every draft, and what the reviews are for."
-        path="/ethical-ai"
-      />
+      <Seo title={seoTitle} description={seoDescription} path="/ethical-ai" />
 
       {/* ═══ THE DOCUMENT. One sheet of card, end to end, on the paper
           ground. The "Position statement" tab is a label: this is not one of
@@ -253,34 +293,38 @@ export default function EthicalAi() {
                   clauses below do not settle one by one. */}
               <Settle>
                 {/* ── Title block: what the document is, when its wording
-                    was last set, what it covers. The h1 is the document's
-                    name, two words in the display face; the position line
-                    is the summary under it, in ink at the reading lead, one
-                    sentence with nothing coloured in it. ── */}
-                <div className="grid gap-x-20 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end">
-                  <div>
-                    <DocPublisher />
-                    <h1 className="t-h1 mt-5 text-ink">{title}</h1>
-                    <p className="t-lead mt-7 max-w-[56ch] text-ink">{summary}</p>
+                    was last set, what it covers. ── */}
+                {!hideTitle && (
+                  <div className="grid gap-x-20 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end">
+                    <div>
+                      {publisher && <DocPublisher><span data-cms-block="doc.publisher">{publisher}</span></DocPublisher>}
+                      {title && (
+                        <h1 data-cms-block="title" className="t-h1 mt-5 text-ink">
+                          {title}
+                        </h1>
+                      )}
+                      {summary && (
+                        <p data-cms-block="hero.title" className="t-lead mt-7 max-w-[56ch] text-ink">
+                          {summary}
+                        </p>
+                      )}
+                    </div>
+                    {/* The document's facts. Adopted and Approved by are
+                        hidden rather than shown empty; there is no Version. */}
+                    <Status
+                      rows={[
+                        { label: REVISED_LABEL, value: revised },
+                        { label: lApplies, labelKey: "status.applies", value: applies, valueKey: "applies.value" },
+                        { label: lTools, labelKey: "status.tools", value: toolsNamed, valueKey: "hero.aside" },
+                        { label: lAdopted, labelKey: "status.adopted", value: adopted || null, valueKey: "doc.adopted" },
+                        { label: lApproved, labelKey: "status.approved", value: approvedBy || null, valueKey: "doc.approved_by" },
+                      ]}
+                    />
                   </div>
-                  {/* The document's facts. Adopted and Approved by are
-                      hidden rather than shown empty; there is no Version. */}
-                  <DocStatus
-                    rows={[
-                      { label: REVISED_LABEL, value: revised },
-                      { label: lApplies, value: applies },
-                      { label: lTools, value: toolsNamed },
-                      { label: lAdopted, value: adopted || null },
-                      { label: lApproved, value: approvedBy || null },
-                    ]}
-                  />
-                </div>
+                )}
 
-                {/* ── Figure 1, across the full sheet at `lg`: the shape of
-                    the argument in one look, before any clause, on card so
-                    the graphite and the red return read at full contrast.
-                    Under `lg` it mounts inside clause 2 instead, where the
-                    text introduces it and the caption leads. ── */}
+                {/* ── Figure 1, across the full sheet at `lg`. Under `lg` it
+                    mounts inside clause 2 instead. ── */}
                 <FigureOne
                   labels={figureLabels}
                   first={figureFirst}
@@ -288,135 +332,178 @@ export default function EthicalAi() {
                   className="mt-10 hidden border-t-[1.5px] border-rule pt-8 lg:block"
                 />
 
-                {/* ── The body: contents rail, then the clauses. The rule
-                    above it closes Figure 1 at `lg`; under `lg` the status
-                    rows end on their own rule and the contents bar brings
-                    its own, so a third would be a blank ruled row. ── */}
-                <div className={`${DOC_GRID} mt-7 lg:mt-10 lg:border-t-[1.5px] lg:border-rule lg:pt-10`}>
-                  <DocContents items={contents} active={active} summary="6 clauses, 1 appendix" id="pos-contents" />
+                <div className="-mx-5 sm:-mx-8">
+                  <CmsSlot page="ethical-ai" k="slot.after-title" />
+                </div>
+
+                {/* ── The body: contents rail, then the clauses. ── */}
+                <div className={`${hideContents ? "" : `${DOC_GRID} `}mt-7 lg:mt-10 lg:border-t-[1.5px] lg:border-rule lg:pt-10`}>
+                  {!hideContents && contents.length > 0 && (
+                    <DocContents items={contents} active={active} summary={contentsSummary} id="pos-contents" />
+                  )}
 
                   <div ref={body} className="max-w-[68ch]">
-                    {/* 1 Position. Three paragraphs: the company's line, the
-                        two descriptions it refuses (once, at reading size),
-                        and the contents sentence. */}
-                    <DocClause id="position" n="1" title={h1} className="!pt-0">
-                      <p>{positionFirst}</p>
-                      <p>{positionSecond}</p>
-                      <p>{positionThird}</p>
-                    </DocClause>
+                    {/* 1 Position. */}
+                    {!hide1 && (
+                      <Clause id="position" n="1" title={h1} titleKey="clause.1.heading" className="!pt-0">
+                        {positionFirst && <p data-cms-block="line.lead">{positionFirst}</p>}
+                        {positionSecond && <p data-cms-block="position.second">{positionSecond}</p>}
+                        {positionThird && <p data-cms-block="position.third">{positionThird}</p>}
+                      </Clause>
+                    )}
 
-                    {/* 2 How an episode is made. The opening sentence says
-                        what Figure 1 draws and nothing more; the sub-clauses
-                        carry the sequence in words, which is what a phone
-                        reader gets instead of a 75px scratch. */}
-                    <DocClause id="made" n="2" title={h2}>
-                      <p>{madeLead}</p>
-                      <FigureOne labels={figureLabels} first={figureFirst} caption={figureCaption} captionFirst className="!mt-6 lg:hidden" />
-                      <div className="!mt-8 space-y-7">
-                        {phases.map((s, i) => (
-                          <DocSubClause
-                            key={i}
-                            n={s.n}
-                            title={`${s.title}${s.suffix}`}
-                            className={s.kind === "gate" ? "pos-hold" : ""}
-                          >
-                            <p className="!mt-1 text-[15px] font-semibold leading-[1.5] text-ink">{s.who}</p>
-                            <p>{s.body}</p>
-                          </DocSubClause>
-                        ))}
+                    {/* 2 How an episode is made. */}
+                    {!hide2 && (
+                      <Clause id="made" n="2" title={h2} titleKey="clause.2.heading">
+                        {madeLead && <p data-cms-block="made.lead">{madeLead}</p>}
+                        <FigureOne labels={figureLabels} first={figureFirst} caption={figureCaption} captionFirst className="!mt-6 lg:hidden" />
+                        <div className="!mt-8 space-y-7">
+                          {phases.map((s, i) => (
+                            <SubClause
+                              key={i}
+                              block="phases.items"
+                              n={s.n}
+                              title={`${s.title}${s.suffix}`}
+                              className={s.kind === "gate" ? "pos-hold" : ""}
+                            >
+                              <p className="!mt-1 text-[15px] font-semibold leading-[1.5] text-ink">{s.who}</p>
+                              <p>{s.body}</p>
+                            </SubClause>
+                          ))}
 
-                        <DocSubClause n="2.6" title={returnTitle}>
-                          <div className="flex gap-4">
-                            <span aria-hidden="true" className="mt-3 h-0 w-8 shrink-0 border-t-2 border-dashed border-red" />
-                            <p>{returnBody}</p>
+                          {(returnTitle || returnBody) && (
+                          <SubClause n="2.6" title={returnTitle} titleKey="return.title">
+                            {returnBody && (
+                              <div className="flex gap-4">
+                                <span aria-hidden="true" className="mt-3 h-0 w-8 shrink-0 border-t-2 border-dashed border-red" />
+                                <p data-cms-block="return.body">{returnBody}</p>
+                              </div>
+                            )}
+                          </SubClause>
+                          )}
+
+                          {(reviewsTitle || reviewsLine || teamLink || forItems.length > 0) && (
+                          <SubClause n="2.7" title={reviewsTitle} titleKey="reviews.title">
+                            <ForTheChild />
+                            {(reviewsLine || teamLink) && (
+                              <p className="!mt-5">
+                                {reviewsLine && <span data-cms-block="reviews.line">{reviewsLine}</span>}
+                                {reviewsLine && teamLink ? " " : ""}
+                                {teamLink && (
+                                  <TextLink to="/team">
+                                    <span data-cms-block="team.link">{teamLink}</span>
+                                    <IconArrow size={15} />
+                                  </TextLink>
+                                )}
+                              </p>
+                            )}
+                          </SubClause>
+                          )}
+                        </div>
+                      </Clause>
+                    )}
+                    <div className="-mx-5 sm:-mx-8">
+                      <CmsSlot page="ethical-ai" k="slot.after-made" />
+                    </div>
+
+                    {/* 3 The tools. */}
+                    {!hide3 && (
+                      <Clause id="tools" n="3" title={h3} titleKey="clause.3.heading">
+                        <div className="!mt-6">
+                          <ToolsTable />
+                        </div>
+                        {toolsNote && (
+                          <p data-cms-block="tools.note" className="!mt-6">
+                            {toolsNote}
+                          </p>
+                        )}
+                      </Clause>
+                    )}
+
+                    {/* 4 What a tool is never used for. */}
+                    {!hide4 && (
+                      <Clause id="never" n="4" title={h4} titleKey="clause.4.heading">
+                        <div className="!mt-6">
+                          <TheLineTable />
+                        </div>
+                        {refusals.length > 0 && (
+                          <ol data-cms-block="refusals.items" className="pos-refusals !mt-8">
+                            {refusals.map((d, i) => (
+                              <li key={i}>
+                                <span className="pos-n" aria-hidden="true">
+                                  4.{i + 1}
+                                </span>
+                                <p className="t-body text-body">{d.text}</p>
+                              </li>
+                            ))}
+                          </ol>
+                        )}
+                      </Clause>
+                    )}
+                    <div className="-mx-5 sm:-mx-8">
+                      <CmsSlot page="ethical-ai" k="slot.after-never" />
+                    </div>
+
+                    {/* 5 Six commitments. */}
+                    {!hide5 && (
+                      <Clause id="commitments" n="5" title={h5} titleKey="clause.5.heading">
+                        {commitments.length > 0 && (
+                          <div data-cms-block="commitments.items" className="!mt-7 space-y-7">
+                            {commitments.map((l, i) => (
+                              <SubClause key={i} n={`5.${i + 1}`} title={l.title}>
+                                <p>{l.body}</p>
+                              </SubClause>
+                            ))}
                           </div>
-                        </DocSubClause>
+                        )}
+                      </Clause>
+                    )}
+                    <div className="-mx-5 sm:-mx-8">
+                      <CmsSlot page="ethical-ai" k="slot.after-commitments" />
+                    </div>
 
-                        <DocSubClause n="2.7" title={reviewsTitle}>
-                          <ForTheChild />
-                          <p className="!mt-5">
-                            {reviewsLine}{" "}
-                            <TextLink to="/team">
-                              {teamLink}<IconArrow size={15} />
+                    {/* 6 Review of this position. */}
+                    {!hide6 && (
+                      <Clause id="review" n="6" title={h6} titleKey="clause.6.heading">
+                        {showCommit6 && (
+                          <p>
+                            {commitHeading && <span data-cms-block="commit.heading">{commitHeading}</span>}
+                            {commitHeading && commitLead ? " " : ""}
+                            {commitLead && <span data-cms-block="commit.lead">{commitLead}</span>}
+                          </p>
+                        )}
+                        {reviewBody && <p data-cms-block="review.body">{reviewBody}</p>}
+                        {reviewLink && (
+                          <p className="!mt-6">
+                            <TextLink to="/contact">
+                              <span data-cms-block="review.link">{reviewLink}</span>
+                              <IconArrow size={15} />
                             </TextLink>
                           </p>
-                        </DocSubClause>
-                      </div>
-                    </DocClause>
+                        )}
+                        <DocFoot title={title || COPY.title} revised={revised} />
+                      </Clause>
+                    )}
 
-                    {/* 3 The tools. The only table on the page; a fourth
-                        column waits on the client (ToolsTable.tsx). The
-                        imagery statement for this clause is NEEDED FROM
-                        CLIENT and nothing renders for it meanwhile. */}
-                    <DocClause id="tools" n="3" title={h3}>
-                      <div className="!mt-6">
-                        <ToolsTable />
-                      </div>
-                      <p className="!mt-6">{toolsNote}</p>
-                    </DocClause>
-
-                    {/* 4 What a tool is never used for. The boundary as a
-                        two-row table, then the three refusals, numbered. */}
-                    <DocClause id="never" n="4" title={h4}>
-                      <div className="!mt-6">
-                        <TheLineTable />
-                      </div>
-                      <ol className="pos-refusals !mt-8">
-                        {refusals.map((d, i) => (
-                          <li key={i}>
-                            <span className="pos-n" aria-hidden="true">
-                              4.{i + 1}
-                            </span>
-                            <p className="t-body text-body">{d.text}</p>
-                          </li>
-                        ))}
-                      </ol>
-                    </DocClause>
-
-                    {/* 5 Six commitments. One column; a document reads down. */}
-                    <DocClause id="commitments" n="5" title={h5}>
-                      <div className="!mt-7 space-y-7">
-                        {commitments.map((l, i) => (
-                          <DocSubClause key={i} n={`5.${i + 1}`} title={l.title}>
-                            <p>{l.body}</p>
-                          </DocSubClause>
-                        ))}
-                      </div>
-                    </DocClause>
-
-                    {/* 6 Review of this position. Two paragraphs, the page's
-                        one closing link, and the foot line. A document ends
-                        in a sentence. */}
-                    <DocClause id="review" n="6" title={h6}>
-                      <p>
-                        {commitHeading} {commitLead}
-                      </p>
-                      <p>{reviewBody}</p>
-                      <p className="!mt-6">
-                        <TextLink to="/contact">
-                          {reviewLink}
-                          <IconArrow size={15} />
-                        </TextLink>
-                      </p>
-                      <DocFoot title={title} revised={revised} />
-                    </DocClause>
-
-                    {/* Appendix A. The four questions as the disclosure
-                        list, first open, one at a time. */}
-                    <DocClause id="appendix-a" n="A" title={hA} className="mt-12 border-t-[1.5px] border-rule">
-                      <ul className="!mt-2 border-b-[1.5px] border-rule">
-                        {questions.map((f, i) => (
-                          <Question
-                            key={i}
-                            id={`pos-q-${i}`}
-                            q={f.q}
-                            a={f.a}
-                            open={open === i}
-                            onToggle={() => setOpen(open === i ? null : i)}
-                          />
-                        ))}
-                      </ul>
-                    </DocClause>
+                    {/* Appendix A. */}
+                    {!hideA && (
+                      <Clause id="appendix-a" n="A" title={hA} titleKey="appendix.heading" className="mt-12 border-t-[1.5px] border-rule">
+                        {questions.length > 0 && (
+                          <ul data-cms-block="questions.items" className="!mt-2 border-b-[1.5px] border-rule">
+                            {questions.map((f, i) => (
+                              <Question
+                                key={i}
+                                id={`pos-q-${i}`}
+                                q={f.q}
+                                a={f.a}
+                                open={open === i}
+                                onToggle={() => setOpen(open === i ? null : i)}
+                              />
+                            ))}
+                          </ul>
+                        )}
+                      </Clause>
+                    )}
                   </div>
                 </div>
               </Settle>
@@ -424,6 +511,8 @@ export default function EthicalAi() {
           </div>
         </Container>
       </Section>
+
+      <CmsSlot page="ethical-ai" k="slot.after-document" />
 
       {/* ═══ THE DOCUMENTS. The shelf the legal pages share, with this one
           marked as in hand. Then the footer. ═══ */}

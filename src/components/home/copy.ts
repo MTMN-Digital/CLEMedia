@@ -8,7 +8,7 @@
 
    Headlines with an accent clause carry it between *stars*, around the same
    words the page wraps in an Underline (see emphasis() in src/lib/content.ts).
-   The "Watch. Play. Learn." headline is the brand line and is not here. */
+   Run 4 added the brand line (hero.title) and the small labels. */
 export const COPY: Record<string, string> = {
   "meadow.caption": "Finn and Fia. A frame from the series.",
   "snail.caption": "A frame from the series.",
@@ -54,4 +54,18 @@ export const COPY: Record<string, string> = {
   "slates.guidance": "Guidance",
   "slates.passed_by": "Passed by",
   "filmstrip.hint": "Drag or scroll sideways",
+  "hero.title": "Watch. Play. Learn.",
+  "hero.sound_on": "Sound on",
+  "hero.sound_off": "Mute",
+  "hero.cc": "CC",
+  "updates.cta": "Sign up",
+  "updates.done": "Thank you. We will be in touch when there is something worth sending.",
+  "filmstrip.count_word": "episodes",
+  "filmstrip.edge_long": "CLÉ FAMILY MEDIA · THE PAWSITIVE PUGS & PALS · SERIES 01",
+  "filmstrip.edge_short": "CLÉ FAMILY MEDIA",
+  "slates.ep": "EP",
+  "slates.show": "PAWSITIVE PUGS & PALS",
+  "seo.title": "Home",
+  "seo.description":
+    "CLÉ Family Media makes calm, purposeful children's media. Watch, Play, Learn: stories built to move a child off the screen and into play, made by a named team who each review every episode before it is released.",
 };

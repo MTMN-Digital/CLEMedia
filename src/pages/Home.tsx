@@ -17,11 +17,11 @@ import { GetInTouch } from "@/components/home/GetInTouch";
 import { EpisodeRings } from "@/components/home/EpisodeRings";
 import { DrawnBracket } from "@/components/draw/kit";
 import { Watermark, Underline } from "@/components/draw/Mark";
-import {
-  Lead, Section, Container, Button,
-} from "@/components/ui";
+import { Link } from "react-router-dom";
+import { Container, Section } from "@/components/ui";
+import { CmsSlot } from "@/components/CmsSlot";
 import { IconMail, IconArrow } from "@/components/icons";
-import { useBlock, useImageBlock, emphasis, useList } from "@/lib/content";
+import { useSectionHidden, useHidden, useList, emphasis, useBlock, useImageBlock } from "@/lib/content";
 import { COPY } from "@/components/home/copy";
 import { AI_RECORD } from "@/components/home/lists";
 
@@ -110,13 +110,35 @@ export default function Home() {
   const evidenceCaption = useBlock("home", "evidence.caption", COPY["evidence.caption"]);
   const aiTab = useBlock("home", "ai.tab", COPY["ai.tab"]);
   const aiRecord = useList("home", "ai.record", AI_RECORD);
+  const updatesCta = useBlock("home", "updates.cta", COPY["updates.cta"]) || COPY["updates.cta"];
+  const updatesDone = useBlock("home", "updates.done", COPY["updates.done"]) || COPY["updates.done"];
+  const seoTitle = useBlock("home", "seo.title", COPY["seo.title"]) || COPY["seo.title"];
+  const seoDescription = useBlock("home", "seo.description", COPY["seo.description"]) || COPY["seo.description"];
+  const gardenHidden = useHidden("home", "photo.garden");
+  const meadowHidden = useHidden("home", "photo.meadow");
+  const snailHidden = useHidden("home", "photo.snail");
+  /* Whole sections the editor can hide ("Hide on the site" on a section). */
+  const hide = {
+    hero: useSectionHidden("home", "Top of the page"),
+    thesis: useSectionHidden("home", "What we believe"),
+    model: useSectionHidden("home", "How an episode works"),
+    research: useSectionHidden("home", "The research"),
+    feedback: useSectionHidden("home", "Feedback"),
+    photos: useSectionHidden("home", "Photos"),
+    series: useSectionHidden("home", "The series"),
+    beyond: useSectionHidden("home", "Beyond the screen"),
+    people: useSectionHidden("home", "Who checks it"),
+    ai: useSectionHidden("home", "How we use AI"),
+    touch: useSectionHidden("home", "Get in touch"),
+    updates: useSectionHidden("home", "Updates sign-up"),
+  };
   const captionParts = evidenceCaption.split("®");
 
   return (
     <>
       <Seo
-        title="Home"
-        description="CLÉ Family Media makes calm, purposeful children's media. Watch, Play, Learn: stories built to move a child off the screen and into play, made by a named team who each review every episode before it is released."
+        title={seoTitle}
+        description={seoDescription}
         path="/"
         jsonLd={organizationJsonLd}
       />
@@ -125,7 +147,8 @@ export default function Home() {
           it and sound one press away. It was a rendered studio set until the
           client's own people asked for the film, the way consulting.ie and
           m.ind.coach open. See HeroFilm. ═══ */}
-      <HeroFilm />
+      {!hide.hero && <HeroFilm />}
+      <CmsSlot page="home" k="slot.after-hero" />
 
       {/* ═══ 2. THE ARGUMENT, on the wall.
 
@@ -151,6 +174,7 @@ export default function Home() {
           seam is unavoidable without merging two separately labelled sections
           into one, so it is moved into open space instead, where a change of
           light reads as light rather than as a rule. */}
+      {!hide.thesis && (
       <Section labelledBy="thesis-h" pad={["normal", "tight"]} className="wall mk-host">
           {/* See components/draw/Mark.tsx. The band was a flat surface with a
               radial lamp on it and nothing else; this gives it something to
@@ -164,21 +188,33 @@ export default function Home() {
                the middle of the band with blank paper above it, and the reader
                has to jump right and down to find the words the heading was
                asking for. Heading, then its sentence under it, one left edge. */}
-            <Wipe>
-              <h2 id="thesis-h" className="t-display max-w-[21ch]">
-                {thesisHeading}
-              </h2>
-              <p className="mt-8 max-w-[34ch] font-display text-[clamp(1.5rem,1.1rem+1.5vw,2.25rem)] leading-[1.14] tracking-[-0.01em] text-red-deep">
-                {emphasis(thesisPull, (s) => <Underline accent>{s}</Underline>)}
-              </p>
-            </Wipe>
+            {(thesisHeading || thesisPull) && (
+              <Wipe>
+                {thesisHeading && (
+                  <h2 id="thesis-h" className="t-display max-w-[21ch]" data-cms-block="thesis.heading">
+                    {thesisHeading}
+                  </h2>
+                )}
+                {thesisPull && (
+                  <p
+                    className={`${thesisHeading ? "mt-8 " : ""}max-w-[34ch] font-display text-[clamp(1.5rem,1.1rem+1.5vw,2.25rem)] leading-[1.14] tracking-[-0.01em] text-red-deep`}
+                    data-cms-block="thesis.pull"
+                  >
+                    {emphasis(thesisPull, (s) => <Underline accent>{s}</Underline>)}
+                  </p>
+                )}
+              </Wipe>
+            )}
 
-            <Settle className="hairline mt-14 grid gap-x-12 gap-y-8 pt-10 md:grid-cols-2 lg:gap-x-24">
-              <p className="t-lead text-body">{thesisLead1}</p>
-              <p className="t-lead text-body">{thesisLead2}</p>
-            </Settle>
+            {(thesisLead1 || thesisLead2) && (
+              <Settle className="hairline mt-14 grid gap-x-12 gap-y-8 pt-10 md:grid-cols-2 lg:gap-x-24">
+                {thesisLead1 && <p className="t-lead text-body" data-cms-block="thesis.lead_1">{thesisLead1}</p>}
+                {thesisLead2 && <p className="t-lead text-body" data-cms-block="thesis.lead_2">{thesisLead2}</p>}
+              </Settle>
+            )}
           </Container>
       </Section>
+      )}
 
       {/* ═══ 2b. THE MODEL, drawn.
           Three concepts before this one. Three equal columns under `01` `02`
@@ -199,6 +235,7 @@ export default function Home() {
           screen anywhere in it. One child, one screen, one sun, read top to
           bottom. Not one word of the client's three sentences was cut.
           See src/components/home/EpisodeRings.tsx. ═══ */}
+      {!hide.model && (
       <Section labelledBy="model-h" pad={["tight", "normal"]} className="wall">
         <Container width="wide">
           {/* STACKED, not a spread. MEASURED 2026-10-26: eight sections of the home
@@ -218,15 +255,19 @@ export default function Home() {
               21px three line paragraph at the same left edge and the same
               measure, which is the repetition the client was reading as the
               page's real problem. */}
-          <Wipe>
-            <h2 id="model-h" className="t-h2 max-w-[30ch]">
-              {modelHeading}
-            </h2>
-          </Wipe>
+          {modelHeading && (
+            <Wipe>
+              <h2 id="model-h" className="t-h2 max-w-[30ch]" data-cms-block="model.heading">
+                {modelHeading}
+              </h2>
+            </Wipe>
+          )}
 
           <EpisodeRings />
         </Container>
       </Section>
+      )}
+      <CmsSlot page="home" k="slot.after-model" />
 
       {/* ═══ 2c. THE EVIDENCE, in the grove.
 
@@ -265,31 +306,41 @@ export default function Home() {
           animation, because they are rendered and this company's Responsible
           AI page turns on being straight about that. A background is still a
           frame on the page, so it is captioned at the foot of the band. */}
+      {!hide.research && (
       <Section
         labelledBy="evidence-h"
         pad={["open", "normal"]}
         className="bench relative overflow-hidden !bg-none !bg-transparent"
       >
-        <div aria-hidden="true" className="absolute inset-0">
-          <Figure asset="home.hero" override={photoGarden} fill rounded="rounded-none" position="center 44%" sizes="100vw" />
-          <div className="absolute inset-0" style={{ background: "rgba(44, 53, 38, 0.74)" }} />
-        </div>
+        {/* Hidden picture: the band keeps a flat, solid green so the cream
+            type on it still reads. */}
+        {gardenHidden || hide.photos ? (
+          <div aria-hidden="true" className="absolute inset-0" data-cms-block="photo.garden" style={{ background: "#2c3526" }} />
+        ) : (
+          <div aria-hidden="true" className="absolute inset-0" data-cms-block="photo.garden">
+            <Figure asset="home.hero" override={photoGarden} fill rounded="rounded-none" position="center 44%" sizes="100vw" />
+            <div className="absolute inset-0" style={{ background: "rgba(44, 53, 38, 0.74)" }} />
+          </div>
+        )}
         <Container width="wide" className="relative">
           <Evidence headingId="evidence-h" />
           {/* #eee9df, not `text-muted` and not a dimmed cream. On the worst
               pixel of this ground, rgb(99,106,94), the muted token is dark on
               dark and a 0.78 cream measures 4.35, under AA. This is the
               darkest step of the cream that still clears it, at 4.62. */}
-          <p className="ml-auto mt-16 max-w-[44ch] text-right font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-[#eee9df] lg:mt-24">
-            {captionParts.map((part, i) => (
-              <Fragment key={i}>
-                {i > 0 && <sup className="text-[0.7em]">&reg;</sup>}
-                {part}
-              </Fragment>
-            ))}
-          </p>
+          {evidenceCaption && (
+            <p className="ml-auto mt-16 max-w-[44ch] text-right font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-[#eee9df] lg:mt-24" data-cms-block="evidence.caption">
+              {captionParts.map((part, i) => (
+                <Fragment key={i}>
+                  {i > 0 && <sup className="text-[0.7em]">&reg;</sup>}
+                  {part}
+                </Fragment>
+              ))}
+            </p>
+          )}
         </Container>
       </Section>
+      )}
 
       {/* ═══ 2d. WHAT PEOPLE SAY, and it is not in yet.
 
@@ -299,11 +350,14 @@ export default function Home() {
           unfinished block on the site, for a better reason than before: a
           quotation is a checkable claim where a figure nobody had measured was
           not. See Feedback.tsx. ═══ */}
-      <Section labelledBy="tested-h" pad="normal">
-        <Container width="wide">
-          <Feedback headingId="tested-h" />
-        </Container>
-      </Section>
+      {!hide.feedback && (
+        <Section labelledBy="tested-h" pad="normal">
+          <Container width="wide">
+            <Feedback headingId="tested-h" />
+          </Container>
+        </Section>
+      )}
+      <CmsSlot page="home" k="slot.after-feedback" />
 
       {/* The meadow: the way into the series, and the first sight of Finn
           and Fia on the page. Everything above this point is the company
@@ -311,11 +365,15 @@ export default function Home() {
           leaf the composition stands on clean in half. Captioned for the same
           reason the garden above is: it is a frame from the animation, not a
           photograph. */}
-      <ShowFrame
-        asset="show.meadow"
-        override={photoMeadow}
-        caption={meadowCaption}
-      />
+      {!meadowHidden && !hide.photos && (
+        <div data-cms-block="photo.meadow">
+          <ShowFrame
+            asset="show.meadow"
+            override={photoMeadow}
+            caption={meadowCaption}
+          />
+        </div>
+      )}
 
       {/* ═══ 3. THE SERIES. A filmstrip, because perforated stock IS the
           trade. The felted show wordmark is a photograph of a real object on a
@@ -330,6 +388,7 @@ export default function Home() {
           which is where film is actually looked at, and the one place on this
           page where the slates and the staged wordmark have something to be
           lit against. On paper the whole band was tan objects on tan. */}
+      {!hide.series && (
       <Section labelledBy="series-h" pad={["open", "normal"]} className="bench">
         <Container width="wide">
           {/* The wordmark beside the heading rather than above it: stacked, the
@@ -360,10 +419,14 @@ export default function Home() {
                 </div>
               </Stage>
             </div>
-            <div className="lg:pb-2">
-              <h2 id="series-h" className="t-h2 max-w-[16ch]">{seriesHeading}</h2>
-              <Lead className="mt-4">{seriesLead}</Lead>
-            </div>
+            {(seriesHeading || seriesLead) && (
+              <div className="lg:pb-2">
+                {seriesHeading && <h2 id="series-h" className="t-h2 max-w-[16ch]" data-cms-block="series.heading">{seriesHeading}</h2>}
+                {seriesLead && (
+                  <p className={`t-lead max-w-[58ch] ${seriesHeading ? "mt-4" : ""}`} data-cms-block="series.lead">{seriesLead}</p>
+                )}
+              </div>
+            )}
           </Wipe>
         </Container>
 
@@ -377,6 +440,8 @@ export default function Home() {
           <FilmStrip episodes={episodes} />
         </div>
       </Section>
+      )}
+      <CmsSlot page="home" k="slot.after-series" />
 
       {/* ═══ 3b. BEYOND THE SCREEN. The Play and the Learn, which the page
           argued for at the top and then never showed. See BeyondScreen. ═══ */}
@@ -392,26 +457,35 @@ export default function Home() {
           cleanly, so two dark bands meeting here read as two rooms rather than
           as mud. The two cards keep their own ink through the light-surface
           guard in index.css. */}
-      <Section labelledBy="beyond-h" pad="normal" className="bench grove mk-host">
-        <Watermark shape="leaf" at="right" />
-        <Container width="wide">
-          <BeyondScreen headingId="beyond-h" />
-        </Container>
-      </Section>
+      {!hide.beyond && (
+        <Section labelledBy="beyond-h" pad="normal" className="bench grove mk-host">
+          <Watermark shape="leaf" at="right" />
+          <Container width="wide">
+            <BeyondScreen headingId="beyond-h" />
+          </Container>
+        </Section>
+      )}
 
       {/* ═══ 4. WHO CHECKS IT. The sequence, not the staff list: see
           CallSheet for what it replaced and why. ═══ */}
-      <Section labelledBy="people-h" pad={["tight", "normal"]}>
-        <Container width="wide">
-          <CallSheet headingId="people-h" />
-        </Container>
-      </Section>
+      {!hide.people && (
+        <Section labelledBy="people-h" pad={["tight", "normal"]}>
+          <Container width="wide">
+            <CallSheet headingId="people-h" />
+          </Container>
+        </Section>
+      )}
+      <CmsSlot page="home" k="slot.after-people" />
 
       {/* The snail. The page's third and last frame, and the one that argues
           the company's pace without a word: a garden path at a snail's speed,
           directly above the band about how the work is actually produced. The
           old band cropped off its antennae. */}
-      <ShowFrame asset="show.snail" override={photoSnail} caption={snailCaption} />
+      {!snailHidden && !hide.photos && (
+        <div data-cms-block="photo.snail">
+          <ShowFrame asset="show.snail" override={photoSnail} caption={snailCaption} />
+        </div>
+      )}
 
       {/* ═══ 5. THE AI POSITION. The site's single most important trust
           claim, and it used to be the quietest block on the page: an h2 over
@@ -428,39 +502,51 @@ export default function Home() {
 
           The record is a FLAT card: it is a block of reading, so it is never
           posed on a Stage. ═══ */}
+      {!hide.ai && (
       <Section labelledBy="ai-h" pad="open" className="wall mk-host">
         <Container width="wide">
-          <Settle>
-            <h2 id="ai-h" className="t-display max-w-[17ch]">
-              {emphasis(aiHeading, (s) => <Underline v={2}>{s}</Underline>)}
-            </h2>
-          </Settle>
+          {aiHeading && (
+            <Settle>
+              <h2 id="ai-h" className="t-display max-w-[17ch]" data-cms-block="ai.heading">
+                {emphasis(aiHeading, (s) => <Underline v={2}>{s}</Underline>)}
+              </h2>
+            </Settle>
+          )}
 
+          {(aiPull || aiCta || aiTab || aiRecord.length > 0) && (
           <Settle className="hairline mt-14 grid gap-x-16 gap-y-12 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-x-20">
             {/* The honesty sentence, as the band's pull line. Ink at full
                 strength on the wall, at a size set by the face rather than by
                 a tint. */}
+            {(aiPull || aiCta) && (
             <div>
               {/* The bracket is DRAWN, 2026-10-27. This was `border-l-2
                   border-red`, which is the one card-decoration tell the house
                   rules name outright, and the kit already had the mark built
                   for exactly this job and nothing using it. */}
-              <div className="relative pl-6">
-                <DrawnBracket className="absolute left-0 top-0 h-full w-[14px]" />
-                <p className="font-display text-[clamp(1.5rem,1.1rem+1.5vw,2.375rem)] leading-[1.18] text-ink">
-                  {aiPull}
-                </p>
-              </div>
-              <div className="mt-10 pl-6">
-                <Button to="/ethical-ai" variant="quiet">
-                  {aiCta}<IconArrow size={16} />
-                </Button>
-              </div>
+              {aiPull && (
+                <div className="relative pl-6">
+                  <DrawnBracket className="absolute left-0 top-0 h-full w-[14px]" />
+                  <p className="font-display text-[clamp(1.5rem,1.1rem+1.5vw,2.375rem)] leading-[1.18] text-ink" data-cms-block="ai.pull">
+                    {aiPull}
+                  </p>
+                </div>
+              )}
+              {aiCta && (
+                <div className={`${aiPull ? "mt-10 " : ""}pl-6`}>
+                  <Link to="/ethical-ai" className="btn btn-quiet" data-cms-block="ai.cta">
+                    {aiCta}<IconArrow size={16} />
+                  </Link>
+                </div>
+              )}
             </div>
+            )}
 
+            {(aiTab || aiRecord.length > 0) && (
             <div className="card-stock p-8 pt-9 sm:p-10 sm:pt-11">
-              <span className="card-tab" aria-hidden="true">{aiTab}</span>
-              <dl className="divide-y divide-rule">
+              {aiTab && <span className="card-tab" aria-hidden="true" data-cms-block="ai.tab">{aiTab}</span>}
+              {aiRecord.length > 0 && (
+              <dl className="divide-y divide-rule" data-cms-block="ai.record">
                 {aiRecord.map((r, i) => (
                   <div key={i} className={i === 0 ? "pb-6" : i === aiRecord.length - 1 ? "pt-6" : "py-6"}>
                     <dt className="eyebrow eyebrow-sm">{r.label}</dt>
@@ -468,35 +554,48 @@ export default function Home() {
                   </div>
                 ))}
               </dl>
+              )}
             </div>
+            )}
           </Settle>
+          )}
         </Container>
       </Section>
+      )}
 
       {/* ═══ 6. GET IN TOUCH, split three ways, on paper. The band it
           replaces was one heading and one paragraph addressed to nobody; its
           paragraph is still here, as the lead. See GetInTouch. ═══ */}
-      <Section labelledBy="cta-h" pad="normal">
-        <Container width="wide">
-          <GetInTouch headingId="cta-h" />
-        </Container>
-      </Section>
+      {!hide.touch && (
+        <Section labelledBy="cta-h" pad="normal">
+          <Container width="wide">
+            <GetInTouch headingId="cta-h" />
+          </Container>
+        </Section>
+      )}
+      <CmsSlot page="home" k="slot.after-touch" />
 
       {/* ═══ 7. THE CLOSE, and the page's one deep band. Just the sign-up:
           it used to share the band with the contact copy, which is now a
           section of its own, so this is a single short thing standing
           between the page and the footer. ═══ */}
+      {!hide.updates && (
       <Section deep labelledBy="updates-h" pad="tight">
         <Container width="wide">
           <Settle className="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:items-start">
             <div>
-              <h2 id="updates-h" className="t-h2 max-w-[14ch]">{updatesHeading}</h2>
-              <p className="t-body mt-4 max-w-[42ch]">{updatesBody}</p>
+              {updatesHeading && <h2 id="updates-h" className="t-h2 max-w-[14ch]" data-cms-block="updates.heading">{updatesHeading}</h2>}
+              {updatesBody && (
+                <p className={`t-body ${updatesHeading ? "mt-4 " : ""}max-w-[42ch]`} data-cms-block="updates.body">{updatesBody}</p>
+              )}
             </div>
-            <NotifyForm cta="Sign up" icon={<IconMail size={16} />} done="Thank you. We will be in touch when there is something worth sending." />
+            <div data-cms-block="updates.cta">
+              <NotifyForm cta={updatesCta} icon={<IconMail size={16} />} done={updatesDone} />
+            </div>
           </Settle>
         </Container>
       </Section>
+      )}
     </>
   );
 }

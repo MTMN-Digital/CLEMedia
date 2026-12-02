@@ -6,7 +6,8 @@ import { Settle } from "@/components/Settle";
 import { Section } from "@/components/ui";
 import { IconExternal, IconArrow } from "@/components/icons";
 import { SITE } from "@/lib/site";
-import { useList, useBlock } from "@/lib/content";
+import { useSectionHidden, useList, useBlock } from "@/lib/content";
+import { CmsSlot } from "@/components/CmsSlot";
 import { ROUTE_ITEMS } from "@/components/notfound/lists";
 import "@/components/legal/notfound.css";
 
@@ -23,6 +24,9 @@ export const COPY: Record<string, string> = {
   "hero.title": "That page has wandered off",
   "routes.heading": "The link may be old, or we may have moved something.",
   "frame.label": "Frame missing",
+  "frame.number": "404",
+  "seo.title": "Page not found",
+  "seo.description": "That page doesn't exist.",
 };
 
 /* ============================================================================
@@ -109,7 +113,7 @@ function Paw({ x, y, r, o, i }: { y: number; o: number; r: number; i: number; x:
  * box at 16 by 9 is the house's own placeholder tell, and this has to read as
  * a deliberate hole in the reel.
  */
-function MissingFrame({ label }: { label: string }) {
+function MissingFrame({ label, number }: { number: string; label: string }) {
   return (
     <div className="relative aspect-[16/9] w-full rounded-[6px] border-[1.5px] border-dashed border-[rgba(246,240,226,0.34)]">
       <svg
@@ -123,17 +127,21 @@ function MissingFrame({ label }: { label: string }) {
           <Paw key={i} i={i} x={p.x} y={p.y} r={p.r} o={0.46 - i * 0.042} />
         ))}
       </svg>
-      <p className="absolute left-3 top-3 font-mono text-[14px] uppercase tracking-[0.2em] text-[rgba(246,240,226,0.62)]">
-        404
-      </p>
+      {number && (
+        <p data-cms-block="frame.number" className="absolute left-3 top-3 font-mono text-[14px] uppercase tracking-[0.2em] text-[rgba(246,240,226,0.62)]">
+          {number}
+        </p>
+      )}
       {/* 0.6, not the 0.42 the edge print uses. The edge print is aria-hidden
           decoration on the margin of the stock; this is the one line that says
           what the picture means, so it is held to AA: 0.42 measures 3.75:1 on
           the stock and 0.6 measures 6.4:1. And 13px, the floor for real text,
           because it is real text. */}
-      <p className="absolute bottom-3 left-3 font-mono text-[13px] uppercase tracking-[0.18em] text-[rgba(246,240,226,0.6)]">
-        {label}
-      </p>
+      {label && (
+        <p data-cms-block="frame.label" className="absolute bottom-3 left-3 font-mono text-[13px] uppercase tracking-[0.18em] text-[rgba(246,240,226,0.6)]">
+          {label}
+        </p>
+      )}
     </div>
   );
 }
@@ -149,12 +157,20 @@ export default function NotFound() {
 
   const frameLabel = useBlock("404", "frame.label", COPY["frame.label"]);
   const routesBack = useList("404", "routes.items", ROUTE_ITEMS);
+  const frameNumber = useBlock("404", "frame.number", COPY["frame.number"]);
+  const seoTitle = useBlock("404", "seo.title", COPY["seo.title"]);
+  const seoDescription = useBlock("404", "seo.description", COPY["seo.description"]);
+  const hideTop = useSectionHidden("404", "Top of the page");
+  const hideReel = useSectionHidden("404", "The reel");
+  const hideRoutes = useSectionHidden("404", "The routes back");
+  const showTitle = !hideTop && Boolean(heroEyebrowSub || heroTitle || routesHeading || heroAside);
+  const showRoutes = !hideRoutes && routesBack.length > 0;
 
   const frame = "w-[70vw] shrink-0 sm:w-auto sm:min-w-0 sm:max-w-[22rem] sm:flex-1";
 
   return (
     <>
-      <Seo title="Page not found" description="That page doesn't exist." path="/404" noIndex />
+      <Seo title={seoTitle || COPY["seo.title"]} description={seoDescription || COPY["seo.description"]} path="/404" noIndex />
 
       {/* Header, then 96px of paper at a desk and 40px on a phone, then the
           notice. The grid's three children are the title block, the reel and
@@ -167,15 +183,21 @@ export default function NotFound() {
               is furniture). The headline is the page's own words, as plain
               text. The lead is the explanation and the reassurance in one
               paragraph, over the list it introduces. ═══ */}
+          {showTitle && (
           <Settle className="doc404-title">
-            <p className="font-mono text-[14px] uppercase tracking-[0.14em] text-muted">
-              404 · {heroEyebrowSub}
-            </p>
-            <h1 className="t-h1 mt-5 max-w-[12ch]">{heroTitle}</h1>
-            <p className="t-lead mt-6 max-w-[40ch] text-body">
-              {routesHeading} {heroAside}
-            </p>
+            {heroEyebrowSub && (
+              <p data-cms-block="hero.eyebrow_sub" className="font-mono text-[14px] uppercase tracking-[0.14em] text-muted">
+                404 · {heroEyebrowSub}
+              </p>
+            )}
+            {heroTitle && <h1 data-cms-block="hero.title" className={`t-h1 ${heroEyebrowSub ? "mt-5 " : ""}max-w-[12ch]`}>{heroTitle}</h1>}
+            {(routesHeading || heroAside) && (
+              <p className="t-lead mt-6 max-w-[40ch] text-body">
+                {routesHeading && <span data-cms-block="routes.heading">{routesHeading}</span>}{routesHeading && heroAside ? " " : ""}{heroAside && <span data-cms-block="hero.aside">{heroAside}</span>}
+              </p>
+            )}
           </Settle>
+          )}
 
           {/* ═══ 2. THE REEL.
               The strip runs edge to edge, because a length of film boxed in
@@ -184,6 +206,7 @@ export default function NotFound() {
               class that applies it, which is why the frames are inside one.
               Between the lead and the routes on a phone; under both at a
               desk. ═══ */}
+          {!hideReel && (
           <div className="doc404-reel filmstrip-root">
             <div className="filmstrip-band overflow-hidden">
               <span className="sprockets sprockets-top" aria-hidden="true" />
@@ -208,7 +231,7 @@ export default function NotFound() {
                   {/* First on a phone, where only one frame is on screen and
                       the one that carries the page's point has to be it. */}
                   <li className={`order-first sm:order-none ${frame}`}>
-                    <MissingFrame label={frameLabel} />
+                    <MissingFrame label={frameLabel} number={frameNumber} />
                   </li>
                   <li className={frame}>
                     <Figure asset="slate.ep2" rounded="rounded-[6px]" sizes="340px" />
@@ -222,10 +245,12 @@ export default function NotFound() {
               <span className="sprockets sprockets-bottom" aria-hidden="true" />
             </div>
           </div>
+          )}
 
           {/* ═══ 3. THE ROUTES BACK.
               Four real routes, one line each, in a ruled list labelled by
               the h1: the lead is the sentence that introduces them. ═══ */}
+          {showRoutes && (
           <Settle as="ul" className="doc404-routes border-t-[1.5px] border-rule">
             {routesBack.map((item, i) => {
               const r = { ...item, ...TARGETS[i % TARGETS.length] };
@@ -242,7 +267,7 @@ export default function NotFound() {
               );
               const cls = "group flex min-h-[44px] items-start justify-between gap-6 py-5";
               return (
-                <li key={i} className="border-b-[1.5px] border-rule">
+                <li key={i} data-cms-block="routes.items" className="border-b-[1.5px] border-rule">
                   {r.to ? (
                     <Link to={r.to} className={cls}>
                       {inner}
@@ -257,8 +282,10 @@ export default function NotFound() {
               );
             })}
           </Settle>
+          )}
         </div>
       </Section>
+      <CmsSlot page="404" k="slot.after-routes" />
     </>
   );
 }

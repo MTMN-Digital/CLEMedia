@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useSiteSectionHidden } from "@/components/site/useSite";
 
 export interface StatusRow {
   label: string;
@@ -17,8 +18,9 @@ export interface StatusRow {
  * its label on a phone rather than squeezing it.
  */
 export function DocStatus({ rows, className = "" }: { rows: StatusRow[]; className?: string }) {
-  const shown = rows.filter((r) => r.value !== null && r.value !== undefined && r.value !== "");
-  if (!shown.length) return null;
+  const hidden = useSiteSectionHidden("Document labels");
+  const shown = rows.filter((r) => r.label && r.value !== null && r.value !== undefined && r.value !== "");
+  if (hidden || !shown.length) return null;
   return (
     <dl className={className}>
       {shown.map((r) => (

@@ -1,4 +1,4 @@
-import { type BlockDef, line } from "@/lib/blockdefs";
+import { type BlockDef, slot, line, para } from "@/lib/blockdefs";
 
 const TEAM = "src/pages/Team.tsx";
 const REG = "src/components/teampage/Register.tsx";
@@ -16,4 +16,9 @@ export const CMS: BlockDef[] = [
   line("team", "The people", "register.every_but", "Words before the missing phase, for a person in all but one", `${REG}: roll call summary`),
   line("team", "The people", "register.more", "Words before a first name on the button that opens a biography", `${REG}: biography button`),
   line("team", "The people", "register.less", "Button that closes a biography", `${REG}: biography button`),
+  line("team", "Search and sharing", "seo.title", "Page title in search results and browser tabs", `${TEAM}: Seo title`),
+  para("team", "Search and sharing", "seo.description", "Description under the page title in search results", `${TEAM}: Seo description`),
+  slot("team", "Top of the page", "slot.after-faces", "Your own sections after the faces at the top"),
+  slot("team", "The people", "slot.after-register", "Your own sections after the team biographies"),
+  slot("team", "Experts", "slot.before-closing", "Your own sections before the closing line"),
 ];

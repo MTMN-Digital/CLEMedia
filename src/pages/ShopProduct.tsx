@@ -1,7 +1,8 @@
 import { useState, type CSSProperties } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { Seo } from "@/components/Seo";
-import { Lead, Section, TextLink, Container, Kicker, Button } from "@/components/ui";
+import { Container, Section } from "@/components/ui";
+import { TLink, Btn, Kick, Lede } from "@/components/shop/bits";
 import { IconDownload, IconArrow } from "@/components/icons";
 import { Settle } from "@/components/Settle";
 import { type DocketRow, Docket } from "@/components/shop/Docket";
@@ -53,9 +54,9 @@ import "@/components/shop/catalogue.css";
 /* True of every file in this shop. Stated as a docket so the promise and the
    receipt on /download are the same document. The format row is the one
    term that comes from the product. */
-function terms(format: null | "zip" | "pdf", items: { k: string; v: string }[]) {
+function terms(format: null | "zip" | "pdf", items: { k: string; v: string }[], formatKey: string) {
   return [
-    { k: "Format", v: formatLabel(format) } as DocketRow,
+    { k: formatKey, v: formatLabel(format) } as DocketRow,
     ...items.map((t, i) => ({ k: t.k, v: t.v, strong: TERM_STRONG.includes(i) })),
   ];
 }
@@ -102,7 +103,16 @@ export default function ShopProduct() {
     emptyShop: useBlock("shop", "product.empty.shop", COPY["product.empty.shop"]),
     emptyContact: useBlock("shop", "product.empty.contact", COPY["product.empty.contact"]),
     noCover: useBlock("shop", "product.nocover", COPY["product.nocover"]),
+    formatKey: useBlock("shop", "product.format.label", COPY["product.format.label"]),
+    buyButton: useBlock("shop", "product.buy.button", COPY["product.buy.button"]),
+    buyBusy: useBlock("shop", "product.buy.busy", COPY["product.buy.busy"]),
+    tickPrompt: useBlock("shop", "product.ack.prompt", COPY["product.ack.prompt"]),
+    errStart: useBlock("shop", "product.error.start", COPY["product.error.start"]),
+    errReach: useBlock("shop", "product.error.reach", COPY["product.error.reach"]),
   };
+  /* The withdrawal acknowledgement is the legal gate the checkout API
+     requires, so it cannot be hidden: if it is, the original wording stays. */
+  const ackText = c.ack || COPY["product.ack"];
 
   // Stripe's cancel_url sends a buyer back here with this flag. Saying so
   // plainly is the difference between a cancelled checkout and a site that
@@ -122,30 +132,33 @@ export default function ShopProduct() {
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.url) {
-        setError(d.error ?? "Could not start the checkout. Please try again.");
+        setError(d.error ?? (c.errStart || COPY["product.error.start"]));
         setBusy(false);
         return;
       }
       window.location.href = d.url;
     } catch {
-      setError("Could not reach the checkout. Check your connection and try again.");
+      setError(c.errReach || COPY["product.error.reach"]);
       setBusy(false);
     }
   }
 
   /* ── Loading ───────────────────────────────────────────────────────────
      Deliberately quiet: one line, no skeleton, no spinner. */
+
   if (q.state === "loading") {
     return (
       <>
         <Seo title="Loading" description="Loading this pack." path={`/shop/${slug ?? ""}`} noIndex />
-        <Section>
-          <Container width="wide">
-            <p className="font-mono text-[14px] uppercase tracking-[0.14em] text-muted">
-              {c.loading}
-            </p>
-          </Container>
-        </Section>
+        {c.loading && (
+          <Section>
+            <Container width="wide">
+              <p data-cms-block="product.loading" className="font-mono text-[14px] uppercase tracking-[0.14em] text-muted">
+                {c.loading}
+              </p>
+            </Container>
+          </Section>
+        )}
       </>
     );
   }
@@ -164,17 +177,23 @@ export default function ShopProduct() {
             nothing about whether this file exists. */}
         <Section labelledBy="product-h" pad={["normal", "open"]}>
           <Container width="wide">
-            <Kicker className="eyebrow-sm">{c.failedKicker}</Kicker>
-            <h1 id="product-h" className="t-h1 mt-6 max-w-[16ch]">{c.failedTitle}</h1>
-            <Lead className="mt-7 max-w-[46ch]">
-              {c.failedLead}
-            </Lead>
-            <div className="mt-9 flex flex-wrap gap-4">
-              <Button onClick={() => window.location.reload()}>{c.retry}</Button>
-              <Button to="/shop" variant="quiet">
-                {c.back}
-              </Button>
-            </div>
+            {c.failedKicker && <Kick block="product.failed.kicker" className="eyebrow-sm">{c.failedKicker}</Kick>}
+            {c.failedTitle && <h1 id="product-h" data-cms-block="product.failed.title" className="t-h1 mt-6 max-w-[16ch]">{c.failedTitle}</h1>}
+            {c.failedLead && (
+              <Lede block="product.failed.lead" className="mt-7 max-w-[46ch]">
+                {c.failedLead}
+              </Lede>
+            )}
+            {(c.retry || c.back) && (
+              <div className="mt-9 flex flex-wrap gap-4">
+                {c.retry && <Btn block="product.retry" onClick={() => window.location.reload()}>{c.retry}</Btn>}
+                {c.back && (
+                  <Btn block="product.back" to="/shop" variant="quiet">
+                    {c.back}
+                  </Btn>
+                )}
+              </div>
+            )}
           </Container>
         </Section>
       </>
@@ -188,20 +207,28 @@ export default function ShopProduct() {
         <Seo title="Not found" description="This pack could not be found." path={`/shop/${slug ?? ""}`} noIndex />
         <Section labelledBy="product-h" pad={["normal", "open"]}>
           <Container width="wide">
-            <Kicker className="eyebrow-sm">{c.emptyKicker}</Kicker>
-            <h1 id="product-h" className="t-h1 mt-6 max-w-[16ch]">{c.emptyTitle}</h1>
-            <Lead className="mt-7 max-w-[46ch]">
-              {c.emptyLead}
-            </Lead>
-            <div className="mt-9 flex flex-wrap gap-4">
-              <Button to="/shop">
-                {c.emptyShop}
-                <IconArrow size={16} />
-              </Button>
-              <Button to="/contact" variant="quiet">
-                {c.emptyContact}
-              </Button>
-            </div>
+            {c.emptyKicker && <Kick block="product.empty.kicker" className="eyebrow-sm">{c.emptyKicker}</Kick>}
+            {c.emptyTitle && <h1 id="product-h" data-cms-block="product.empty.title" className="t-h1 mt-6 max-w-[16ch]">{c.emptyTitle}</h1>}
+            {c.emptyLead && (
+              <Lede block="product.empty.lead" className="mt-7 max-w-[46ch]">
+                {c.emptyLead}
+              </Lede>
+            )}
+            {(c.emptyShop || c.emptyContact) && (
+              <div className="mt-9 flex flex-wrap gap-4">
+                {c.emptyShop && (
+                  <Btn block="product.empty.shop" to="/shop">
+                    {c.emptyShop}
+                    <IconArrow size={16} />
+                  </Btn>
+                )}
+                {c.emptyContact && (
+                  <Btn block="product.empty.contact" to="/contact" variant="quiet">
+                    {c.emptyContact}
+                  </Btn>
+                )}
+              </div>
+            )}
           </Container>
         </Section>
       </>
@@ -244,8 +271,8 @@ export default function ShopProduct() {
       <Section labelledBy="product-h" pad={["normal", "tight"]}>
         <Container width="wide">
           <p className="flex flex-wrap items-center gap-x-2 font-mono text-[14.5px] uppercase tracking-[0.14em] text-muted">
-            <TextLink to="/shop">{c.crumb}</TextLink>
-            <span aria-hidden="true">/</span>
+            {c.crumb && <TLink to="/shop" block="product.crumb">{c.crumb}</TLink>}
+            {c.crumb && <span aria-hidden="true">/</span>}
             <span className="text-ink">{p.title}</span>
           </p>
 
@@ -259,17 +286,19 @@ export default function ShopProduct() {
                   <div className="rounded-[2px] bg-paper-3 px-5 pt-5 pb-7 sm:px-8 sm:pt-8 sm:pb-10">
                     <Cover product={p} sizes={COVER_SIZES} priority />
                   </div>
-                  <figcaption className="mt-3 font-mono text-[13px] leading-[1.6] text-body sm:text-right">
-                    {cover ? `${c.coverCaption} ${BOOKS_CREDIT}` : c.noCover}
-                  </figcaption>
+                  {(cover ? c.coverCaption || BOOKS_CREDIT : c.noCover) && (
+                    <figcaption data-cms-block={cover ? "product.cover.caption" : "product.nocover"} className="mt-3 font-mono text-[13px] leading-[1.6] text-body sm:text-right">
+                      {cover ? `${c.coverCaption}${c.coverCaption ? " " : ""}${BOOKS_CREDIT}` : c.noCover}
+                    </figcaption>
+                  )}
                 </figure>
               </Settle>
             </div>
 
             {/* ─── The decision. ─── */}
             <div>
-              {cancelled && (
-                <p className="mb-8 border-[1.5px] border-rule bg-raised px-5 py-4 text-[15.5px] leading-[1.6] text-ink">
+              {cancelled && c.cancelled && (
+                <p data-cms-block="product.cancelled" className="mb-8 border-[1.5px] border-rule bg-raised px-5 py-4 text-[15.5px] leading-[1.6] text-ink">
                   {c.cancelled}
                 </p>
               )}
@@ -282,8 +311,8 @@ export default function ShopProduct() {
 
               {folder && (
                 <div className="mt-8 max-w-[54ch]">
-                  <p className="font-mono text-[14px] uppercase tracking-[0.12em] text-body">{c.folderLabel}</p>
-                  <ul className="mt-3 border-t-[1.5px] border-rule">
+                  {c.folderLabel && <p data-cms-block="product.folder.label" className="font-mono text-[14px] uppercase tracking-[0.12em] text-body">{c.folderLabel}</p>}
+                  <ul className={`${c.folderLabel ? "mt-3 " : ""}border-t-[1.5px] border-rule`}>
                     {folder.map((line) => (
                       <li key={line} className="border-b-[1.5px] border-rule py-3 text-[17px] leading-[1.5] text-ink">
                         {line}
@@ -313,24 +342,27 @@ export default function ShopProduct() {
                       if (e.target.checked) setError(null);
                     }}
                   />
-                  <span className="text-[15px] leading-[1.55] text-body">
-                    {c.ack}
+                  <span data-cms-block="product.ack" className="text-[15px] leading-[1.55] text-body">
+                    {ackText}
                   </span>
                 </label>
 
-                <Button
+                <Btn
+                  block="product.buy.button"
                   onClick={() => void buy()}
                   disabled={busy || !ack}
                   size="large"
                   className="mt-6 w-full justify-center sm:w-auto"
                 >
-                  {busy ? "Opening Stripe…" : `Buy for ${formatPrice(p.price_cents, p.currency)}`}
+                  {busy ? c.buyBusy : `${c.buyButton}${c.buyButton ? " " : ""}${formatPrice(p.price_cents, p.currency)}`}
                   <IconDownload size={17} />
-                </Button>
-                <p className="mt-4 max-w-[44ch] text-[14.5px] leading-[1.6] text-body">
-                  {!ack && "Tick the box above to continue. "}
-                  {c.buyNote}
-                </p>
+                </Btn>
+                {((!ack && c.tickPrompt) || c.buyNote) && (
+                  <p data-cms-block="product.buy.note" className="mt-4 max-w-[44ch] text-[14.5px] leading-[1.6] text-body">
+                    {!ack && c.tickPrompt && <span data-cms-block="product.ack.prompt">{c.tickPrompt} </span>}
+                    {c.buyNote}
+                  </p>
+                )}
                 {error && (
                   <p role="alert" className="mt-4 max-w-[44ch] text-[15px] font-semibold text-red-deep">
                     {error}
@@ -349,11 +381,13 @@ export default function ShopProduct() {
       {samples && (
         <Section labelledBy="samples-h" pad="normal">
           <Container width="wide">
-            <h2 id="samples-h" className="t-h2 max-w-[24ch]">{c.samplesHeading}</h2>
-            <p className="mt-4 font-mono text-[13px] uppercase tracking-[0.12em] text-body sm:hidden">
-              {c.swipe}
-            </p>
-            <Settle as="ul" className="cat-samples mt-8 sm:mt-10">
+            {c.samplesHeading && <h2 id="samples-h" data-cms-block="product.samples.heading" className="t-h2 max-w-[24ch]">{c.samplesHeading}</h2>}
+            {c.swipe && (
+              <p data-cms-block="product.samples.swipe" className="mt-4 font-mono text-[13px] uppercase tracking-[0.12em] text-body sm:hidden">
+                {c.swipe}
+              </p>
+            )}
+            <Settle as="ul" className={`cat-samples ${c.samplesHeading || c.swipe ? "mt-8 sm:mt-10" : ""}`}>
               {samples.map((s, i) => (
                 <li key={s.caption} style={{ "--i": i } as CSSProperties}>
                   <figure className="m-0">
@@ -377,7 +411,7 @@ export default function ShopProduct() {
                 </li>
               ))}
             </Settle>
-            <p className="mt-7 font-mono text-[13px] leading-[1.6] text-body">{c.samplesCredit}</p>
+            {c.samplesCredit && <p data-cms-block="product.samples.credit" className="mt-7 font-mono text-[13px] leading-[1.6] text-body">{c.samplesCredit}</p>}
           </Container>
         </Section>
       )}
@@ -386,34 +420,43 @@ export default function ShopProduct() {
           on /download, with the figures filled in. A plain block: the plan
           names two entrances on this page, the cover and the sample pages,
           and nothing else moves. ═══ */}
-      <Section labelledBy="terms-h" pad="tight" className="wall">
-        <Container>
-          <div className="mx-auto grid max-w-[62ch] gap-10 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-20">
-            <div>
-              <p id="terms-h" className="t-body max-w-[44ch] text-body">{c.freeLine}</p>
-              <p className="mt-5">
-                <TextLink to="/shop">
-                  {c.shelfLink}
-                  <IconArrow size={15} />
-                </TextLink>
-              </p>
+      {(
+        <Section labelledBy="terms-h" pad="tight" className="wall">
+          <Container>
+            <div className="mx-auto grid max-w-[62ch] gap-10 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-20">
+              <div>
+                {c.freeLine && <p id="terms-h" data-cms-block="product.free.line" className="t-body max-w-[44ch] text-body">{c.freeLine}</p>}
+                {c.shelfLink && (
+                  <p className={c.freeLine ? "mt-5" : ""}>
+                    <TLink to="/shop" block="product.shelf.link">
+                      {c.shelfLink}
+                      <IconArrow size={15} />
+                    </TLink>
+                  </p>
+                )}
+              </div>
+              <Docket
+                label={c.docketLabel}
+                rows={terms(format, termItems, c.formatKey)}
+                blocks={{ label: "product.docket.label", rows: "product.terms" }}
+                foot={
+                  c.docketFoot || c.wrongLine || c.contactLink ? (
+                    <>
+                      {c.docketFoot && <span data-cms-block="product.docket.foot">{c.docketFoot}</span>} {c.wrongLine && <span data-cms-block="product.wrong.line">{c.wrongLine}</span>}{" "}
+                      {c.contactLink && (
+                        <TLink to="/contact" className="text-[15px]" block="product.contact.link">
+                          {c.contactLink}
+                          <IconArrow size={14} />
+                        </TLink>
+                      )}
+                    </>
+                  ) : null
+                }
+              />
             </div>
-            <Docket
-              label={c.docketLabel}
-              rows={terms(format, termItems)}
-              foot={
-                <>
-                  {c.docketFoot} {c.wrongLine}{" "}
-                  <TextLink to="/contact" className="text-[15px]">
-                    {c.contactLink}
-                    <IconArrow size={14} />
-                  </TextLink>
-                </>
-              }
-            />
-          </div>
-        </Container>
-      </Section>
+          </Container>
+        </Section>
+      )}
     </>
   );
 }

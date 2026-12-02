@@ -28,20 +28,22 @@ export interface ContentsRow extends Strand {
   count: number;
 }
 
-export function Contents({ rows }: { rows: ContentsRow[] }) {
+export function Contents({ rows, preparing = "In preparation" }: { rows: ContentsRow[]; preparing?: string }) {
   return (
     <Settle as="ol" className="border-t-[1.5px] border-rule">
       {rows.map((row) => {
         const status =
-          row.count > 0 ? `${row.count} ${row.count === 1 ? "piece" : "pieces"}` : "In preparation";
+          row.count > 0 ? `${row.count} ${row.count === 1 ? "piece" : "pieces"}` : preparing;
         return (
           <li key={row.slug} className="border-b-[1.5px] border-rule py-7 lg:py-9">
             <div className="jr-row">
               <h2 className="t-h3 text-ink">{row.name}</h2>
               <span className="leader" aria-hidden="true" />
-              <p className="tnum font-mono text-[13px] uppercase tracking-[0.14em] text-muted sm:text-[14px]">
-                {status}
-              </p>
+              {status && (
+                <p data-cms-block={row.count > 0 ? undefined : "strands.preparing"} className="tnum font-mono text-[13px] uppercase tracking-[0.14em] text-muted sm:text-[14px]">
+                  {status}
+                </p>
+              )}
             </div>
             {row.blurb && <p className="t-body mt-3 max-w-[54ch] text-body">{row.blurb}</p>}
           </li>

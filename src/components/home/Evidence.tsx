@@ -59,14 +59,18 @@ export function Evidence({ headingId }: { headingId: string }) {
           The rest of it has not been cut: it has moved to the foot of the
           band, set wide and small, directly above the three journal links it
           is actually talking about. */}
-      <Settle>
-        <h2 id={headingId} className="t-h2 max-w-[20ch]">{heading}</h2>
-      </Settle>
+      {heading && (
+        <Settle>
+          <h2 id={headingId} className="t-h2 max-w-[20ch]" data-cms-block="evidence.heading">{heading}</h2>
+        </Settle>
+      )}
 
       {/* A ruled set, not three cards. The rule over each figure is the only
           furniture: boxing them would make three tiles of a thing that is
           already three of a kind, which is the tell this site spent a fortnight
           getting out of its other sections. */}
+      {findings.length > 0 && (
+      <div data-cms-block="evidence.findings">
       <Settle className="mt-14 grid gap-x-12 gap-y-12 md:grid-cols-3 lg:mt-20 lg:gap-x-16">
         {findings.map((f, i) => (
           <div key={`${i}-${f.source}`} className="pt-1">
@@ -107,17 +111,21 @@ export function Evidence({ headingId }: { headingId: string }) {
           </div>
         ))}
       </Settle>
+      </div>
+      )}
 
       {/* The moved clause. Set at body size across the whole container, which
           is the one text shape this page did not own: every other paragraph on
           it is between 620 and 700 pixels wide, so a single line running the
           full measure reads as a different kind of remark rather than as
           another block. */}
-      <Settle>
-        <p className="t-body mt-10 lg:mt-12">
-          {note}
-        </p>
-      </Settle>
+      {note && (
+        <Settle>
+          <p className="t-body mt-10 lg:mt-12" data-cms-block="evidence.note">
+            {note}
+          </p>
+        </Settle>
+      )}
     </>
   );
 }

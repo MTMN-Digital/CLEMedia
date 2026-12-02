@@ -40,6 +40,7 @@ export function CopyFacts({ text, label = "Copy the facts", copied = "Copied" }:
     <button
       type="button"
       onClick={copy}
+      data-cms-block={done ? "facts.copied" : "facts.copy"}
       aria-live="polite"
       className="kit-copy link-draw inline-flex w-full min-h-[48px] items-center gap-1.5 text-[15px] font-semibold text-red-deep sm:w-auto sm:min-h-[44px]"
     >

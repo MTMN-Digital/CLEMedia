@@ -27,6 +27,9 @@ import { COPY } from "@/components/home/copy";
 
 export function FilmStrip({ episodes }: { episodes: Episode[] }) {
   const hint = useBlock("home", "filmstrip.hint", COPY["filmstrip.hint"]);
+  const countWord = useBlock("home", "filmstrip.count_word", COPY["filmstrip.count_word"]);
+  const edgeLong = useBlock("home", "filmstrip.edge_long", COPY["filmstrip.edge_long"]);
+  const edgeShort = useBlock("home", "filmstrip.edge_short", COPY["filmstrip.edge_short"]);
   const rail = useRef<HTMLUListElement>(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
@@ -129,9 +132,11 @@ export function FilmStrip({ episodes }: { episodes: Episode[] }) {
             onto the bench; the rule and the buttons were drawn in a hairline
             mixed for paper and vanished on it. All three now take the surface's
             own colour, so the strip works on either ground. */}
-        <p className="font-mono text-[14px] uppercase tracking-[0.18em]">
-          {episodes.length} episodes
-        </p>
+        {countWord && (
+          <p className="font-mono text-[14px] uppercase tracking-[0.18em]" data-cms-block="filmstrip.count_word">
+            {episodes.length} {countWord}
+          </p>
+        )}
         <span className="h-px flex-1 bg-current opacity-65" aria-hidden="true" />
         <div className="flex gap-2">
           {([-1, 1] as const).map((d) => (
@@ -167,12 +172,16 @@ export function FilmStrip({ episodes }: { episodes: Episode[] }) {
           {/* The full edge print is 56 characters at 0.34em tracking, which is
               wider than a phone. Hidden rather than wrapped: film margin print
               runs on one line or it is not film margin print. */}
-          <span className="edge-print hidden whitespace-nowrap font-mono uppercase sm:inline">
-            CLÉ FAMILY MEDIA · THE PAWSITIVE PUGS &amp; PALS · SERIES 01
-          </span>
-          <span className="edge-print whitespace-nowrap font-mono uppercase sm:hidden">
-            CLÉ FAMILY MEDIA
-          </span>
+          {edgeLong && (
+            <span className="edge-print hidden whitespace-nowrap font-mono uppercase sm:inline" data-cms-block="filmstrip.edge_long">
+              {edgeLong}
+            </span>
+          )}
+          {edgeShort && (
+            <span className="edge-print whitespace-nowrap font-mono uppercase sm:hidden" data-cms-block="filmstrip.edge_short">
+              {edgeShort}
+            </span>
+          )}
           <span className="frame-ticks h-3 flex-1" />
           {/* Film margin print, so it reads as the stock's own numbering: the
               first frame on this reel over the number of frames. It was
@@ -207,7 +216,9 @@ export function FilmStrip({ episodes }: { episodes: Episode[] }) {
 
         <div className="filmstrip-head flex items-center gap-5 pb-2 pt-1" aria-hidden="true">
           <span className="frame-ticks h-3 flex-1" />
-          <span className="edge-print whitespace-nowrap font-mono uppercase">{hint}</span>
+          {hint && (
+            <span className="edge-print whitespace-nowrap font-mono uppercase" data-cms-block="filmstrip.hint">{hint}</span>
+          )}
         </div>
         <span className="sprockets sprockets-bottom" aria-hidden="true" />
       </div>

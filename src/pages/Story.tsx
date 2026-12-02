@@ -4,7 +4,6 @@ import { RealDogs } from "@/components/story/RealDogs";
 import { Figure } from "@/components/Figure";
 import { Settle } from "@/components/Settle";
 import { MissionVideo } from "@/components/MissionVideo";
-import { ClosingLine } from "@/components/ClosingLine";
 import { Container, Section, TextLink } from "@/components/ui";
 import { DrawnRule, DrawnBox } from "@/components/draw/kit";
 import "@/components/story/letter.css";
@@ -12,7 +11,8 @@ import { Watermark } from "@/components/draw/Mark";
 import { IconExternal, IconArrow } from "@/components/icons";
 import { SITE } from "@/lib/site";
 import { useTeam } from "@/components/team/useTeam";
-import { splitParagraphs, useBlock, useImageBlock } from "@/lib/content";
+import { useSectionHidden, splitParagraphs, useHidden, useImageBlock, useBlock } from "@/lib/content";
+import { CmsSlot } from "@/components/CmsSlot";
 import { COPY } from "@/components/story/copy";
 
 /* ============================================================================
@@ -77,9 +77,9 @@ const PROSE = "flow-root t-lead text-body [&>p]:mb-6 [&>p:last-child]:mb-0";
    muted (muted is the floor of AA on the lightest paper). Right-aligned from
    lg; on a phone a right-aligned caption hangs off the picture it belongs
    to, so it sits left. */
-function Caption({ children, className = "" }: { className?: string; children: ReactNode }) {
+function Caption({ children, className = "", block }: { className?: string; children: ReactNode; block?: string }) {
   return (
-    <figcaption className={`mt-3 max-w-[60ch] font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body lg:ml-auto lg:text-right ${className}`}>
+    <figcaption data-cms-block={block} className={`mt-3 max-w-[60ch] font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body lg:ml-auto lg:text-right ${className}`}>
       {children}
     </figcaption>
   );
@@ -158,218 +158,303 @@ export function Story() {
   const filmNote = useBlock("story", "film.note", COPY["film.note"]);
   const closeLine = useBlock("story", "close.line", COPY["close.line"]);
   const closeLink = useBlock("story", "close.link", COPY["close.link"]);
+  /* A hidden search title or description falls back to the default: a page
+     cannot go without them. */
+  const seoTitle = useBlock("story", "seo.title", COPY["seo.title"]) || COPY["seo.title"];
+  const seoDescription = useBlock("story", "seo.description", COPY["seo.description"]) || COPY["seo.description"];
+
+  /* Hide on the site: a hidden block renders nothing, a hidden section
+     renders none of its blocks. */
+  const heroImageHidden = useHidden("story", "hero.image");
+  const gardenImageHidden = useHidden("story", "garden.image");
+  const charactersImageHidden = useHidden("story", "characters.image");
+  const dogsHeadingHidden = useHidden("story", "dogs.heading");
+  const hTop = useSectionHidden("story", "Top of the letter");
+  const hStart = useSectionHidden("story", "How it started");
+  const hBackground = useSectionHidden("story", "Conor's background");
+  const hPeople = useSectionHidden("story", "The people who build it");
+  const hDogs = useSectionHidden("story", "The real Finn and Fia");
+  const hReach = useSectionHidden("story", "Where families find us");
+  const hSign = useSectionHidden("story", "Sign-off");
+  const hFilm = useSectionHidden("story", "The mission film");
+  const hClose = useSectionHidden("story", "Closing");
 
   /* One line per row: name, title, place. The year joins the place line only
      when the client supplies it in the admin; the page sets no date. */
-  const datelineLines = dateline.split(/\s*\n\s*/).map((l) => l.trim()).filter(Boolean);
+  const datelineLines = hTop ? [] : dateline.split(/\s*\n\s*/).map((l) => l.trim()).filter(Boolean);
+
+  /* What each region has to show, so an empty region leaves no empty box. */
+  const showPortrait = !hTop && !heroImageHidden;
+  const showTitle = !hTop && Boolean(heroTitle);
+  const showOpen = !hTop && Boolean(letterOpen);
+  const saw = hStart ? [] : letterSaw;
+  const showGarden = !hStart && (!gardenImageHidden || Boolean(gardenCaption));
+  const here = hBackground ? [] : letterHere;
+  const showPeople = !hPeople && Boolean(letterPeople);
+  const build = hPeople ? [] : letterBuild;
+  const showCharacters = !hPeople && (!charactersImageHidden || Boolean(charactersCaption));
+  const showBuildLink = !hPeople && Boolean(buildLink);
+  const reach = hReach ? [] : letterReach;
+  const showShowLink = !hReach && Boolean(showLink);
+  const showAppLink = !hReach && Boolean(appLink);
+  const showNextLead = !hSign && Boolean(nextLead);
+  const showNextLink = !hSign && Boolean(nextLink);
+  const showSign = !hSign && Boolean(signName || signRole);
+  const showFilm = !hFilm;
+  const showCloseLine = !hClose && Boolean(closeLine);
+  const showCloseLink = !hClose && Boolean(closeLink);
+
+  const moveOne = showOpen || saw.length > 0;
+  const moveTwo = showGarden || here.length > 0;
+  const moveThree = showPeople || build.length > 0 || showCharacters || showBuildLink;
+  const showMasthead = datelineLines.length > 0;
+  const part1 = showMasthead || showPortrait || showTitle || moveOne || moveTwo || moveThree;
+  const moveFour = reach.length > 0 || showShowLink || showAppLink || showNextLead || showNextLink;
+  const part2 = moveFour || showSign;
+  const part4 = showFilm || showCloseLine || showCloseLink;
 
   return (
     <>
       <Seo
-        title="Our story"
-        description="Conor Sexton on why he founded CLÉ Family Media: the media young children encounter, becoming a parent, and building a practical alternative with creative and education specialists."
+        title={seoTitle}
+        description={seoDescription}
         path="/story"
       />
 
       {/* ═══ THE LETTER, from the opening to the characters. One section, one
           surface. ═══ */}
-      <Section labelledBy="story-h" pad={["normal", "tight"]} className="mk-host">
-        {/* A leaf at watermark strength behind the letter, from 2026-10-28:
-            the client asked for the drawings a little more often. */}
-        <Watermark shape="leaf" at="right" />
-        <Container width="wide">
-          {/* THE OPENING: the writer, where he is writing from, the first
-              sentence. The page's one entrance: portrait, dateline, headline
-              and first paragraph settle in that order.
-
-              The dateline runs across the masthead strip above. At xl the
-              portrait is 480px square in column one with the headline beside
-              it; under lg the portrait is 160px and the headline follows it. */}
-          {/* THE MASTHEAD STRIP, 2026-10-28: the dateline's lines across one
-              row between drawn rules, the way a paper rules off its head. */}
-          <div className="letter-double" aria-hidden="true">
-            <DrawnRule v={0} />
-            <DrawnRule v={2} />
-          </div>
-          <p className="letter-mast">
-            {datelineLines.map((line, i) => (
-              <span key={i}>{line}</span>
-            ))}
-          </p>
-          <DrawnRule v={1} />
-          <Settle className={`${OPEN_GRID} mt-10 lg:mt-14`}>
-            <div className="w-40 self-start sm:w-48 lg:w-auto">
-              <Figure
-                asset="person.conor"
-                override={heroImage ?? conor?.photo ?? null}
-                rounded="rounded-[var(--radius-md)]"
-                className="aspect-square"
-                sizes="(min-width: 1280px) 480px, (min-width: 1024px) 288px, (min-width: 640px) 192px, 152px"
-                priority
-              />
-            </div>
-            {/* Sentence one of the letter, verbatim. A fact, not a claim.
-                Plain text: never passed through an emphasis helper. */}
-            <h1 id="story-h" className="t-h1 mt-8 max-w-[24ch] lg:col-start-2 lg:mt-0 lg:self-end">
-              {heroTitle}
-            </h1>
-          </Settle>
-
-          {/* MOVEMENT ONE: what he saw. Continuous prose, no headings, no
-              margin rule. The paragraph gap carries across the block edge so
-              the letter never breaks its own rhythm. */}
-          <Settle className={`${GRID} mt-14 lg:mt-20`}>
-            <div className={`${PROSE} letter-dropcap`}>
-              <p>{letterOpen}</p>
-              {letterSaw.map((p, i) => <p key={i}>{p}</p>)}
-            </div>
-          </Settle>
-
-          {/* MOVEMENT TWO: how he got here. Four paragraphs, as written. The
-              ledger that used to restate them as a CV is gone; every one of
-              its facts is in these paragraphs. */}
-          <Settle className={`${GRID} mt-6`}>
-            <div className={PROSE}>
-              {/* THE GARDEN, floated left into the letter so the next
-                  paragraphs wrap round it. Centre 45 per cent keeps both pugs
-                  on the grass in frame. */}
-              <figure className="mb-6 sm:float-left sm:mb-4 sm:mr-8 sm:w-[54%]">
-                <div className="letter-print">
-                  <DrawnBox v={0} />
-                  <Figure
-                    asset="story.garden"
-                    override={gardenImage}
-                    rounded="rounded-none"
-                    position="center 45%"
-                    sizes="(min-width: 900px) 460px, 100vw"
-                  />
+      {part1 && (
+        <Section labelledBy={heroTitle ? "story-h" : undefined} pad={["normal", "tight"]} className="mk-host">
+          {/* A leaf at watermark strength behind the letter, from 2026-10-28:
+              the client asked for the drawings a little more often. */}
+          <Watermark shape="leaf" at="right" />
+          <Container width="wide">
+            {/* THE MASTHEAD STRIP, 2026-10-28: the dateline's lines across one
+                row between drawn rules, the way a paper rules off its head. */}
+            {showMasthead && (
+              <>
+                <div className="letter-double" aria-hidden="true">
+                  <DrawnRule v={0} />
+                  <DrawnRule v={2} />
                 </div>
-                <Caption><Marks text={gardenCaption} /></Caption>
-              </figure>
-              {letterHere.map((p, i) => <p key={i}>{p}</p>)}
-            </div>
-          </Settle>
+                <p className="letter-mast" data-cms-block="hero.eyebrow_sub">
+                  {datelineLines.map((line, i) => (
+                    <span key={i}>{line}</span>
+                  ))}
+                </p>
+                <DrawnRule v={1} />
+              </>
+            )}
+            {/* THE OPENING: the portrait and the first sentence of the letter,
+                verbatim. A fact, not a claim. Plain text: never passed through
+                an emphasis helper. */}
+            {(showPortrait || showTitle) && (
+              <Settle className={`${OPEN_GRID} ${showMasthead ? "mt-10 lg:mt-14" : ""}`}>
+                {showPortrait && (
+                  <div className="w-40 self-start sm:w-48 lg:w-auto" data-cms-block="hero.image">
+                    <Figure
+                      asset="person.conor"
+                      override={heroImage ?? conor?.photo ?? null}
+                      rounded="rounded-[var(--radius-md)]"
+                      className="aspect-square"
+                      sizes="(min-width: 1280px) 480px, (min-width: 1024px) 288px, (min-width: 640px) 192px, 152px"
+                      priority
+                    />
+                  </div>
+                )}
+                {showTitle && (
+                  <h1 id="story-h" data-cms-block="hero.title" className="t-h1 mt-8 max-w-[24ch] lg:col-start-2 lg:mt-0 lg:self-end">
+                    {heroTitle}
+                  </h1>
+                )}
+              </Settle>
+            )}
 
-          {/* MOVEMENT THREE: the people, and the characters. Paragraph nine
-              names the people; the frame of the characters stands beside the
-              paragraph that names Finn and Fia, laid straight, not tilted,
-              floated so the text wraps round it. */}
-          <Settle className={`${GRID} mt-6`}>
-            <div className={PROSE}>
-              <p>{letterPeople}</p>
-              {letterBuild.slice(0, 1).map((p, i) => <p key={i}><WithCite text={p} /></p>)}
-              {/* Floated inside the column so the next paragraphs wrap round
-                  it, as a picture sits in a newspaper column. No card: its
-                  border would measure under 3:1 on paper. */}
-              <figure className="mb-6 sm:float-right sm:mb-4 sm:ml-8 sm:w-[44%]">
-                <div className="letter-print">
-                  <DrawnBox v={1} />
-                  <Figure asset="home.characters" override={charactersImage} rounded="rounded-none" sizes="(min-width: 640px) 320px, 100vw" />
+            {/* MOVEMENT ONE: what he saw. Continuous prose, no headings, no
+                margin rule. */}
+            {moveOne && (
+              <Settle className={`${GRID} mt-14 lg:mt-20`}>
+                <div className={`${PROSE} letter-dropcap`}>
+                  {showOpen && <p data-cms-block="letter.open">{letterOpen}</p>}
+                  {saw.map((p, i) => <p key={i} data-cms-block="letter.saw">{p}</p>)}
                 </div>
-                <Caption>{charactersCaption}</Caption>
-              </figure>
-              {letterBuild.slice(1).map((p, i) => <p key={i}><WithCite text={p} /></p>)}
-              <p className="pt-1">
-                <TextLink to="/ethical-ai">{buildLink}<IconArrow size={15} /></TextLink>
-              </p>
-            </div>
-          </Settle>
-        </Container>
-      </Section>
+              </Settle>
+            )}
 
+            {/* MOVEMENT TWO: how he got here. The garden is floated left into
+                the letter so the next paragraphs wrap round it. Centre 45 per
+                cent keeps both pugs on the grass in frame. */}
+            {moveTwo && (
+              <Settle className={`${GRID} mt-6`}>
+                <div className={PROSE}>
+                  {showGarden && (
+                    <figure className="mb-6 sm:float-left sm:mb-4 sm:mr-8 sm:w-[54%]">
+                      {!gardenImageHidden && (
+                        <div className="letter-print" data-cms-block="garden.image">
+                          <DrawnBox v={0} />
+                          <Figure
+                            asset="story.garden"
+                            override={gardenImage}
+                            rounded="rounded-none"
+                            position="center 45%"
+                            sizes="(min-width: 900px) 460px, 100vw"
+                          />
+                        </div>
+                      )}
+                      {gardenCaption && <Caption block="garden.caption"><Marks text={gardenCaption} /></Caption>}
+                    </figure>
+                  )}
+                  {here.map((p, i) => <p key={i} data-cms-block="letter.here">{p}</p>)}
+                </div>
+              </Settle>
+            )}
 
-      {/* ═══ THE LETTER, continued: how it reaches you, the signature, the
-          postscript, the closing line. Same surface, same columns. ═══ */}
-      <Section as="div" pad={["tight", "normal"]}>
-        <Container width="wide">
-          {/* MOVEMENT FOUR. The two routes out sit in the measure as an
-              inline list, and the last paragraph carries the one invitation
-              in his own words, followed by its link. */}
-          <Settle className={GRID}>
-            <div className={PROSE}>
-              {letterReach.map((p, i) => <p key={i}>{p}</p>)}
-              <ul className="flex flex-wrap gap-x-10 gap-y-3 pt-1">
-                <li>
-                  <TextLink href={SITE.showUrl}>{showLink}<IconExternal size={14} /></TextLink>
-                </li>
-                <li>
-                  {/* One span: TextLink is an inline-flex with a gap, and a
-                      bare <sup> beside the name would float off the word. */}
-                  <TextLink to="/app">
-                    <span><Marks text={appLink} /></span>
-                    <IconArrow size={15} />
-                  </TextLink>
-                </li>
-              </ul>
-              <p className="pt-3">{nextLead}</p>
-              <p>
-                <TextLink to="/contact">{nextLink}<IconArrow size={15} /></TextLink>
-              </p>
-            </div>
-          </Settle>
+            {/* MOVEMENT THREE: the people, and the characters. The frame of the
+                characters stands beside the paragraph that names Finn and Fia,
+                floated so the text wraps round it. */}
+            {moveThree && (
+              <Settle className={`${GRID} mt-6`}>
+                <div className={PROSE}>
+                  {showPeople && <p data-cms-block="letter.people">{letterPeople}</p>}
+                  {build.slice(0, 1).map((p, i) => <p key={i} data-cms-block="letter.build"><WithCite text={p} /></p>)}
+                  {showCharacters && (
+                    <figure className="mb-6 sm:float-right sm:mb-4 sm:ml-8 sm:w-[44%]">
+                      {!charactersImageHidden && (
+                        <div className="letter-print" data-cms-block="characters.image">
+                          <DrawnBox v={1} />
+                          <Figure asset="home.characters" override={charactersImage} rounded="rounded-none" sizes="(min-width: 640px) 320px, 100vw" />
+                        </div>
+                      )}
+                      {charactersCaption && <Caption block="characters.caption">{charactersCaption}</Caption>}
+                    </figure>
+                  )}
+                  {build.slice(1).map((p, i) => <p key={i} data-cms-block="letter.build"><WithCite text={p} /></p>)}
+                  {showBuildLink && (
+                    <p className="pt-1" data-cms-block="build.link">
+                      <TextLink to="/ethical-ai">{buildLink}<IconArrow size={15} /></TextLink>
+                    </p>
+                  )}
+                </div>
+              </Settle>
+            )}
+          </Container>
+        </Section>
+      )}
 
-          {/* THE SIGNATURE. A short rule, a typeset name, a mono line. Not a
-              script face and not a drawn signature: a typeset name is how a
-              company letter is signed. The felted "Made in Ireland" badge
-              belongs in the right column beside the name once the client
-              supplies it as a PNG; until then the column is empty, with no
-              stand-in. */}
-          <Settle className={`${GRID} mt-14`}>
-            <div>
-              <DrawnRule v={1} className="max-w-[10rem]" />
-              {/* A <p>, not an h2 (a heading here would be out of order), so
-                  the display face is set on the element: .t-h2 carries only
-                  size, leading and tracking; Calistoga comes from the h1, h2
-                  rule, which a <p> never reaches. */}
-              <p className="t-h2 mt-6 font-display text-ink">{signName}</p>
-              <p className="mt-2 font-mono text-[14px] uppercase leading-[1.7] tracking-[0.02em] text-body">{signRole}</p>
-            </div>
-          </Settle>
+      <CmsSlot page="story" k="slot.after-letter" />
 
-        </Container>
-      </Section>
+      {/* ═══ THE LETTER, continued: how it reaches you, the signature. Same
+          surface, same columns. ═══ */}
+      {part2 && (
+        <Section as="div" pad={["tight", "normal"]}>
+          <Container width="wide">
+            {/* MOVEMENT FOUR. The two routes out sit in the measure as an
+                inline list, and the last paragraph carries the one invitation
+                in his own words, followed by its link. */}
+            {moveFour && (
+              <Settle className={GRID}>
+                <div className={PROSE}>
+                  {reach.map((p, i) => <p key={i} data-cms-block="letter.reach">{p}</p>)}
+                  {(showShowLink || showAppLink) && (
+                    <ul className="flex flex-wrap gap-x-10 gap-y-3 pt-1">
+                      {showShowLink && (
+                        <li data-cms-block="reach.show_link">
+                          <TextLink href={SITE.showUrl}>{showLink}<IconExternal size={14} /></TextLink>
+                        </li>
+                      )}
+                      {showAppLink && (
+                        <li data-cms-block="reach.app_link">
+                          {/* One span: TextLink is an inline-flex with a gap, and a
+                              bare <sup> beside the name would float off the word. */}
+                          <TextLink to="/app">
+                            <span><Marks text={appLink} /></span>
+                            <IconArrow size={15} />
+                          </TextLink>
+                        </li>
+                      )}
+                    </ul>
+                  )}
+                  {showNextLead && <p className="pt-3" data-cms-block="next.lead">{nextLead}</p>}
+                  {showNextLink && (
+                    <p data-cms-block="next.link">
+                      <TextLink to="/contact">{nextLink}<IconArrow size={15} /></TextLink>
+                    </p>
+                  )}
+                </div>
+              </Settle>
+            )}
+
+            {/* THE SIGNATURE. A short rule, a typeset name, a mono line. */}
+            {showSign && (
+              <Settle className={`${GRID} ${moveFour ? "mt-14" : ""}`}>
+                <div>
+                  <DrawnRule v={1} className="max-w-[10rem]" />
+                  {/* A <p>, not an h2 (a heading here would be out of order), so
+                      the display face is set on the element. */}
+                  {signName && <p className="t-h2 mt-6 font-display text-ink" data-cms-block="sign.name">{signName}</p>}
+                  {signRole && <p className="mt-2 font-mono text-[14px] uppercase leading-[1.7] tracking-[0.02em] text-body" data-cms-block="sign.role">{signRole}</p>}
+                </div>
+              </Settle>
+            )}
+          </Container>
+        </Section>
+      )}
+
+      <CmsSlot page="story" k="slot.after-signature" />
+
       {/* ═══ THE ENCLOSURE. The eight photographs of the real Finn and Fia,
-          after the letter and its signature, just above the film. The one time the page leaves the
-          letter's own columns, and the one place on the site where real
-          photography stands at scale. Asked for by the client on 2026-10-24;
-          see components/story/RealDogs.tsx for the framing. ═══ */}
-      <Section labelledBy="dogs-h" pad="tight">
-        <Container width="wide">
-          <RealDogs headingId="dogs-h" />
-        </Container>
-      </Section>
+          after the letter and its signature, just above the film. See
+          components/story/RealDogs.tsx for the framing. ═══ */}
+      {!hDogs && (
+        <Section labelledBy={dogsHeadingHidden ? undefined : "dogs-h"} pad="tight">
+          <Container width="wide">
+            <RealDogs headingId="dogs-h" />
+          </Container>
+        </Section>
+      )}
 
-      {/* ═══ THE POSTSCRIPT, after the photographs, 2026-10-28: the client moved
-          the gallery down to sit just above the film, and asked for the film
-          larger, so it takes the container's full width rather than the
-          letter's column. ═══ */}
-      <Section as="div" pad={["tight", "normal"]}>
-        <Container width="wide">
-          {/* THE POSTSCRIPT. The film, on paper like everything else, with
-              one mono line above it and the credit under it. No heading: the
-              page says nothing about who is speaking until the client
-              confirms the narration. The length is as measured on the file
-              (63.85 s). */}
-          <Settle>
-            <figure aria-label="The mission film">
-              <p className="font-mono text-[14px] leading-[1.7] tracking-[0.02em] text-body">{filmPs}</p>
-              <div className="letter-print mt-4">
-                <DrawnBox v={2} />
-                <MissionVideo />
-              </div>
-              <Caption>{filmNote}</Caption>
-            </figure>
-          </Settle>
+      <CmsSlot page="story" k="slot.after-photographs" />
 
-          {/* THE CLOSING LINE. One sentence and one link, story to team, then
-              the footer. */}
-          <Settle className={`${GRID} mt-16`}>
-            <ClosingLine link={{ to: "/team", label: closeLink }}>
-              {closeLine}
-            </ClosingLine>
-          </Settle>
-        </Container>
-      </Section>
+      {/* ═══ THE POSTSCRIPT: the film, then the closing line, then the footer. ═══ */}
+      {part4 && (
+        <Section as="div" pad={["tight", "normal"]}>
+          <Container width="wide">
+            {/* THE POSTSCRIPT. The film, on paper like everything else, with
+                one mono line above it and the credit under it. No heading. */}
+            {showFilm && (
+              <Settle>
+                <figure aria-label="The mission film">
+                  {filmPs && <p className="font-mono text-[14px] leading-[1.7] tracking-[0.02em] text-body" data-cms-block="film.ps">{filmPs}</p>}
+                  <div className={`letter-print ${filmPs ? "mt-4" : ""}`}>
+                    <DrawnBox v={2} />
+                    <MissionVideo />
+                  </div>
+                  {filmNote && <Caption block="film.note">{filmNote}</Caption>}
+                </figure>
+              </Settle>
+            )}
+
+            {/* THE CLOSING LINE. One sentence and one link, story to team, then
+                the footer. Same markup as ClosingLine, built here so either
+                half can be hidden. */}
+            {(showCloseLine || showCloseLink) && (
+              <Settle className={`${GRID} ${showFilm ? "mt-16" : ""}`}>
+                <div className=" ">
+                  {showCloseLine && <p className="t-lead max-w-[56ch] text-ink" data-cms-block="close.line">{closeLine}</p>}
+                  {showCloseLink && (
+                    <p className="mt-3" data-cms-block="close.link">
+                      <TextLink to="/team">
+                        {closeLink}
+                        <IconArrow size={15} />
+                      </TextLink>
+                    </p>
+                  )}
+                </div>
+              </Settle>
+            )}
+          </Container>
+        </Section>
+      )}
     </>
   );
 }

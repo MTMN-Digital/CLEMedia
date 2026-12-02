@@ -2,12 +2,14 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Seo } from "@/components/Seo";
 import { Settle } from "@/components/Settle";
-import { Container, Section, TextLink } from "@/components/ui";
+import { Container, Section } from "@/components/ui";
+import { TLink } from "@/components/shop/bits";
+import { CmsSlot } from "@/components/CmsSlot";
 import { Watermark } from "@/components/draw/Mark";
 import { IconArrow } from "@/components/icons";
 import { Contents, type ContentsRow } from "@/components/journal/Contents";
 import { formatDate, useJournal, resolveStrands } from "@/components/journal/data";
-import { useBlock } from "@/lib/content";
+import { useSectionHidden, useBlock } from "@/lib/content";
 import { SITE } from "@/lib/site";
 import "@/components/journal/journal.css";
 
@@ -50,6 +52,12 @@ export const COPY: Record<string, string> = {
   "status.cost.value": "Free to read",
   "status.published.label": "Pieces published",
   "published.heading": "Newest first",
+  "published.loading": "Loading",
+  "published.none": "None yet",
+  "strands.preparing": "In preparation",
+  "seo.title": "Journal",
+  "seo.description":
+    "Writing from CLÉ Family Media on children's media, early years education, responsible use of AI in production, and building a family media company in Ireland.",
 };
 
 /* ============================================================================
@@ -112,6 +120,17 @@ export default function Journal() {
     costValue: useBlock("journal", "status.cost.value", COPY["status.cost.value"]),
     publishedLabel: useBlock("journal", "status.published.label", COPY["status.published.label"]),
   };
+  const more = {
+    loading: useBlock("journal", "published.loading", COPY["published.loading"]),
+    none: useBlock("journal", "published.none", COPY["published.none"]),
+    preparing: useBlock("journal", "strands.preparing", COPY["strands.preparing"]),
+    seoTitle: useBlock("journal", "seo.title", COPY["seo.title"]),
+    seoDescription: useBlock("journal", "seo.description", COPY["seo.description"]),
+  };
+  const hideMast = useSectionHidden("journal", "Masthead");
+  const hidePub = useSectionHidden("journal", "Published pieces");
+  const hideStrands = useSectionHidden("journal", "The four strands");
+  const hideRules = useSectionHidden("journal", "How this journal is run");
   const newestHeading = useBlock("journal", "published.heading", COPY["published.heading"]);
   const rules = [
     {
@@ -139,21 +158,25 @@ export default function Journal() {
   /* The count has three states, so the page never asserts an emptiness it
      has not established: "Loading" until the query answers, then "None yet"
      or the number. */
-  const published = !settled ? "Loading" : posts.length === 0 ? "None yet" : String(posts.length);
+  const published = !settled ? more.loading : posts.length === 0 ? more.none : String(posts.length);
+  const publishedKey = !settled ? "published.loading" : posts.length === 0 ? "published.none" : undefined;
 
   /* The status rows. "First piece" drops once a piece is on the page. */
-  const status: { label: string; value: ReactNode; live?: boolean }[] = [
-    ...(posts.length === 0 ? [{ label: statusText.firstLabel, value: statusText.firstValue }] : []),
-    { label: statusText.cadenceLabel, value: cadence },
-    { label: statusText.costLabel, value: statusText.costValue },
-    { label: statusText.publishedLabel, value: published, live: true },
-  ];
+  const status: { labelKey: string; label: string; valueKey?: string; live?: boolean; value: ReactNode }[] = [
+    ...(posts.length === 0 ? [{ label: statusText.firstLabel, labelKey: "status.first.label", value: statusText.firstValue, valueKey: "status.first.value" }] : []),
+    { label: statusText.cadenceLabel, labelKey: "status.cadence.label", value: cadence, valueKey: "status.cadence" },
+    { label: statusText.costLabel, labelKey: "status.cost.label", value: statusText.costValue, valueKey: "status.cost.value" },
+    { label: statusText.publishedLabel, labelKey: "status.published.label", value: published, valueKey: publishedKey, live: true },
+  ].filter((r) => r.label || r.value);
+  const showMast = !hideMast && Boolean(heroTitle || heroEyebrow || status.length || introLead || introLine);
+  const visibleRules = rules.filter((r) => r.title || r.line || r.link?.label);
+  const showRules = !hideRules && Boolean(rulesTitle || rulesWhy || rulesHeading || visibleRules.length);
 
   return (
     <>
       <Seo
-        title="Journal"
-        description="Writing from CLÉ Family Media on children's media, early years education, responsible use of AI in production, and building a family media company in Ireland."
+        title={more.seoTitle || COPY["seo.title"]}
+        description={more.seoDescription || COPY["seo.description"]}
         path="/journal"
       />
 
@@ -161,50 +184,68 @@ export default function Journal() {
           the lead and the one line that introduces the list on the right.
           One Settle over the three blocks; the leaders draw as their rows
           land (.leader in index.css, delayed by each row's --i). ═══ */}
+      {showMast && (
       <Section pad="none" as="div" className="mk-host pt-8 lg:pt-14">
         <Watermark shape="sun" at="right" />
         <Container width="wide">
           <Settle className="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-x-24 lg:gap-y-9">
-            <div className="lg:col-start-1 lg:row-start-1">
-              <h1 className="t-h1 max-w-[12ch]">{heroTitle}</h1>
-              <p className="mt-5 font-mono text-[14px] uppercase tracking-[0.14em] text-body">
-                {heroEyebrow}
-              </p>
-            </div>
+            {(heroTitle || heroEyebrow) && (
+              <div className="lg:col-start-1 lg:row-start-1">
+                {heroTitle && <h1 data-cms-block="hero.title" className="t-h1 max-w-[12ch]">{heroTitle}</h1>}
+                {heroEyebrow && (
+                  <p data-cms-block="hero.eyebrow" className={`${heroTitle ? "mt-5 " : ""}font-mono text-[14px] uppercase tracking-[0.14em] text-body`}>
+                    {heroEyebrow}
+                  </p>
+                )}
+              </div>
+            )}
 
-            <dl className="jr-status lg:col-start-1 lg:row-start-2 lg:mt-1">
-              {status.map((row, i) => (
-                <div key={i} className="jr-status-row" style={{ "--i": i } as CSSProperties}>
-                  <dt className="font-mono text-[14px] uppercase tracking-[0.14em] text-muted">
-                    {row.label}
-                  </dt>
-                  <span className="leader" aria-hidden="true" />
-                  <dd className="t-body tnum text-ink" aria-live={row.live ? "polite" : undefined}>
-                    {row.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            {status.length > 0 && (
+              <dl className="jr-status lg:col-start-1 lg:row-start-2 lg:mt-1">
+                {status.map((row, i) => (
+                  <div key={i} className="jr-status-row" style={{ "--i": i } as CSSProperties}>
+                    {row.label ? (
+                      <dt data-cms-block={row.labelKey} className="font-mono text-[14px] uppercase tracking-[0.14em] text-muted">
+                        {row.label}
+                      </dt>
+                    ) : (
+                      <dt className="sr-only">{COPY[row.labelKey]}</dt>
+                    )}
+                    <span className="leader" aria-hidden="true" />
+                    <dd data-cms-block={row.valueKey} className="t-body tnum text-ink" aria-live={row.live ? "polite" : undefined}>
+                      {row.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
 
-            <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-3">
-              <p className="t-lead max-w-[36ch] text-body">{citeShow(introLead)}</p>
-              <p className="t-body mt-7 max-w-[44ch] text-body">{introLine}</p>
-            </div>
+            {(introLead || introLine) && (
+              <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-3">
+                {introLead && <p data-cms-block="intro.lead" className="t-lead max-w-[36ch] text-body">{citeShow(introLead)}</p>}
+                {introLine && <p data-cms-block="intro.line" className={`t-body ${introLead ? "mt-7 " : ""}max-w-[44ch] text-body`}>{introLine}</p>}
+              </div>
+            )}
           </Settle>
         </Container>
       </Section>
+      )}
+
+      <CmsSlot page="journal" k="slot.after-masthead" />
 
       {/* ═══ PUBLISHED. Renders only when there is something to put in it,
           and then ABOVE the contents: the pieces are the page, the strands
           become its index. Rows, not cards. The heading is one mono line;
           the count is already in the masthead. ═══ */}
-      {posts.length > 0 && (
+      {posts.length > 0 && !hidePub && (
         <Section pad={["none", "none"]} className="mt-12 lg:mt-18" labelledBy="published-h">
           <Container width="wide">
-            <h2 id="published-h" className="eyebrow eyebrow-sm">
-              {newestHeading}
-            </h2>
-            <Settle as="ol" className="mt-6 border-t-[1.5px] border-rule">
+            {newestHeading && (
+              <h2 id="published-h" data-cms-block="published.heading" className="eyebrow eyebrow-sm">
+                {newestHeading}
+              </h2>
+            )}
+            <Settle as="ol" className={`${newestHeading ? "mt-6 " : ""}border-t-[1.5px] border-rule`}>
               {posts.map((p) => (
                 <li key={p.id} className="border-b-[1.5px] border-rule">
                   <Link
@@ -241,51 +282,68 @@ export default function Journal() {
       {/* ═══ THE CONTENTS. The four strands as rows with leaders, the main
           content of a journal with nothing published yet. The list's own top
           rule is the rule under the masthead. See components/journal/Contents.tsx. ═══ */}
-      <Section pad="none" as="div" className="mt-10 lg:mt-18">
-        <Container width="wide">
-          <Contents rows={rows} />
-        </Container>
-      </Section>
+      {!hideStrands && (
+        <Section pad="none" as="div" className="mt-10 lg:mt-18">
+          <Container width="wide">
+            <Contents rows={rows} preparing={more.preparing} />
+          </Container>
+        </Section>
+      )}
+
+      <CmsSlot page="journal" k="slot.after-strands" />
 
       {/* ═══ THE COLOPHON. The reason the journal exists, as a paragraph, and
           the four standing rules a reader can hold the company to, as plain
           ruled rows: no leaders here, no ground, no buttons, no drawing. The
           last thing on the page before the footer. ═══ */}
+      {showRules && (
       <Section pad={["none", "normal"]} labelledBy="rules-h" className="mt-16 lg:mt-24">
         <Container width="wide">
           <Settle className="hairline grid gap-x-16 gap-y-10 pt-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-x-20 lg:pt-12">
-            <div>
-              <h2 id="rules-h" className="t-h3 text-ink">
-                {rulesTitle}
-              </h2>
-              <p className="t-body mt-5 max-w-[40ch] text-body">{rulesWhy}</p>
-              <p className="t-body mt-5 max-w-[40ch] text-muted">{rulesHeading}</p>
-            </div>
+            {(rulesTitle || rulesWhy || rulesHeading) && (
+              <div>
+                {rulesTitle && (
+                  <h2 id="rules-h" data-cms-block="rules.title" className="t-h3 text-ink">
+                    {rulesTitle}
+                  </h2>
+                )}
+                {rulesWhy && <p data-cms-block="rules.why" className={`t-body ${rulesTitle ? "mt-5 " : ""}max-w-[40ch] text-body`}>{rulesWhy}</p>}
+                {rulesHeading && <p data-cms-block="rules.heading" className={`t-body ${rulesTitle || rulesWhy ? "mt-5 " : ""}max-w-[40ch] text-muted`}>{rulesHeading}</p>}
+              </div>
+            )}
 
-            <dl>
-              {rules.map((r, i) => (
-                <div
-                  key={i}
-                  className="grid gap-x-10 gap-y-2 border-b-[1.5px] border-rule py-5 first:border-t-[1.5px] lg:first:border-t-0 lg:grid-cols-[14rem_minmax(0,1fr)]"
-                >
-                  <dt className="t-body max-w-[16ch] font-semibold text-ink">{r.title}</dt>
-                  <dd className="t-body max-w-[48ch] text-body">
-                    {r.line}
-                    {r.link && (
-                      <span className="mt-3 block">
-                        <TextLink to={r.link.to} className={TAP}>
-                          {r.link.label}
-                          <IconArrow size={15} />
-                        </TextLink>
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            {visibleRules.length > 0 && (
+              <dl>
+                {rules.map((r, i) => {
+                  if (!(r.title || r.line || r.link?.label)) return null;
+                  return (
+                    <div
+                      key={i}
+                      className="grid gap-x-10 gap-y-2 border-b-[1.5px] border-rule py-5 first:border-t-[1.5px] lg:first:border-t-0 lg:grid-cols-[14rem_minmax(0,1fr)]"
+                    >
+                      <dt data-cms-block={`rules.${i + 1}.title`} className="t-body max-w-[16ch] font-semibold text-ink">{r.title}</dt>
+                      <dd className="t-body max-w-[48ch] text-body">
+                        {r.line && <span data-cms-block={`rules.${i + 1}.line`}>{r.line}</span>}
+                        {r.link?.label && (
+                          <span className="mt-3 block">
+                            <TLink to={r.link.to} className={TAP} block={`rules.${i + 1}.link`}>
+                              {r.link.label}
+                              <IconArrow size={15} />
+                            </TLink>
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            )}
           </Settle>
         </Container>
       </Section>
+      )}
+
+      <CmsSlot page="journal" k="slot.after-rules" />
     </>
   );
 }

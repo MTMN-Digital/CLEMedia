@@ -1,4 +1,4 @@
-import { para, list, line, type BlockDef } from "@/lib/blockdefs";
+import { list, type BlockDef, para, line, slot } from "@/lib/blockdefs";
 import { ERROR_ROWS, PENDING_ROWS, REFUSAL_ITEMS, TERM_ITEMS } from "@/components/shop/lists";
 
 /* Extra editable blocks for the "shop" page (Run 3). */
@@ -7,6 +7,30 @@ const PRODUCT = "src/pages/ShopProduct.tsx";
 const DOWNLOAD = "src/pages/Download.tsx";
 
 export const CMS: BlockDef[] = [
+  /* Run 4: search and sharing, the shelf's coming-soon word, the closing app link, extra product page wording, slots. */
+  line("shop", "Search and sharing", "seo.title", "Page title shown in browser tabs and search results (the site name is added after it)", `${SHOP}: Seo title`),
+  para("shop", "Search and sharing", "seo.description", "Description shown under the title in search results and when the page is shared", `${SHOP}: Seo description`),
+  line("shop", "Search and sharing", "download.seo.title", "Download page: title shown in the browser tab", `${DOWNLOAD}: Seo title`),
+  line("shop", "Search and sharing", "download.seo.description", "Download page: description for sharing", `${DOWNLOAD}: Seo description`),
+  line("shop", "The shelf", "shelf.coming", "Word before the book count under each cover while the packs are not yet on sale", `${SHOP}: ShelfComing tag`),
+  line("shop", "Closing", "close.app.live", "Words after the app name in the closing link once the app is live", `${SHOP}: app link`),
+  slot("shop", "The shelf", "slot.after-shelf", "Your own sections after the shelf of packs"),
+  slot("shop", "How buying works", "slot.after-buying", "Your own sections after how buying works"),
+  line("shop", "Product page", "product.format.label", "First row of the receipt-style terms box: left side (the file format follows on the right)", `${PRODUCT}: docket Format row`),
+  line("shop", "Product page", "product.buy.button", "Wording on the Buy button before the price", `${PRODUCT}: Buy button`),
+  line("shop", "Product page", "product.buy.busy", "Wording on the Buy button while checkout opens", `${PRODUCT}: Buy button busy`),
+  line("shop", "Product page", "product.ack.prompt", "Reminder under the Buy button until the box is ticked", `${PRODUCT}: buy note`),
+  para("shop", "Product page", "product.error.start", "Message when checkout cannot start", `${PRODUCT}: checkout error`),
+  para("shop", "Product page", "product.error.reach", "Message when checkout cannot be reached", `${PRODUCT}: checkout error`),
+  line("shop", "Download page", "download.ready.suffix", "Words after the pack name in the heading once the file is ready", `${DOWNLOAD}: ready title`),
+  line("shop", "Download page", "download.ready.button", "Word before the pack name on the download button", `${DOWNLOAD}: ready button`),
+  line("shop", "Download page", "download.ready.file.k", "Receipt box when ready: left side of the file row", `${DOWNLOAD}: ready docket`),
+  line("shop", "Download page", "download.ready.format.k", "Receipt box when ready: left side of the format row", `${DOWNLOAD}: ready docket`),
+  line("shop", "Download page", "download.ready.until.k", "Receipt box when ready: left side of the row showing the time the link works until", `${DOWNLOAD}: ready docket`),
+  line("shop", "Download page", "download.ready.for.k", "Receipt box when ready: left side of the row used when no time is known", `${DOWNLOAD}: ready docket`),
+  line("shop", "Download page", "download.ready.for.v", "Receipt box when ready: right side of that row", `${DOWNLOAD}: ready docket`),
+  line("shop", "Download page", "download.ready.used.k", "Receipt box when ready: left side of the downloads row", `${DOWNLOAD}: ready docket`),
+  line("shop", "Download page", "download.ready.used.of", "Receipt box when ready: the small word between the two download numbers", `${DOWNLOAD}: ready docket`),
   line("shop", "The shelf", "status.loading", "Status line while the shelf loads", `${SHOP}: status row`),
   line("shop", "The shelf", "status.failed", "Status line when the shelf cannot load", `${SHOP}: status row`),
   list(

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { DisclosurePanel } from "@/components/ui";
 import { IconArrow } from "@/components/icons";
+import { useSiteSectionHidden, useSite } from "@/components/site/useSite";
 
 export interface ContentsItem {
   /** The anchor: the `id` of the clause's `<section>` (see DocClause). */
@@ -70,9 +71,12 @@ export function DocContents({
   id?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const label = useSite("doc.contents_label");
+  const hidden = useSiteSectionHidden("Document contents index");
+  if (hidden) return null;
   return (
     <div className="lg:sticky lg:top-28 lg:self-start">
-      <p className="hidden font-mono text-[14px] uppercase tracking-[0.14em] text-muted lg:block">Contents</p>
+      {label && <p className="hidden font-mono text-[14px] uppercase tracking-[0.14em] text-muted lg:block">{label}</p>}
       <div className="mt-4 hidden lg:block">
         <ContentsList items={items} active={active} />
       </div>
@@ -85,7 +89,7 @@ export function DocContents({
           aria-controls={id}
           className="flex min-h-[44px] w-full items-center justify-between gap-4 py-3.5 text-left font-mono text-[14.5px] uppercase tracking-[0.14em] text-ink"
         >
-          Contents
+          {label}
           <span className="flex items-center gap-3">
             <span className="tnum text-muted">{summary}</span>
             <span

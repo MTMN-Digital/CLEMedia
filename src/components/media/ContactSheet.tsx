@@ -22,10 +22,10 @@ function sizeLine(f: PressFile) {
   );
 }
 
-export function ContactRow({ label, files }: { label: string; files: PressFile[] }) {
+export function ContactRow({ label, labelKey, files }: { files: PressFile[]; labelKey?: string; label: string }) {
   return (
     <div className="grid gap-x-8 gap-y-3 border-t-[1.5px] border-rule py-3.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:py-4">
-      <dt className="font-mono text-[14px] uppercase leading-[1.7] tracking-[0.1em] text-muted">{label}</dt>
+      <dt data-cms-block={labelKey} className="font-mono text-[14px] uppercase leading-[1.7] tracking-[0.1em] text-muted">{label}</dt>
       <dd>
         {/* Three across on a phone (about 110px), four across beside the
             label from `sm` (about 140px at 1440 in the sheet column). */}

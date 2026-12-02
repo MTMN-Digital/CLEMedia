@@ -4,7 +4,8 @@ import { Figure } from "@/components/Figure";
 import { IconLock, IconCheck } from "@/components/icons";
 import { PupsMark } from "@/components/app/PupsMark";
 import { type Episode, COMING_SOON } from "@/lib/episodes";
-import type { ImageOverride } from "@/lib/content";
+import { useBlock, type ImageOverride } from "@/lib/content";
+import { TABLET } from "@/components/app/items";
 
 /* ============================================================================
    The drawn product.
@@ -72,6 +73,9 @@ export const STAGES: { title: string; id: Stage; line: string }[] = [
    with the words saved in the admin panel. */
 const StagesContext = createContext(STAGES);
 
+/* One word or line drawn on the tablet, editable from the admin. */
+const useTablet = (k: string) => useBlock("app", k, TABLET[k]);
+
 /* Readable sizes. One place, so the floor is one number. */
 const T = {
   body: "text-[length:max(13px,0.85em)] leading-[1.45]",
@@ -88,19 +92,28 @@ const T = {
    about control: a child can find their way around and cannot accidentally
    find their way out. */
 function TopBar() {
+  const name = useTablet("tablet.name");
+  const grownups = useTablet("tablet.grownups");
   return (
     <div className="flex items-center gap-[0.7em]">
       <PupsMark className="h-[max(16px,1.9em)] w-[max(16px,1.9em)] text-navy" />
-      <span className={`${T.name} font-bold leading-none text-ink`}>Pawsitive Pugs &amp; Pals</span>
+      {name && (
+        <span data-cms-block="tablet.name" className={`${T.name} font-bold leading-none text-ink`}>
+          {name}
+        </span>
+      )}
+      {grownups && (
       <span
+        data-cms-block="tablet.grownups"
         /* A soft rectangle, not a pill: on a fully rounded border the lines
            sweep samples the apex of the curve and reads the ground, so the
            1.5px rule it does carry was reported as invisible. */
         className={`${T.label} ml-auto inline-flex items-center gap-[0.45em] rounded-[0.55em] border-[1.5px] border-edge px-[0.9em] py-[0.45em] font-mono uppercase leading-none tracking-[0.12em] text-body`}
       >
         <IconLock className="h-[1.1em] w-[1.1em]" />
-        Grown-ups
+        {grownups}
       </span>
+      )}
     </div>
   );
 }
@@ -124,7 +137,7 @@ function StageNav({ active }: { active: Stage }) {
               aria-hidden="true"
               className={`h-[0.6em] w-[0.6em] rounded-full ${on ? "bg-red" : "border-[1.5px] border-current"}`}
             />
-            {s.title}
+            {s.title && <span data-cms-block={`${s.id}.title`}>{s.title}</span>}
           </span>
         );
       })}
@@ -132,11 +145,20 @@ function StageNav({ active }: { active: Stage }) {
   );
 }
 
-function ScreenHeading({ title, line }: { line: string; title: string }) {
+function ScreenHeading({ title, line, k }: { k: string; title: string; line: string }) {
+  if (!title && !line) return null;
   return (
     <div>
-      <p className={`${T.heading} font-bold leading-[1.15] text-ink`}>{title}</p>
-      <p className={`${T.body} mt-[0.4em] max-w-[30ch] text-body`}>{line}</p>
+      {title && (
+        <p data-cms-block={`${k}_heading`} className={`${T.heading} font-bold leading-[1.15] text-ink`}>
+          {title}
+        </p>
+      )}
+      {line && (
+        <p data-cms-block={`${k}_line`} className={`${T.body} mt-[0.4em] max-w-[30ch] text-body`}>
+          {line}
+        </p>
+      )}
     </div>
   );
 }
@@ -151,11 +173,13 @@ const BODY =
    runtimes, and nothing else competing for attention around them.
 --------------------------------------------------------------------------- */
 function WatchScreen({ episodes }: { episodes: AppEpisode[] }) {
+  const heading = useTablet("tablet.watch_heading");
+  const line = useTablet("tablet.watch_line");
   return (
     <>
       <TopBar />
       <div className={BODY}>
-        <ScreenHeading title="Choose an episode" line="Nothing plays until someone picks it." />
+        <ScreenHeading k="tablet.watch" title={heading} line={line} />
         <ul className="grid grid-cols-2 gap-[0.85em]">
           {episodes.map((ep) => (
             <li key={ep.n} className="overflow-hidden rounded-[0.9em] border-[1.5px] border-rule bg-raised">
@@ -195,27 +219,31 @@ function WatchScreen({ episodes }: { episodes: AppEpisode[] }) {
    breathing prompt, and that is as specific as this screen is allowed to be.
 --------------------------------------------------------------------------- */
 function PlayScreen({ episode }: { episode: AppEpisode }) {
+  const heading = useTablet("tablet.play_heading");
+  const line = useTablet("tablet.play_line");
+  const finished = useTablet("tablet.play_finished");
+  const start = useTablet("tablet.play_start");
   return (
     <>
       <TopBar />
       <div className={BODY}>
         <div>
-          <ScreenHeading
-            title="Time to move"
-            line="A short movement or breathing prompt, before anything else plays."
-          />
+          <ScreenHeading k="tablet.play" title={heading} line={line} />
           <div className="mt-[1.2em] flex items-center gap-[0.8em] rounded-[0.9em] border-[1.5px] border-rule bg-raised p-[0.6em]">
             <div className="w-[max(56px,5.2em)] shrink-0 overflow-hidden rounded-[0.5em]">
               <Figure asset={episode.asset} override={episode.photo} rounded="rounded-none" sizes="120px" />
             </div>
             <div className="min-w-0">
               <p className={`${T.tile} truncate font-semibold text-ink`}>{episode.title}</p>
-              <p
-                className={`${T.mono} mt-[0.2em] inline-flex items-center gap-[0.35em] font-mono uppercase tracking-[0.12em] text-body`}
-              >
-                <IconCheck className="h-[1.2em] w-[1.2em] text-red-deep" />
-                Finished
-              </p>
+              {finished && (
+                <p
+                  data-cms-block="tablet.play_finished"
+                  className={`${T.mono} mt-[0.2em] inline-flex items-center gap-[0.35em] font-mono uppercase tracking-[0.12em] text-body`}
+                >
+                  <IconCheck className="h-[1.2em] w-[1.2em] text-red-deep" />
+                  {finished}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -224,11 +252,14 @@ function PlayScreen({ episode }: { episode: AppEpisode }) {
               the plan says large targets and simple navigation. */}
           <div className="flex aspect-square w-[min(100%,max(8.5rem,11em))] items-center justify-center rounded-full bg-sage/35">
             <div className="flex aspect-square w-[68%] items-center justify-center rounded-full bg-sage">
-              <span
-                className={`${T.button} rounded-full bg-red-fill px-[1.3em] py-[0.65em] font-mono uppercase tracking-[0.14em] text-raised`}
-              >
-                Start
-              </span>
+              {start && (
+                <span
+                  data-cms-block="tablet.play_start"
+                  className={`${T.button} rounded-full bg-red-fill px-[1.3em] py-[0.65em] font-mono uppercase tracking-[0.14em] text-raised`}
+                >
+                  {start}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -270,34 +301,47 @@ function Sheet({ kind, label }: { kind: "colour" | "puzzle" | "activity"; label:
           </span>
         )}
       </div>
-      <p className={`${T.small} mt-[0.5em] text-center font-semibold text-ink`}>{label}</p>
+      {label && (
+        <p data-cms-block={`tablet.sheet_${kind}`} className={`${T.small} mt-[0.5em] text-center font-semibold text-ink`}>
+          {label}
+        </p>
+      )}
     </li>
   );
 }
 
 function LearnScreen({ episode }: { episode: AppEpisode }) {
+  const heading = useTablet("tablet.learn_heading");
+  const line = useTablet("tablet.learn_line").replace("{episode}", episode.title);
+  const print = useTablet("tablet.learn_print");
+  const note = useTablet("tablet.learn_note");
+  const sColour = useTablet("tablet.sheet_colour");
+  const sActivity = useTablet("tablet.sheet_activity");
+  const sPuzzle = useTablet("tablet.sheet_puzzle");
   return (
     <>
       <TopBar />
       <div className={BODY}>
         <div>
-          <ScreenHeading
-            title="Off the screen now"
-            line={`A printable from ${episode.title}, to take to the table.`}
-          />
-          <span
-            className={`${T.button} mt-[1.2em] inline-block rounded-full bg-red-fill px-[1.3em] py-[0.65em] font-mono uppercase tracking-[0.14em] text-raised`}
-          >
-            Print
-          </span>
-          <p className={`${T.small} mt-[1em] max-w-[28ch] text-body`}>
-            Educator designed, and reviewed against early years practice before it is included.
-          </p>
+          <ScreenHeading k="tablet.learn" title={heading} line={line} />
+          {print && (
+            <span
+              data-cms-block="tablet.learn_print"
+              className={`${T.button} mt-[1.2em] inline-block rounded-full bg-red-fill px-[1.3em] py-[0.65em] font-mono uppercase tracking-[0.14em] text-raised`}
+            >
+              {print}
+            </span>
+          )}
+          {note && (
+            <p data-cms-block="tablet.learn_note" className={`${T.small} mt-[1em] max-w-[28ch] text-body`}>
+              {note}
+            </p>
+          )}
         </div>
         <ul className="grid grid-cols-3 gap-[0.85em] self-start">
-          <Sheet kind="colour" label="Colouring" />
-          <Sheet kind="activity" label="Activity sheet" />
-          <Sheet kind="puzzle" label="Puzzle" />
+          <Sheet kind="colour" label={sColour} />
+          <Sheet kind="activity" label={sActivity} />
+          <Sheet kind="puzzle" label={sPuzzle} />
         </ul>
       </div>
       <StageNav active="learn" />
@@ -381,12 +425,12 @@ export function PupsPlayerWalkthrough({
               on ? "bg-red" : "bg-transparent"
             }`}
           />
-          <span id={`${base}-title-${s.id}`} className="t-h3 font-bold">{s.title}</span>
+          <span id={`${base}-title-${s.id}`} data-cms-block={`${s.id}.title`} className="t-h3 font-bold">{s.title}</span>
         </span>
         {/* The stage line under the active tab only, at lg; the other two
             are a title and a dot, so the column stays shorter than the
             device it is centred on. On a phone the line is the caption. */}
-        {on && <span className="t-sm mt-2.5 hidden leading-relaxed text-ink lg:block">{s.line}</span>}
+        {on && s.line && <span data-cms-block={`${s.id}.line`} className="t-sm mt-2.5 hidden leading-relaxed text-ink lg:block">{s.line}</span>}
       </>
     );
     if (!interactive) return <div key={s.id} className={cls}>{inner}</div>;
@@ -448,6 +492,7 @@ export function PupsPlayerWalkthrough({
               <div className="relative aspect-[7/10] overflow-hidden rounded-[1.6em] bg-paper-1 @md:aspect-[16/10]">
                 {capture ? (
                   <img
+                    data-cms-block="device.capture"
                     src={capture.url}
                     alt={capture.alt}
                     width={1600}
@@ -498,8 +543,8 @@ export function PupsPlayerWalkthrough({
           row leave no room for it beside them. After the tabs, not inside the
           device column: a caption describing the selected tab has to come
           AFTER the control, or a reader meets the answer before it. */}
-      {interactive && (
-        <p style={order(3)} className="order-4 t-body text-body lg:hidden" aria-live="polite">
+      {interactive && current.line && (
+        <p data-cms-block={`${current.id}.line`} style={order(3)} className="order-4 t-body text-body lg:hidden" aria-live="polite">
           {current.line}
         </p>
       )}

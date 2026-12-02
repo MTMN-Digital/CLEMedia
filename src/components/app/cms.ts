@@ -1,4 +1,4 @@
-import { para, list, line, type BlockDef } from "@/lib/blockdefs";
+import { list, type BlockDef, para, line, slot } from "@/lib/blockdefs";
 import { PAGE_CAPTIONS } from "./LearnMaterial";
 import { WALLS, PLAY_ITEMS, GAMES, LEARN_ITEMS, WATCH_ITEMS } from "./items";
 
@@ -47,4 +47,34 @@ export const CMS: BlockDef[] = [
 
   line("app", "Closing", "close.shop", "Closing link to the shop", `${APP}: closing links`),
   line("app", "Closing", "close.show", "Closing link to the show's own site", `${APP}: closing links`),
+
+  line("app", "Top of the page", "tablet.name", "Drawn tablet: the app name in its top bar", `${APP}: tablet top bar`),
+  line("app", "Top of the page", "tablet.grownups", "Drawn tablet: the Grown-ups button in its top bar", `${APP}: tablet top bar`),
+  line("app", "Top of the page", "tablet.watch_heading", "Drawn tablet, Watch screen: heading", `${APP}: tablet Watch screen`),
+  line("app", "Top of the page", "tablet.watch_line", "Drawn tablet, Watch screen: line under the heading", `${APP}: tablet Watch screen`),
+  line("app", "Top of the page", "tablet.play_heading", "Drawn tablet, Play screen: heading", `${APP}: tablet Play screen`),
+  line("app", "Top of the page", "tablet.play_line", "Drawn tablet, Play screen: line under the heading", `${APP}: tablet Play screen`),
+  line("app", "Top of the page", "tablet.play_finished", "Drawn tablet, Play screen: the word beside the tick under the episode", `${APP}: tablet Play screen`),
+  line("app", "Top of the page", "tablet.play_start", "Drawn tablet, Play screen: the big round button (keep it short)", `${APP}: tablet Play screen`),
+  line("app", "Top of the page", "tablet.learn_heading", "Drawn tablet, Learn screen: heading", `${APP}: tablet Learn screen`),
+  line("app", "Top of the page", "tablet.learn_line", "Drawn tablet, Learn screen: line under the heading (the episode title goes where it says {episode})", `${APP}: tablet Learn screen`),
+  line("app", "Top of the page", "tablet.learn_print", "Drawn tablet, Learn screen: the Print button (keep it short)", `${APP}: tablet Learn screen`),
+  para("app", "Top of the page", "tablet.learn_note", "Drawn tablet, Learn screen: small note under the Print button", `${APP}: tablet Learn screen`),
+  line("app", "Top of the page", "tablet.sheet_colour", "Drawn tablet, Learn screen: name under the first sheet (keep it short)", `${APP}: tablet Learn screen`),
+  line("app", "Top of the page", "tablet.sheet_activity", "Drawn tablet, Learn screen: name under the second sheet (keep it short)", `${APP}: tablet Learn screen`),
+  line("app", "Top of the page", "tablet.sheet_puzzle", "Drawn tablet, Learn screen: name under the third sheet (keep it short)", `${APP}: tablet Learn screen`),
+
+  line("app", "Status", "status.available", "Status table: the first row's answer once the app is out", `${APP}: FactRows status`),
+  line("app", "Status", "status.in_development", "Status table: the first row's answer while the app is being built", `${APP}: FactRows status`),
+
+  line("app", "Hear when it lands", "next.cta", "Sign-up button (hide it to remove the whole email form)", `${APP}: NotifyForm cta`),
+  line("app", "Hear when it lands", "next.done", "Message after someone signs up", `${APP}: NotifyForm done`),
+
+  line("app", "Search and sharing", "seo.title", "Title in Google and browser tabs while the app is not out", `${APP}: Seo title`),
+  line("app", "Search and sharing", "seo.title_live", "Title in Google and browser tabs once the app is out", `${APP}: Seo title`),
+  para("app", "Search and sharing", "seo.description", "Description under the title in Google and when shared", `${APP}: Seo description`),
+
+  slot("app", "Top of the page", "slot.after-top", "Your own sections after the opening and status table"),
+  slot("app", "What is in it", "slot.after-contents", "Your own sections after what is in the app"),
+  slot("app", "What it will not do", "slot.after-walls", "Your own sections after what it will not do"),
 ];

@@ -1,4 +1,4 @@
-import { type BlockDef, line } from "@/lib/blockdefs";
+import { type BlockDef, slot, line, para } from "@/lib/blockdefs";
 
 /* Extra editable blocks for the "journal" page (Run 3). The four strands are
    categories (Journal section of the admin) and the four rules already have
@@ -13,4 +13,12 @@ export const CMS: BlockDef[] = [
   line("journal", "Masthead", "status.cost.value", "Status row answer: cost", `${J}: status row`),
   line("journal", "Masthead", "status.published.label", "Status row label: pieces published", `${J}: status row`),
   line("journal", "Published pieces", "published.heading", "Small heading over the published pieces, once there are some", `${J}: h2#published-h`),
+  line("journal", "Published pieces", "published.loading", "Pieces published row: word shown while the count loads", `${J}: status row`),
+  line("journal", "Masthead", "published.none", "Pieces published row: answer when nothing is published yet", `${J}: status row`),
+  line("journal", "The four strands", "strands.preparing", "Answer beside a strand that has no pieces yet", `${J}: Contents status`),
+  line("journal", "Search and sharing", "seo.title", "Page title shown in browser tabs and search results (the site name is added after it)", `${J}: Seo title`),
+  para("journal", "Search and sharing", "seo.description", "Description shown under the title in search results and when the page is shared", `${J}: Seo description`),
+  slot("journal", "Masthead", "slot.after-masthead", "Your own sections after the title and status rows"),
+  slot("journal", "The four strands", "slot.after-strands", "Your own sections after the list of strands"),
+  slot("journal", "How this journal is run", "slot.after-rules", "Your own sections at the foot of the page, after how the journal is run"),
 ];

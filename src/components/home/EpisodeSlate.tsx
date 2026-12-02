@@ -41,6 +41,8 @@ export function EpisodeSlate({ ep }: { ep: Episode }) {
   const watchLabel = useBlock("home", "slates.watch", COPY["slates.watch"]);
   const guidanceLabel = useBlock("home", "slates.guidance", COPY["slates.guidance"]);
   const passedByLabel = useBlock("home", "slates.passed_by", COPY["slates.passed_by"]);
+  const epLabel = useBlock("home", "slates.ep", COPY["slates.ep"]);
+  const showLabel = useBlock("home", "slates.show", COPY["slates.show"]);
   const Shell = ep.released ? "a" : "div";
   const linkProps = ep.released
     ? { href: ep.href, target: "_blank", rel: "noopener noreferrer" }
@@ -69,13 +71,17 @@ export function EpisodeSlate({ ep }: { ep: Episode }) {
 
           {/* The slate strip, across the foot of the frame. */}
           <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 bg-[rgba(26,22,20,0.82)] px-3 py-2 backdrop-blur-[2px]">
-            <span className="tnum font-mono text-[14px] tracking-[0.14em] text-white/90">
-              EP {ep.n}
+            <span className="tnum font-mono text-[14px] tracking-[0.14em] text-white/90" data-cms-block="slates.ep">
+              {epLabel ? `${epLabel} ${ep.n}` : ep.n}
             </span>
-            <span className="h-3 w-px bg-white/25" aria-hidden="true" />
-            <span className="truncate font-mono text-[14px] tracking-[0.1em] text-white/90">
-              PAWSITIVE PUGS &amp; PALS
-            </span>
+            {showLabel && (
+              <>
+                <span className="h-3 w-px bg-white/25" aria-hidden="true" />
+                <span className="truncate font-mono text-[14px] tracking-[0.1em] text-white/90" data-cms-block="slates.show">
+                  {showLabel}
+                </span>
+              </>
+            )}
             {/* A runtime if there is one, and the mark if there is not. They
                 occupy the same slot because they answer the same question:
                 what is this, and can I watch it. */}
@@ -103,22 +109,28 @@ export function EpisodeSlate({ ep }: { ep: Episode }) {
             <dl className="hairline mt-5 flex flex-wrap gap-x-7 gap-y-2 pt-4">
               {ep.guidance && (
                 <div>
-                  <dt className="font-mono text-[13px] uppercase tracking-[0.16em] text-deep">{guidanceLabel}</dt>
+                  {guidanceLabel && (
+                    <dt className="font-mono text-[13px] uppercase tracking-[0.16em] text-deep" data-cms-block="slates.guidance">{guidanceLabel}</dt>
+                  )}
                   <dd className="t-sm mt-1 text-ink">{ep.guidance}</dd>
                 </div>
               )}
               {ep.reviewer && (
                 <div>
-                  <dt className="font-mono text-[13px] uppercase tracking-[0.16em] text-deep">{passedByLabel}</dt>
+                  {passedByLabel && (
+                    <dt className="font-mono text-[13px] uppercase tracking-[0.16em] text-deep" data-cms-block="slates.passed_by">{passedByLabel}</dt>
+                  )}
                   <dd className="t-sm mt-1 text-ink">{ep.reviewer}</dd>
                 </div>
               )}
             </dl>
           )}
 
-          <p className="mt-5 font-mono text-[14px] uppercase tracking-[0.16em] text-red-deep">
-            {ep.released ? watchLabel : COMING_SOON}
-          </p>
+          {(ep.released ? watchLabel : COMING_SOON) && (
+            <p className="mt-5 font-mono text-[14px] uppercase tracking-[0.16em] text-red-deep" data-cms-block={ep.released ? "slates.watch" : undefined}>
+              {ep.released ? watchLabel : COMING_SOON}
+            </p>
+          )}
         </div>
       </div>
     </Shell>

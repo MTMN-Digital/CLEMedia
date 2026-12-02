@@ -1,5 +1,5 @@
-import { para, list, line, type BlockDef } from "@/lib/blockdefs";
-import { SPELLINGS, ART_LABELS, FACTS } from "./items";
+import { list, type BlockDef, para, line, slot } from "@/lib/blockdefs";
+import { STANDING, FACTS, SPELLINGS, ART_LABELS } from "./items";
 
 /* Extra editable blocks for the "media" page, owned by this page's folder.
    blocks.ts appends them to the registry. Defaults live in Media.tsx (COPY)
@@ -54,4 +54,18 @@ export const CMS: BlockDef[] = [
   line("media", "Press route", "route.label_enquiries", "Row name for the enquiries paragraph", `${MEDIA}: Enquiries row`),
   line("media", "Press route", "route.label_readers", "Row name for the list of who reads enquiries", `${MEDIA}: Who reads it row`),
   line("media", "Press route", "ends.line", "The last word at the foot of the sheet", `${MEDIA}: Ends`),
+
+  list("media", "Appearances", "appearances.standing", "The standing entries shown until real coverage is added (date, title, wording, wording once the app is out, missing details)", `${MEDIA}: standingFor`, "entry", [
+    { name: "when", label: "Date or month", kind: "line" },
+    { name: "what", label: "Title", kind: "line" },
+    { name: "detail", label: "Wording", kind: "paragraph" },
+    { name: "detail_live", label: "Wording once the app is out (leave empty to use the one above)", kind: "paragraph", optional: true },
+    { name: "missing", label: "Small note about what is still missing (leave empty for none)", kind: "line", optional: true },
+  ], STANDING, { max: 6 }),
+
+  line("media", "Search and sharing", "seo.title", "Title in Google and browser tabs", `${MEDIA}: Seo title`),
+  para("media", "Search and sharing", "seo.description", "Description under the title in Google and when shared", `${MEDIA}: Seo description`),
+
+  slot("media", "Top of the page", "slot.before-sheet", "Your own sections above the press kit"),
+  slot("media", "Press route", "slot.after-sheet", "Your own sections below the press kit"),
 ];

@@ -39,14 +39,14 @@ import type { Phase, Member } from "@/components/team/people";
    the eight people are in the identical four phases, so each line names the
    exception rather than listing the rule; the numerals beside it show exactly
    which phases. */
-function comesInto(m: Member, phases: Phase[], every: string, everyBut: string): string {
+function comesInto(m: Member, phases: Phase[], every: string, everyBut: string): { text: string; key?: string } {
   const at = phases.filter((s) => m.phases.includes(Number(s.n)));
-  if (!at.length) return "";
-  if (at.length === phases.length) return every;
+  if (!at.length) return { text: "" };
+  if (at.length === phases.length) return { key: "register.every", text: every };
   const out = phases.filter((s) => !m.phases.includes(Number(s.n)));
   /* One gap, named. Two or more and the list is shorter than the exception. */
-  if (out.length === 1) return `${everyBut} ${out[0].phase.toLowerCase()}`;
-  return at.map((s) => s.phase.toLowerCase()).join(", ");
+  if (out.length === 1) return { key: "register.every_but", text: everyBut ? `${everyBut} ${out[0].phase.toLowerCase()}` : "" };
+  return { text: at.map((s) => s.phase.toLowerCase()).join(", ") };
 }
 
 /* Five 28px discs on one line. 32px pitch at lg, 36px on a phone. A phase the
@@ -84,7 +84,8 @@ function Entry({ member, phases }: { phases: Phase[]; member: Member }) {
   const notIn = useBlock("team", "register.not_in", COPY["register.not_in"]);
   const more = useBlock("team", "register.more", COPY["register.more"]);
   const less = useBlock("team", "register.less", COPY["register.less"]);
-  const at = comesInto(member, phases, every, everyBut);
+  const inAny = phases.some((s) => member.phases.includes(Number(s.n)));
+  const { key: atKey, text: at } = comesInto(member, phases, every, everyBut);
   const [open, setOpen] = useState(false);
   /* Named off the person rather than `useId`, so the id in the DOM says who
      the panel belongs to when something is being debugged in the inspector. */
@@ -104,7 +105,7 @@ function Entry({ member, phases }: { phases: Phase[]; member: Member }) {
             in track 2 and the roll call in track 3 without changing the DOM. */}
         <div className="order-3 min-w-0 lg:order-none">
           {lead && <p className="t-prose">{lead}</p>}
-          {rest.length > 0 && (
+          {rest.length > 0 && more && (
             <>
               <DisclosurePanel id={panelId} open={open}>
                 {/* The top margin belongs to the first hidden paragraph, not
@@ -125,9 +126,10 @@ function Entry({ member, phases }: { phases: Phase[]; member: Member }) {
                 aria-expanded={open}
                 aria-controls={panelId}
                 className="mt-2 inline-flex min-h-11 items-center gap-2 font-mono text-[14px] uppercase tracking-[0.14em] text-red-deep"
+                data-cms-block={open && less ? "register.less" : "register.more"}
               >
                 <span className="link-draw">
-                  {open ? less : `${more} ${member.name.split(" ")[0]}`}
+                  {open && less ? less : `${more} ${member.name.split(" ")[0]}`}
                 </span>
                 <span
                   aria-hidden="true"
@@ -143,11 +145,13 @@ function Entry({ member, phases }: { phases: Phase[]; member: Member }) {
         {/* The roll call. `text-body`, not `text-muted`: body is 8.0:1 on
             paper-2 where muted sits nearer the floor. */}
         <div className="order-2 min-w-0 lg:order-none lg:pt-1">
-          <p className="font-mono text-[14.5px] uppercase tracking-[0.14em] text-body">
-            {at ? takesPart : notIn}
-          </p>
-          {at && <RollCall member={member} phases={phases} />}
-          {at && <p className="t-body mt-2 max-w-[26ch]">{at}</p>}
+          {(inAny ? takesPart : notIn) && (
+            <p className="font-mono text-[14.5px] uppercase tracking-[0.14em] text-body" data-cms-block={inAny ? "register.takes_part" : "register.not_in"}>
+              {inAny ? takesPart : notIn}
+            </p>
+          )}
+          {inAny && <RollCall member={member} phases={phases} />}
+          {at && <p className="t-body mt-2 max-w-[26ch]" data-cms-block={atKey}>{at}</p>}
         </div>
       </div>
     </Settle>

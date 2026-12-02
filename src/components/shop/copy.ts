@@ -36,6 +36,15 @@ export const COPY: Record<string, string> = {
   "close.line":
     "The episodes are free to watch, and the show's own site carries free colouring pages. The interactive activities are in The Pawsitive Pugs & Pals® app.",
   "close.show": "Free activities on the show's site",
+  "close.app.live": "available now",
+  "shelf.coming": "Coming soon",
+
+  /* Search and sharing. */
+  "seo.title": "Shop",
+  "seo.description":
+    "Episode packs from The Pawsitive Pugs and Pals: an activity book, a colouring book and activities away from the screen for each episode, as PDFs to print at home or in a classroom. No account, no email gate, no mailing list.",
+  "download.seo.title": "Your download",
+  "download.seo.description": "Download your purchase.",
 
   /* /shop/:slug */
   "product.samples.heading": "Three pages from the pack",
@@ -61,6 +70,12 @@ export const COPY: Record<string, string> = {
   "product.samples.swipe": "3 pages, swipe",
   "product.docket.label": "What a purchase is",
   "product.contact.link": "Get in touch",
+  "product.format.label": "Format",
+  "product.buy.button": "Buy for",
+  "product.buy.busy": "Opening Stripe…",
+  "product.ack.prompt": "Tick the box above to continue.",
+  "product.error.start": "Could not start the checkout. Please try again.",
+  "product.error.reach": "Could not reach the checkout. Check your connection and try again.",
 
   /* /shop/:slug, loading, failed and not-found states. */
   "product.loading": "Fetching this file",
@@ -112,4 +127,13 @@ export const COPY: Record<string, string> = {
   /* /download/:token, the one closing line on every state. */
   "download.close.line": "The episodes behind these pages are free to watch on the show's site.",
   "download.close.link": "The show's own site",
+  "download.ready.suffix": "is ready.",
+  "download.ready.button": "Download",
+  "download.ready.file.k": "File",
+  "download.ready.format.k": "Format",
+  "download.ready.until.k": "Link works until",
+  "download.ready.for.k": "Link works for",
+  "download.ready.for.v": "24 hours",
+  "download.ready.used.k": "Downloads used",
+  "download.ready.used.of": "of",
 };

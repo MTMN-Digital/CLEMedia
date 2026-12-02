@@ -134,7 +134,8 @@ export function LearnMaterial({
         ))}
       </ul>
       <p className="t-sm mt-5 max-w-[78ch] text-body">
-        {coversCaption} {BOOKS_STATEMENT} {BOOKS_CREDIT}
+        {coversCaption && <span data-cms-block="learn.covers_caption">{coversCaption} </span>}
+        {BOOKS_STATEMENT} {BOOKS_CREDIT}
       </p>
 
       {/* Four pages at reading size: three landscape pages, then the portrait
@@ -144,18 +145,30 @@ export function LearnMaterial({
         {PAGES.map((p, i) => (
           <li key={p.file}>
             <Picture pic={p} sizes="(min-width: 1024px) 490px, (min-width: 640px) 45vw, 100vw" />
-            <p className="mt-2.5 font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body">{captions[i]?.caption ?? p.caption}</p>
+            {captions.length > 0 && (
+              <p data-cms-block="learn.captions" className="mt-2.5 font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body">
+                {captions[i]?.caption ?? p.caption}
+              </p>
+            )}
           </li>
         ))}
         <li className="flex flex-col gap-5 sm:flex-row sm:items-start">
           <div className="w-full sm:w-[62%] sm:shrink-0">
             <Picture pic={AWAY} sizes="(min-width: 1024px) 311px, (min-width: 640px) 28vw, 100vw" />
           </div>
-          <p className="t-body max-w-[36ch] text-ink">{awayCaption}</p>
+          {awayCaption && (
+            <p data-cms-block="learn.away_caption" className="t-body max-w-[36ch] text-ink">
+              {awayCaption}
+            </p>
+          )}
         </li>
       </ul>
 
-      <p className="t-body mt-8 max-w-[64ch] text-body">{note}</p>
+      {note && (
+        <p data-cms-block="learn.note" className="t-body mt-8 max-w-[64ch] text-body">
+          {note}
+        </p>
+      )}
     </div>
   );
 }

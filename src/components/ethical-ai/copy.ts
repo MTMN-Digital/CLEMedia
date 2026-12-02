@@ -89,4 +89,13 @@ export const COPY: Record<string, string> = {
   "table.tool": "Tool",
   "table.used": "Used for",
   "table.before": "Before release",
+
+  /* Run 4 */
+  "doc.publisher": "CLÉ Family Media",
+  "contents.summary": "6 clauses, 1 appendix",
+  "phase.tools_mark": "Tools",
+  "phase.word": "phase",
+  "seo.title": "Responsible AI",
+  "seo.description":
+    "How CLÉ Family Media uses Runway and ElevenLabs inside a human-led production process: five phases, the same five people reading every draft, and what the reviews are for.",
 };

@@ -1,6 +1,6 @@
 import { useRef, useLayoutEffect, useState, useEffect } from "react";
 import { Settle } from "@/components/Settle";
-import { useList } from "@/lib/content";
+import { useList, useHidden } from "@/lib/content";
 import { STAGES as STAGE_DEFAULTS } from "@/components/home/lists";
 import "@/components/draw/draw.css";
 import "./rings.css";
@@ -364,6 +364,7 @@ const LABEL =
 
 export function EpisodeTrail() {
   const STAGES = useList("home", "model.stages", STAGE_DEFAULTS);
+  const hidden = useHidden("home", "model.stages");
   const ref = useRef<HTMLDivElement>(null);
   const [armed, setArmed] = useState(false);
   const [shown, setShown] = useState(false);
@@ -396,8 +397,11 @@ export function EpisodeTrail() {
   const beat = (t: number) => ({ "--i": Math.round(t / 0.06) } as React.CSSProperties);
   const beats = [T.watch, T.play, T.learn];
 
+  /* Hidden from the admin: the drawing goes with the words it labels. */
+  if (hidden) return null;
+
   return (
-    <div ref={ref} className={`trail ${armed ? "is-armed" : ""} ${shown ? "is-in" : ""}`}>
+    <div ref={ref} data-cms-block="model.stages" className={`trail ${armed ? "is-armed" : ""} ${shown ? "is-in" : ""}`}>
       <Drawing plan={W} className="trail__art--wide" label={LABEL} />
       <Drawing plan={N} className="trail__art--narrow" label={LABEL} />
 

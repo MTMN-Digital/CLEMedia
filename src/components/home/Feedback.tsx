@@ -59,11 +59,13 @@ export function Feedback({ headingId }: { headingId: string }) {
           also the third time the same words appeared inside 400 pixels. The
           claim is the heading now and the policy sentence has moved under the
           panels, where it reads as the note it is. */}
-      <Settle>
-        <h2 id={headingId} className="t-h2 max-w-[22ch]">
-          {heading}
-        </h2>
-      </Settle>
+      {heading && (
+        <Settle>
+          <h2 id={headingId} className="t-h2 max-w-[22ch]" data-cms-block="feedback.heading">
+            {heading}
+          </h2>
+        </Settle>
+      )}
 
       {quotes.length > 0 ? (
         <Settle key="quotes" as="ul" className="mt-14 grid gap-x-12 gap-y-12 md:grid-cols-2 lg:mt-18 lg:gap-x-16">
@@ -78,21 +80,23 @@ export function Feedback({ headingId }: { headingId: string }) {
             </li>
           ))}
         </Settle>
-      ) : (
+      ) : (panels.length > 0 || note) && (
         /* The honest empty state, in the same voice the shop's empty shelf
            uses. A dashed edge says held open; a tinted panel says finished. */
         <Settle key="empty" className="mt-12 grid gap-6 border-t-[1.5px] border-rule pt-10 lg:mt-16 lg:grid-cols-2 lg:gap-12">
           {panels.map((p, i) => (
-            <div key={i} className="rounded-[var(--radius-lg)] border-[1.5px] border-dashed border-[color:var(--color-edge)] p-6 sm:p-7">
+            <div key={i} data-cms-block="feedback.panels" className="rounded-[var(--radius-lg)] border-[1.5px] border-dashed border-[color:var(--color-edge)] p-6 sm:p-7">
               <p className="font-mono text-[14px] uppercase tracking-[0.14em] text-muted">
                 {p.label}
               </p>
               <p className="t-body mt-4 max-w-[46ch] text-body">{p.body}</p>
             </div>
           ))}
-          <p className="t-body lg:col-span-2">
-            {note}
-          </p>
+          {note && (
+            <p className="t-body lg:col-span-2" data-cms-block="feedback.note">
+              {note}
+            </p>
+          )}
         </Settle>
       )}
     </>

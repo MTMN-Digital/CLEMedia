@@ -1,5 +1,5 @@
 import { type DragEvent, useEffect, useState, useMemo } from "react";
-import { useParams, Routes, Route, Link } from "react-router-dom";
+import { useNavigate, Routes, Route, useSearchParams, useParams, Link } from "react-router-dom";
 import {
   StatusPill,
   AdminButton,
@@ -22,7 +22,7 @@ import { getSetting, useLoad, type ContentBlock, listBlocks, type Result, listRo
 import { TEAM, ADVISORS } from "@/components/team/people";
 import { EPISODES } from "@/lib/episodes";
 import { LINKS_DEFAULT, COMPANY_DEFAULT } from "@/lib/site";
-import { blocksFor, loadDefaults, sectionsFor, type ListItem, type BlockDef, type PageDef, PAGES, type PageId, blockValueError } from "@/lib/blocks";
+import { PAGES, type BlockDef, loadDefaults, type PageDef, type ListItem, blockValueError, blocksFor, type PageId, findBlock, sectionsFor } from "@/lib/blocks";
 import { ASSETS } from "@/lib/brand";
 import { parseGallery, type ListField } from "@/lib/blockdefs";
 import "./pages.css";
@@ -219,7 +219,10 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
   const dirtyDefs = blocks.filter(isDirty);
 
   /* The visual side: what each block looks like on the page right now. */
-  const [selected, setSelected] = useState<string | null>(null);
+  /* ?block=<key> opens that block, e.g. when a header link clicked on another page sends you here. */
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const [selected, setSelected] = useState<string | null>(() => params.get("block"));
   const [reloadKey, setReloadKey] = useState(0);
   const targets = useMemo<PreviewTarget[]>(
     () =>
@@ -242,6 +245,15 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
   );
   const [source, setSource] = useState<string | null>(null);
   const pick = (key: string) => {
+    /* The header, footer and forms show on every page but belong to "site";
+       on the site page itself the preview is the home page. */
+    if (!blocks.some((b) => b.key === key)) {
+      const other: PageId = page === "site" ? "home" : "site";
+      if (findBlock(other, key)) {
+        navigate(`/admin/pages/${other}?block=${encodeURIComponent(key)}`);
+        return;
+      }
+    }
     setSource(null);
     setSelected(key);
   };

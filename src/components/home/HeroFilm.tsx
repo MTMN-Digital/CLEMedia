@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import { Button } from "@/components/ui";
+import { Fragment, useRef, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { IconArrow, IconExternal, IconRestart } from "@/components/icons";
 import { SITE } from "@/lib/site";
 import { pickRendition } from "@/components/MissionVideo";
@@ -62,6 +62,10 @@ export function HeroFilm() {
   const eyebrow = useBlock("home", "hero.eyebrow", COPY["hero.eyebrow"]);
   const ages = useBlock("home", "hero.ages", COPY["hero.ages"]);
   const note = useBlock("home", "hero.note", COPY["hero.note"]);
+  const title = useBlock("home", "hero.title", COPY["hero.title"]);
+  const soundOnLabel = useBlock("home", "hero.sound_on", COPY["hero.sound_on"]);
+  const soundOffLabel = useBlock("home", "hero.sound_off", COPY["hero.sound_off"]);
+  const ccLabel = useBlock("home", "hero.cc", COPY["hero.cc"]);
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [sound, setSound] = useState(false);
@@ -371,29 +375,36 @@ export function HeroFilm() {
             frame needs: Ireland is on the About page, in the footer and in the
             schema, and the age band is the first thing anyone commissioning
             children's media asks. */}
-        <p className="film-eyebrow">
-          {eyebrow}
-          <span>{ages}</span>
-        </p>
+        {(eyebrow || ages) && (
+          <p className="film-eyebrow" data-cms-block="hero.eyebrow">
+            {eyebrow}
+            {ages && <span data-cms-block="hero.ages">{ages}</span>}
+          </p>
+        )}
 
         <div className="film-aside">
-          <p className="film-note">{note}</p>
+          {note && <p className="film-note" data-cms-block="hero.note">{note}</p>}
           <div className="film-controls">
-            <button type="button" onClick={toggleSound} className="film-btn">
-              {sound ? "Mute" : "Sound on"}
-              <span className="sr-only"> for the mission film</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCaptions((v) => !v)}
-              className="film-btn"
-              aria-pressed={captions}
-            >
-              CC
-              <span className="sr-only">
-                {captions ? ", hide the captions" : ", show the captions"}
-              </span>
-            </button>
+            {(sound ? soundOffLabel : soundOnLabel) && (
+              <button type="button" onClick={toggleSound} className="film-btn" data-cms-block={sound ? "hero.sound_off" : "hero.sound_on"}>
+                {sound ? soundOffLabel : soundOnLabel}
+                <span className="sr-only"> for the mission film</span>
+              </button>
+            )}
+            {ccLabel && (
+              <button
+                type="button"
+                onClick={() => setCaptions((v) => !v)}
+                className="film-btn"
+                aria-pressed={captions}
+                data-cms-block="hero.cc"
+              >
+                {ccLabel}
+                <span className="sr-only">
+                  {captions ? ", hide the captions" : ", show the captions"}
+                </span>
+              </button>
+            )}
             <button type="button" onClick={restart} className="film-restart">
               <IconRestart size={16} />
               <span className="sr-only">Play the mission film again from the start</span>
@@ -411,36 +422,45 @@ export function HeroFilm() {
             their own index and the stagger is a `calc` on the delay, so there
             is no inline opacity for a screenshot to catch mid-flight and the
             whole thing collapses to the final frame under reduced motion. */}
-        <h1 id="hero-h" className="hero-head film-head">
-          <span className="hero-head-face words-in">
-            <span className="word" style={{ "--w": 0 } as React.CSSProperties}>
-              Watch.
-            </span>{" "}
-            <span className="hero-head-2 word" style={{ "--w": 1 } as React.CSSProperties}>
-              Play.
-            </span>{" "}
-            <span className="word" style={{ "--w": 2 } as React.CSSProperties}>
-              Learn.
+        {title && (
+          <h1 id="hero-h" className="hero-head film-head" data-cms-block="hero.title">
+            <span className="hero-head-face words-in">
+              {title.split(/\s+/).filter(Boolean).map((w, i) => (
+                <Fragment key={i}>
+                  {i > 0 && " "}
+                  <span className={`${i === 1 ? "hero-head-2 " : ""}word`} style={{ "--w": i } as React.CSSProperties}>
+                    {w}
+                  </span>
+                </Fragment>
+              ))}
             </span>
-          </span>
-        </h1>
+          </h1>
+        )}
 
-        <div className="film-support">
-          <div className="film-actions">
-            <Button to="/ethical-ai">
-              {ctaPrimary}
-              <IconArrow size={16} />
-            </Button>
-            <Button href={SITE.showUrl} variant="quiet">
-              {ctaSecondary}
-              <IconExternal size={15} />
-            </Button>
-            <Button to="/case-study" variant="quiet">
-              {ctaCase}
-              <IconArrow size={16} />
-            </Button>
+        {(ctaPrimary || ctaSecondary || ctaCase) && (
+          <div className="film-support">
+            <div className="film-actions">
+              {ctaPrimary && (
+                <Link to="/ethical-ai" className="btn btn-primary" data-cms-block="hero.cta_primary">
+                  {ctaPrimary}
+                  <IconArrow size={16} />
+                </Link>
+              )}
+              {ctaSecondary && (
+                <a href={SITE.showUrl} target="_blank" rel="noopener noreferrer" className="btn btn-quiet" data-cms-block="hero.cta_secondary">
+                  {ctaSecondary}
+                  <IconExternal size={15} />
+                </a>
+              )}
+              {ctaCase && (
+                <Link to="/case-study" className="btn btn-quiet" data-cms-block="hero.cta_case">
+                  {ctaCase}
+                  <IconArrow size={16} />
+                </Link>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
       </div>
     </section>

@@ -1,3 +1,5 @@
+import { useSiteSectionHidden, useSite } from "@/components/site/useSite";
+
 interface Props {
   /** What belongs here, in plain words. Shown on the block. */
   label: string;
@@ -32,6 +34,8 @@ export function AssetPlaceholder({
   tone = "clay",
   rounded = "rounded-[var(--radius-lg)]",
 }: Props) {
+  const heading = useSite("placeholder.heading");
+  const headingHidden = useSiteSectionHidden("Missing pictures");
   const fill = tone === "clay" ? "bg-paper-3" : "bg-raised";
   return (
     <div
@@ -46,9 +50,11 @@ export function AssetPlaceholder({
         style={{ backgroundImage: "repeating-linear-gradient(45deg, #1A1614 0 1px, transparent 1px 11px)" }}
       />
       <div className="relative mx-4 max-w-[28ch] px-5 py-4 text-center">
-        <p className="font-body text-[13px] font-semibold uppercase tracking-[0.18em] text-ink/70">
-          Image needed
-        </p>
+        {heading && !headingHidden && (
+          <p className="font-body text-[13px] font-semibold uppercase tracking-[0.18em] text-ink/70">
+            {heading}
+          </p>
+        )}
         <p className="mt-2 font-body text-[15px] font-semibold leading-snug text-ink">{label}</p>
         {/* `/70` on the source line below, not `/55`. At 55 percent it
             composited to 3.45:1 on the clay fill, under AA, and it had never
