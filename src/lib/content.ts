@@ -154,6 +154,8 @@ export function block(blocks: Record<string, string>, key: string, fallback: str
  */
 export function useBlock(page: string, key: string, fallback: string): string {
   const v = usePageValues(page)[key];
+  /* Hidden from the admin: the caller renders nothing for an empty string. */
+  if (v?.hidden) return "";
   const text = v?.text;
   return text && text.trim() ? text : fallback;
 }
@@ -169,7 +171,9 @@ export function useBlock(page: string, key: string, fallback: string): string {
  *   const faqs = useList("home", "faq", FAQS);
  */
 export function useList<T extends Record<string, string>>(page: string, key: string, fallback: T[]): T[] {
-  const items = usePageValues(page)[key]?.items;
+  const v = usePageValues(page)[key];
+  if (v?.hidden) return [];
+  const items = v?.items;
   if (!Array.isArray(items) || items.length === 0) return fallback;
   const names = Object.keys(fallback[0] ?? {});
   return items.map((it) => {
@@ -177,6 +181,18 @@ export function useList<T extends Record<string, string>>(page: string, key: str
     for (const n of names.length ? names : Object.keys(it ?? {})) out[n] = typeof it?.[n] === "string" ? it[n] : "";
     return out as T;
   });
+}
+
+/** True when the editor chose "Hide on the site" for this block (any kind).
+ *  Pictures use this; text and lists already come back empty when hidden. */
+export function useHidden(page: string, key: string): boolean {
+  return Boolean(usePageValues(page)[key]?.hidden);
+}
+
+/** True when the editor hid a whole section. `section` is the block
+ *  registry's section name for that part of the page, exactly. */
+export function useSectionHidden(page: string, section: string): boolean {
+  return useHidden(page, `section:${section}`);
 }
 
 export interface ImageOverride {
@@ -192,7 +208,7 @@ export interface ImageOverride {
  */
 export function useImageBlock(page: string, key: string): ImageOverride | null {
   const v = usePageValues(page)[key];
-  if (!v?.url || !v.alt || !v.alt.trim()) return null;
+  if (v?.hidden || !v?.url || !v.alt || !v.alt.trim()) return null;
   return { url: v.url, alt: v.alt };
 }
 

@@ -24,7 +24,7 @@
    ========================================================================== */
 
 export type { PageDef, BlockDef, BlockKind, ListField, ListItem, WiredBy, PageId } from "@/lib/blockdefs";
-import { type PageId, type PageDef, type ListItem, line, type BlockDef, image, para } from "@/lib/blockdefs";
+import { line, type ListItem, image, type PageId, para, type BlockDef, type PageDef, parseGallery } from "@/lib/blockdefs";
 import { CMS as HOME_CMS } from "@/components/home/cms";
 import { CMS as STORY_CMS } from "@/components/story/cms";
 import { CMS as TEAM_CMS } from "@/components/teampage/cms";
@@ -36,6 +36,7 @@ import { CMS as SHOP_CMS } from "@/components/shop/cms";
 import { CMS as CONTACT_CMS } from "@/components/contact/cms";
 import { CMS as JOURNAL_CMS } from "@/components/journal/cms";
 import { CMS as NF_CMS } from "@/components/notfound/cms";
+import { CMS as SITE_CMS } from "@/components/site/cms";
 
 
 export const PAGES: PageDef[] = [
@@ -52,6 +53,7 @@ export const PAGES: PageDef[] = [
   { id: "privacy", label: "Privacy policy", path: "/privacy", wiredBy: "cms-wiring" },
   { id: "terms", label: "Terms", path: "/terms", wiredBy: "cms-wiring" },
   { id: "cookies", label: "Cookie policy", path: "/cookies", wiredBy: "cms-wiring" },
+  { id: "site", label: "Whole site (header, footer, forms)", path: "/", wiredBy: "cms-wiring" },
   { id: "404", label: "Page not found", path: "/this-page-does-not-exist", wiredBy: "cms-wiring" },
 ];
 
@@ -307,6 +309,7 @@ export const BLOCKS: BlockDef[] = [
   ...CONTACT_CMS,
   ...JOURNAL_CMS,
   ...NF_CMS,
+  ...SITE_CMS,
 ].filter((b, i, all) => all.findIndex((o) => o.page === b.page && o.key === b.key) === i);
 
 /* ─── Where each page's COPY lives ───────────────────────────────────────
@@ -332,6 +335,7 @@ const DEFAULTS: Record<PageId, () => Promise<Copy>> = {
   app: () => import("@/pages/AppPage").then((m) => pick(m)),
   media: () => import("@/pages/Media").then((m) => pick(m)),
   shop: () => import("@/components/shop/copy").then((m) => pick(m)),
+  site: () => import("@/components/site/copy").then((m) => pick(m)),
 };
 
 /** Where each page's COPY is exported from, for the contract and the gate. */
@@ -350,6 +354,7 @@ export const COPY_MODULES: Record<PageId, string> = {
   app: "src/pages/AppPage.tsx (export const COPY)",
   media: "src/pages/Media.tsx (export const COPY)",
   shop: "src/components/shop/copy.ts (COPY)",
+  site: "src/components/site/copy.ts (COPY)",
 };
 
 /** The original wording for every text block on a page, keyed by block key.
@@ -390,11 +395,21 @@ export function blockValueError(def: BlockDef, value: string | { url: string; al
     const min = def.min ?? 1;
     const max = def.max ?? 30;
     const what = def.itemLabel ?? "item";
+    const Name = `${what[0].toUpperCase()}${what.slice(1)}`;
     if (items.length < min) return min === 1 ? `Keep at least one ${what}.` : `Keep at least ${min} of these.`;
     if (items.length > max) return `There is room for ${max} at most.`;
     for (let i = 0; i < items.length; i++) {
-      const gap = (def.fields ?? []).find((f) => !f.optional && !(items[i][f.name] ?? "").trim());
-      if (gap) return `${what[0].toUpperCase()}${what.slice(1)} ${i + 1}: fill in "${gap.label}", or remove it.`;
+      const it = items[i];
+      for (const f of def.fields ?? []) {
+        if (f.when && !f.when.includes(it.type ?? "")) continue;
+        if (f.kind === "gallery") {
+          const pics = parseGallery(it[f.name]);
+          if (!pics.length && !f.optional) return `${Name} ${i + 1}: add at least one picture to the gallery.`;
+          if (pics.some((p) => !p.alt.trim())) return `${Name} ${i + 1}: describe every picture in the gallery.`;
+          continue;
+        }
+        if (!f.optional && !(it[f.name] ?? "").trim()) return `${Name} ${i + 1}: fill in "${f.label}", or remove it.`;
+      }
     }
     return null;
   }

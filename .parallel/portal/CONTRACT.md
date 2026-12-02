@@ -390,3 +390,103 @@ export of every owned file, with the same signature (new props optional only).
 Same as Run 2: dev server `http://127.0.0.1:5504` (running, do not start another), pw.mjs helper
 (`launch`, `adminPage`). Local `content_blocks` may hold a few saved rows from earlier tests; your
 defaults show wherever a key has no row.
+
+---
+
+# Run 4: everything editable, everything hideable, editor-built sections (2026-12-02)
+
+Conor (the client) has edited 103 blocks. He reports 6 to 8 boxes he clicked and could not change,
+a few things he wants removed and could not, and wants to add more pictures as you scroll. This run
+fixes all three on every page.
+
+## Foundation (frozen; do not edit `src/lib/**`, `src/components/admin/**`, `src/components/CmsSlot.tsx`, `src/components/ui.tsx`)
+- `useBlock(page, key, fallback)` now returns `""` when the editor ticked "Hide on the site".
+  `useList(...)` returns `[]` when hidden. `useHidden(page, key)` is true for a hidden block of any
+  kind (use it for image blocks). `useSectionHidden(page, section)` is true when the editor hid a
+  whole registry section (the exact `section` string used in the registry, base table or cms.ts).
+- `slot(page, section, key, label)` in `@/lib/blockdefs` registers a place for editor-built
+  sections; `<CmsSlot page="<page id>" k="<key>" />` from `@/components/CmsSlot` renders them
+  (words, picture, picture and words, gallery). Empty on the public site until used, so the page
+  looks the same; in the admin preview an empty slot shows a dashed "Add a section here" strip.
+- Any element with `data-cms-block="<key>"` is tagged exactly in the admin preview (click opens that
+  block). Text matching is still the fallback, but it misses repeated text, text split across
+  elements, and text with markup inside, which is what Conor hit.
+- New page id `"site"` (header, footer, forms, cookie banner): `src/components/site/copy.ts` (COPY)
+  and `src/components/site/cms.ts` (CMS). Preview path `/`.
+- Typecheck with `.parallel/portal/tsc.sh` (one at a time, 2 GB cap). Never plain `npx tsc` and
+  never `npm run build` here: the laptop has frozen before with parallel typechecks.
+
+## Per-page work (every shard, its own pages)
+1. **Exact tagging.** Put `data-cms-block="<key>"` on the element that shows each block of your
+   pages, base blocks included (find them with `blocksFor("<page>")` in `src/lib/blocks.ts` and in
+   your cms.ts). Lists: on the list container. Images: on the `<img>` or its figure. Then in the
+   admin editor at 1440 every block of your page must be outlined (check: count `[data-cms-key]`
+   in the preview frame vs `blocksFor(page).length`; any block not visible on the page at that
+   size, e.g. a phone-only line or a state that is not showing, is named in your report).
+2. **Everything editable.** Every remaining visible word on your pages becomes a block, including
+   what Run 3 left in code: form labels, placeholders, buttons and form messages on your pages,
+   media control labels, diagram labels (make the label editable and let it wrap; if a longer
+   label can break a drawn diagram, cap it with `max` length in the label text and say so), the
+   `Seo` title and description of each page (`line` blocks in a section called "Search and
+   sharing"). Still excluded: data owned by other admin sections (people, episodes, products,
+   journal posts, media entries, quotes, settings), computed text (dates, prices, counts),
+   aria-only text, alt text of bundled images.
+3. **Hide on the site.** Every block renders nothing when hidden: wrap each element in
+   `{text && (...)}` (or equivalent) so no empty heading, paragraph, button or list is left
+   behind; a hidden list renders no container; image blocks use `useHidden`. Every registry
+   section of your page (base table and cms.ts) wraps its DOM region with
+   `useSectionHidden(page, "<section name>")` and renders nothing when true. A hidden block or
+   section must not break the layout around it (no orphan rule lines, no empty grid cells).
+4. **Editor-built sections.** Place `<CmsSlot>` between the page's major sections: after the
+   hero, between each pair of main sections, and before the closing section. At least 3 per main
+   page (home, story, team, ethical-ai, case-study, app, media, journal, contact), 1 to 2 on shop,
+   404 and legal pages. Register each with `slot(page, "<section it follows>", "slot.after-<slug>",
+   "Your own sections after <plain place name>")` in your cms.ts. Never inside a navy/deep band,
+   a sticky region or a grid; only between top-level sections.
+5. **Defaults unchanged.** With no saved rows the page must look and read exactly as today
+   (same words, markup, classes, spacing). `data-cms-block` attributes are the only allowed change.
+
+## Shards (Owns: create/edit only these)
+| Shard | Owns | Page ids |
+|---|---|---|
+| home | `src/pages/Home.tsx`, `src/components/home/**` | home |
+| story-team | `src/pages/Story.tsx`, `src/pages/Team.tsx`, `src/components/story/**`, `src/components/teampage/**` | story, team |
+| ethical-ai | `src/pages/EthicalAi.tsx`, `src/components/ethical-ai/**` | ethical-ai |
+| case-study | `src/pages/CaseStudy.tsx`, `src/components/casestudy/**` | case-study |
+| app-media | `src/pages/AppPage.tsx`, `src/pages/Media.tsx`, `src/components/app/**`, `src/components/media/**` | app, media |
+| rest | `src/pages/{Shop,ShopProduct,Download,Contact,Journal,NotFound}.tsx`, `src/components/{shop,contact,journal,notfound}/**` | shop, contact, journal, 404 |
+| shared | `src/components/{Layout,NotifyForm,ClosingLine,MissionVideo,ShowFrame,FactRows,AssetPlaceholder,Wordmark}.tsx`, `src/components/{site,doc,legal}/**`, `src/pages/Legal.tsx` | site, privacy, terms, cookies |
+
+Shared components used by page shards (`ClosingLine`, `NotifyForm`, `ShowFrame`, `FactRows`,
+`MissionVideo`, `doc/*`): the **shared** shard makes their own fixed words editable under page id
+`"site"` and may add OPTIONAL props only (existing call sites must keep compiling and rendering
+the same). Page shards pass text into those components only through props that already exist.
+The shared shard also owns the header and footer (Layout: nav labels, footer columns, footer
+lines, cookie banner) as page `"site"`, with sections such as "Header", "Footer", "Forms".
+Hiding in Layout: a hidden nav label removes that nav item; a hidden footer column removes it.
+
+## DONE-WHEN checklist, Run 4 (the gate may fail a shard ONLY on these or a lint FAIL)
+1. Only owned files created or changed.
+2. Every existing export and prop signature still works (new props optional); no base key reused;
+   every existing block key still wired.
+3. `.parallel/portal/tsc.sh` exits 0.
+4. `bash -O globstar .parallel/portal/shard-lint.sh CMS <folder>/cms.ts '<owned glob>'...` exits 0 for each owned cms.ts.
+5. Defaults unchanged: public pages at 1440 and 390 look and read as before (screenshots).
+6. Exact tagging: the admin preview of each owned page outlines every block visible at 1440;
+   the report lists each block of the page with found/not found and why.
+7. Coverage: no visible fixed word left on owned pages outside the exclusions; the report lists
+   what stays and why.
+8. Hide: every block and every section of the owned pages disappears cleanly when hidden. Prove it
+   on at least one block and one section per page by saving hidden rows in the LOCAL database
+   (`.parallel/admin/db.sh sql "insert into content_blocks (page, section_key, type, value) values ('<page>', '<key>', 'text', '{\"hidden\": true}') on conflict (page, section_key) do update set value = excluded.value"`),
+   screenshotting, then DELETING those rows again. Never leave test rows behind.
+9. Slots placed and registered as in step 4 of the per-page work; each shows its dashed strip in
+   the admin preview (screenshot one).
+10. No em or en dashes; plain labels for Conor; no invented copy.
+
+## Local test environment
+Dev server `http://127.0.0.1:5504` (running). Local Supabase running (auth, rest, storage, kong).
+Signed-in screenshots: `import { launch, adminPage } from "/home/david/Documents/GitHub/clients/cle-media/.parallel/admin/pw.mjs"`,
+`const b = await launch(); const p = await adminPage(b, { width: 1440, base: "http://127.0.0.1:5504" });`.
+Screenshots to `/tmp/cle-qa/run4/<shard>-*.png`. Close the browser when done. Never press Save in
+the admin (use the db.sh insert above for hide tests and delete afterwards).

@@ -128,7 +128,18 @@ export function PagePreview({
     };
     const deepest = (els: Element[]) => els.reduce((a, b) => (depth(b) > depth(a) ? b : a));
     let hits = 0;
+    /* Exact tags first: slots and anything a page marks with data-cms-block. */
+    const tagged = new Set<string>();
+    d.querySelectorAll("[data-cms-block]").forEach((el) => {
+      const k = el.getAttribute("data-cms-block")!;
+      el.setAttribute("data-cms-key", k);
+      tagged.add(k);
+    });
     for (const t of targetsRef.current) {
+      if (tagged.has(t.key)) {
+        hits++;
+        continue;
+      }
       if (t.kind === "image") {
         const img = [...d.images].find((im) => t.srcs.some((s) => s && (im.currentSrc.includes(s) || im.src.includes(s) || im.srcset.includes(s))));
         if (img) {

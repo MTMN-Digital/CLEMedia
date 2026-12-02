@@ -1,19 +1,21 @@
-import { useMemo, useState, useEffect } from "react";
+import { type DragEvent, useEffect, useState, useMemo } from "react";
 import { useParams, Routes, Route, Link } from "react-router-dom";
 import {
-  TextArea,
-  useConfirm,
+  StatusPill,
   AdminButton,
+  useSaveState,
+  MoveButtons,
+  PageHeader,
+  Segmented,
   type ImageValue,
   TextInput,
-  PageHeader,
-  Notice,
-  StatusPill,
-  ImageUpload,
-  MoveButtons,
-  SaveBar,
   EmptyState,
-  useSaveState,
+  Checkbox,
+  Notice,
+  TextArea,
+  useConfirm,
+  ImageUpload,
+  SaveBar,
 } from "@/components/admin/kit";
 import { type PreviewTarget, PagePreview, type PreviewSource } from "./PagePreview";
 import { getSetting, useLoad, type ContentBlock, listBlocks, type Result, listRows, resetBlock, IMAGE_RULES, saveBlock } from "@/lib/admin";
@@ -22,6 +24,7 @@ import { EPISODES } from "@/lib/episodes";
 import { LINKS_DEFAULT, COMPANY_DEFAULT } from "@/lib/site";
 import { blocksFor, loadDefaults, sectionsFor, type ListItem, type BlockDef, type PageDef, PAGES, type PageId, blockValueError } from "@/lib/blocks";
 import { ASSETS } from "@/lib/brand";
+import { parseGallery, type ListField } from "@/lib/blockdefs";
 import "./pages.css";
 
 /* ============================================================================
@@ -55,7 +58,7 @@ const MENU: { label?: string; ids: PageId[] }[] = [
   { ids: ["home"] },
   { label: "About", ids: ["story", "team", "ethical-ai"] },
   { ids: ["case-study", "journal", "app", "shop", "contact"] },
-  { label: "Also on the site", ids: ["media", "privacy", "terms", "cookies", "404"] },
+  { label: "Also on the site", ids: ["media", "privacy", "terms", "cookies", "404", "site"] },
 ];
 
 function SiteMenu({ current, changed }: { current: PageId; changed: Record<string, number> }) {
@@ -183,6 +186,8 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
   const [rows, setRows] = useState<Record<string, ContentBlock>>({});
   const [defaults, setDefaults] = useState<Record<string, string>>({});
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  /* "Hide on the site", per block, as edited (saved value is rows[key].value.hidden). */
+  const [hid, setHid] = useState<Record<string, boolean>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   useEffect(() => {
@@ -192,17 +197,20 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
     const next: Record<string, Draft> = {};
     for (const def of blocks) next[def.key] = liveValue(def, loaded.data.rows[def.key], loaded.data.defaults);
     setDrafts(next);
+    setHid({});
     save.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded.data, blocks]);
 
   const live = (def: BlockDef) => liveValue(def, rows[def.key], defaults);
   const draftOf = (def: BlockDef): Draft => (def.key in drafts ? drafts[def.key] : live(def));
-  const isDirty = (def: BlockDef) => !same(draftOf(def), live(def));
+  const savedHidden = (def: BlockDef) => Boolean(rows[def.key]?.value.hidden);
+  const hiddenOf = (def: BlockDef) => (def.key in hid ? hid[def.key] : savedHidden(def));
+  const isDirty = (def: BlockDef) => !same(draftOf(def), live(def)) || hiddenOf(def) !== savedHidden(def);
   /** A removed picture on a changed block is a reset, not a save. */
-  const isRemoval = (def: BlockDef) => def.kind === "image" && draftOf(def) === null && Boolean(rows[def.key]);
+  const isRemoval = (def: BlockDef) => def.kind === "image" && draftOf(def) === null && Boolean(rows[def.key]) && !hiddenOf(def);
   const fieldError = (def: BlockDef): string | null => {
-    if (!isDirty(def) || isRemoval(def)) return null;
+    if (!isDirty(def) || isRemoval(def) || hiddenOf(def)) return null;
     const d = draftOf(def);
     if (def.kind === "list") return blockValueError(def, (d as ListItem[] | null) ?? []);
     return blockValueError(def, def.kind === "image" ? (d as ImageValue | null) ?? { url: "", alt: "" } : String(d ?? ""));
@@ -222,7 +230,8 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
           return { key: def.key, kind: "image", texts: [], srcs: [a?.base ?? "", (v as ImageValue | null)?.url ?? ""].filter(Boolean) };
         }
         if (def.kind === "list") {
-          const texts = ((v as ListItem[] | null) ?? []).flatMap((it) => Object.values(it).flatMap((t) => [t, ...t.split(/\n\s*\n/)])).map((x) => x.trim()).filter(Boolean);
+          const textFields = (def.fields ?? []).filter((f) => f.kind === "line" || f.kind === "paragraph").map((f) => f.name);
+          const texts = ((v as ListItem[] | null) ?? []).flatMap((it) => textFields.map((n) => it[n] ?? "").flatMap((t) => [t, ...t.split(/\n\s*\n/)])).map((x) => x.trim()).filter(Boolean);
           return { key: def.key, kind: "text", texts, srcs: [] };
         }
         const text = String(v ?? "");
@@ -251,15 +260,21 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
 
   async function writeBlock(def: BlockDef): Promise<string | { error: string }> {
     const d = draftOf(def);
+    const hidden = hiddenOf(def) ? { hidden: true } : {};
     const r =
       def.kind === "image"
-        ? await saveBlock(page, def.key, "image", { url: (d as ImageValue).url, alt: (d as ImageValue).alt.trim() })
+        ? await saveBlock(page, def.key, "image", { url: (d as ImageValue | null)?.url ?? "", alt: ((d as ImageValue | null)?.alt ?? "").trim(), ...hidden })
         : def.kind === "list"
-          ? await saveBlock(page, def.key, "text", { items: cleanItems(def, (d as ListItem[] | null) ?? []) })
-          : await saveBlock(page, def.key, "text", { text: String(d ?? "").trim() });
+          ? await saveBlock(page, def.key, "text", { items: cleanItems(def, (d as ListItem[] | null) ?? []), ...hidden })
+          : await saveBlock(page, def.key, "text", { text: String(d ?? "").trim(), ...hidden });
     if (r.error !== null) return { error: r.error };
     setRows((s) => ({ ...s, [def.key]: r.data }));
     setDraft(def.key, liveValue(def, r.data, defaults));
+    setHid((h) => {
+      const n = { ...h };
+      delete n[def.key];
+      return n;
+    });
     return "Saved";
   }
 
@@ -272,6 +287,11 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
       return next;
     });
     setDraft(def.key, liveValue(def, undefined, defaults));
+    setHid((h) => {
+      const n = { ...h };
+      delete n[def.key];
+      return n;
+    });
     return def.kind === "image" ? "Original picture put back" : def.kind === "list" ? "Original list put back" : "Reset to the original wording";
   }
 
@@ -317,6 +337,41 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
     });
   }
 
+  /* Whole sections: a `section:<name>` row with { hidden: true }. Saved at
+     once, outside the Save bar, because it is a switch rather than wording. */
+  const sectionHidden = (name: string) => Boolean(rows[`section:${name}`]?.value.hidden);
+  async function toggleSection(name: string) {
+    const key = `section:${name}`;
+    const hide = !sectionHidden(name);
+    if (hide) {
+      const ok = await confirm({
+        title: `Hide "${name}" on the site?`,
+        body: "That whole part of the page stops showing. You can show it again from Everything on this page.",
+        confirmLabel: "Hide section",
+      });
+      if (!ok) return;
+    }
+    setBusyKey(key);
+    await save.run(async () => {
+      if (hide) {
+        const r = await saveBlock(page, key, "text", { hidden: true });
+        if (r.error !== null) return { error: r.error };
+        setRows((s) => ({ ...s, [key]: r.data }));
+      } else {
+        const r = await resetBlock(page, key);
+        if (r.error !== null) return { error: r.error };
+        setRows((s) => {
+          const n = { ...s };
+          delete n[key];
+          return n;
+        });
+      }
+      setTimeout(() => setReloadKey((k) => k + 1), 600);
+      return hide ? `"${name}" hidden` : `"${name}" showing again`;
+    });
+    setBusyKey(null);
+  }
+
   const changed = Object.keys(rows).filter((k) => blocks.some((b) => b.key === k)).length;
   const sel = selected ? blocks.find((b) => b.key === selected) ?? null : null;
   const src = source ? SOURCES[source] : null;
@@ -336,7 +391,16 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
         saving={save.saving}
         onChange={(v) => setDraft(def.key, v)}
         onReset={() => resetOne(def)}
-        onUndo={() => setDraft(def.key, live(def))}
+        onUndo={() => {
+          setDraft(def.key, live(def));
+          setHid((h) => {
+            const n = { ...h };
+            delete n[def.key];
+            return n;
+          });
+        }}
+        hidden={hiddenOf(def)}
+        onHidden={(v) => setHid((h) => ({ ...h, [def.key]: v }))}
       />
     </div>
   );
@@ -367,6 +431,9 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
             <>
               <div className="pg-editor__panelhead">
                 <span>Editing: {sectionOf(sections, sel.key)}</span>
+                <button type="button" className="adm-linkbtn pg-sechide" onClick={() => toggleSection(sectionOf(sections, sel.key))} disabled={busyKey !== null}>
+                  {sectionHidden(sectionOf(sections, sel.key)) ? "Show this section" : "Hide this section"}
+                </button>
                 <button type="button" className="pg-x" onClick={() => setSelected(null)} aria-label="Close">
                   <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
                 </button>
@@ -401,18 +468,29 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
         <SiteMenu current={page} changed={changedBy} />
 
         {loaded.data && (
-          <details className="pg-all">
+          <details className="pg-all" open={sections.some((x) => sectionHidden(x.section)) || undefined}>
             <summary>Everything on this page <b>{blocks.length}</b></summary>
-            <ul>
-              {blocks.map((def) => (
-                <li key={def.key}>
-                  <button type="button" className="pg-all__item" aria-current={def.key === selected || undefined} onClick={() => pick(def.key)}>
-                    <span>{def.label}</span>
-                    {isDirty(def) ? <i data-s="dirty">Not saved</i> : rows[def.key] ? <i data-s="changed">Changed</i> : null}
+            {sections.map((sec) => (
+              <div key={sec.section} className="pg-all__sec" data-hidden={sectionHidden(sec.section) || undefined}>
+                <div className="pg-all__sechead">
+                  <span>{sec.section}</span>
+                  {sectionHidden(sec.section) && <i data-s="hidden">Hidden</i>}
+                  <button type="button" className="adm-linkbtn" onClick={() => toggleSection(sec.section)} disabled={busyKey !== null}>
+                    {sectionHidden(sec.section) ? "Show" : "Hide"}
                   </button>
-                </li>
-              ))}
-            </ul>
+                </div>
+                <ul>
+                  {sec.blocks.map((def) => (
+                    <li key={def.key}>
+                      <button type="button" className="pg-all__item" aria-current={def.key === selected || undefined} onClick={() => pick(def.key)}>
+                        <span>{def.label}</span>
+                        {isDirty(def) ? <i data-s="dirty">Not saved</i> : hiddenOf(def) ? <i data-s="hidden">Hidden</i> : rows[def.key] ? <i data-s="changed">Changed</i> : null}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </details>
         )}
       </aside>
@@ -449,7 +527,11 @@ function BlockCard({
   onChange,
   onReset,
   onUndo,
+  hidden,
+  onHidden,
 }: {
+  hidden: boolean;
+  onHidden: (v: boolean) => void;
   page: PageId;
   def: BlockDef;
   draft: Draft;
@@ -496,7 +578,7 @@ function BlockCard({
       />
     );
   } else if (def.kind === "list") {
-    field = <ListEditor def={def} items={(draft as ListItem[] | null) ?? []} onChange={onChange} error={error} />;
+    field = <ListEditor page={page} def={def} items={(draft as ListItem[] | null) ?? []} onChange={onChange} error={error} />;
   } else if (def.kind === "paragraph") {
     field = <TextArea label={def.label} value={text} onChange={onChange} rows={rows} hint={hint} error={error} />;
   } else {
@@ -516,11 +598,18 @@ function BlockCard({
 
   let state;
   if (dirty) state = <StatusPill tone="alert">{removal ? "Picture removed, not saved yet" : "Not saved yet"}</StatusPill>;
+  else if (hidden) state = <StatusPill tone="off">Hidden on the site</StatusPill>;
   else if (changed) state = <StatusPill tone="warn">Changed from the original</StatusPill>;
   else state = <span className="adm-muted">{def.kind === "image" ? "The original picture" : def.kind === "list" ? "The original list" : "As originally written"}</span>;
 
   return (
-    <div className="adm-card pg-block">
+    <div className="adm-card pg-block" data-hidden={hidden || undefined}>
+      <Checkbox
+        label="Hide on the site"
+        checked={hidden}
+        onChange={onHidden}
+        hint={hidden ? "This won't show on the site once you save. Untick to bring it back." : undefined}
+      />
       {field}
       {showOriginal && (
         <p className="pg-original">
@@ -556,37 +645,128 @@ function BlockCard({
 
 /* ─── A list: add, remove, reorder ──────────────────────────────────────── */
 
-function ListEditor({ def, items, onChange, error }: { def: BlockDef; items: ListItem[]; onChange: (v: ListItem[]) => void; error: string | null }) {
+/** Native drag and drop for a list, with the up and down buttons kept for
+ *  keyboards and phones. */
+function useDragOrder<T>(items: T[], onChange: (v: T[]) => void) {
+  const [from, setFrom] = useState<number | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  return (i: number) => ({
+    draggable: true,
+    "data-drag-over": over === i && from !== null && from !== i ? "" : undefined,
+    onDragStart: (e: DragEvent) => {
+      setFrom(i);
+      e.dataTransfer.effectAllowed = "move";
+    },
+    onDragOver: (e: DragEvent) => {
+      if (from === null) return;
+      e.preventDefault();
+      setOver(i);
+    },
+    onDragEnd: () => {
+      setFrom(null);
+      setOver(null);
+    },
+    onDrop: (e: DragEvent) => {
+      e.preventDefault();
+      if (from !== null && from !== i) {
+        const next = [...items];
+        const [moved] = next.splice(from, 1);
+        next.splice(i, 0, moved);
+        onChange(next);
+      }
+      setFrom(null);
+      setOver(null);
+    },
+  });
+}
+
+function GalleryField({ label, folder, value, onChange }: { label: string; value: string; folder: string; onChange: (v: string) => void }) {
+  const pics = parseGallery(value);
+  const set = (next: { url: string; alt: string }[]) => onChange(JSON.stringify(next));
+  const drag = useDragOrder(pics, set);
+  const swap = (a: number, b: number) => {
+    const next = [...pics];
+    [next[a], next[b]] = [next[b], next[a]];
+    set(next);
+  };
+  return (
+    <fieldset className="pg-gal">
+      <legend>{label}</legend>
+      {pics.length > 0 && (
+        <ul className="pg-gal__grid">
+          {pics.map((p, i) => (
+            <li key={`${p.url}-${i}`} className="pg-gal__item" {...drag(i)}>
+              <img src={p.url} alt="" />
+              <TextInput label={`Describe picture ${i + 1}`} value={p.alt} onChange={(v) => set(pics.map((x, j) => (j === i ? { ...x, alt: v } : x)))} />
+              <div className="pg-gal__act">
+                <MoveButtons label={`Picture ${i + 1}`} first={i === 0} last={i === pics.length - 1} onUp={() => swap(i, i - 1)} onDown={() => swap(i, i + 1)} />
+                <AdminButton variant="danger" size="sm" onClick={() => set(pics.filter((_, j) => j !== i))}>
+                  Remove
+                </AdminButton>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ImageUpload label="Add a picture" value={null} onChange={(v) => v && set([...pics, { url: v.url, alt: v.alt }])} folder={folder} />
+    </fieldset>
+  );
+}
+
+function ListField({ page, f, it, set }: { f: ListField; page: PageId; set: (patch: ListItem) => void; it: ListItem }) {
+  const v = it[f.name] ?? "";
+  if (f.kind === "choice")
+    return <Segmented label={f.label} value={v || f.options?.[0]?.value || ""} onChange={(x: string) => set({ [f.name]: x })} options={f.options ?? []} />;
+  if (f.kind === "image")
+    return (
+      <ImageUpload
+        label={f.label}
+        value={v ? { url: v, alt: it.alt ?? "" } : null}
+        onChange={(x) => set({ [f.name]: x?.url ?? "", alt: x?.alt ?? "" })}
+        folder={`pages/${page}`}
+      />
+    );
+  if (f.kind === "gallery") return <GalleryField label={f.label} folder={`pages/${page}`} value={v} onChange={(x) => set({ [f.name]: x })} />;
+  if (f.kind === "paragraph")
+    return <TextArea label={f.label} value={v} onChange={(x) => set({ [f.name]: x })} rows={Math.min(8, Math.max(2, Math.ceil(v.length / 60)))} hint={f.optional ? "Optional." : undefined} />;
+  return <TextInput label={f.label} value={v} onChange={(x) => set({ [f.name]: x })} hint={f.optional ? "Optional." : undefined} />;
+}
+
+function ListEditor({ page, def, items, onChange, error }: { items: ListItem[]; page: PageId; onChange: (v: ListItem[]) => void; error: string | null; def: BlockDef }) {
   const fields = def.fields ?? [];
   const what = def.itemLabel ?? "item";
   const Name = `${what[0].toUpperCase()}${what.slice(1)}`;
   const max = def.max ?? 30;
   const min = def.min ?? 1;
-  const set = (i: number, name: string, v: string) => onChange(items.map((it, j) => (j === i ? { ...it, [name]: v } : it)));
+  /* An image field carries its own description box, so a separate "alt" line is not shown. */
+  const hasImage = fields.some((f) => f.kind === "image");
+  const set = (i: number, patch: ListItem) => onChange(items.map((it, j) => (j === i ? { ...it, ...patch } : it)));
   const move = (i: number, dir: -1 | 1) => {
     const next = [...items];
     [next[i], next[i + dir]] = [next[i + dir], next[i]];
     onChange(next);
   };
+  const drag = useDragOrder(items, onChange);
+  const blank = (): ListItem => Object.fromEntries(fields.map((f) => [f.name, f.kind === "choice" ? (f.options?.[0]?.value ?? "") : f.kind === "gallery" ? "[]" : ""]));
   return (
     <fieldset className="pg-list">
       <legend>{def.label}</legend>
+      {items.length === 0 && def.slot && <p className="adm-muted">Nothing here yet. Add a section and choose words, a picture, picture and words, or a gallery.</p>}
       <ol className="pg-list__items">
         {items.map((it, i) => (
-          <li key={i} className="pg-list__item">
+          <li key={i} className="pg-list__item" {...drag(i)}>
             <div className="pg-list__head">
+              <span className="pg-list__grip" aria-hidden="true" title="Drag to reorder">⋮⋮</span>
               <b>
                 {Name} {i + 1}
               </b>
               <MoveButtons label={`${Name} ${i + 1}`} first={i === 0} last={i === items.length - 1} onUp={() => move(i, -1)} onDown={() => move(i, 1)} />
             </div>
-            {fields.map((f) =>
-              f.kind === "paragraph" ? (
-                <TextArea key={f.name} label={f.label} value={it[f.name] ?? ""} onChange={(v) => set(i, f.name, v)} rows={Math.min(8, Math.max(2, Math.ceil((it[f.name] ?? "").length / 60)))} />
-              ) : (
-                <TextInput key={f.name} label={f.label} value={it[f.name] ?? ""} onChange={(v) => set(i, f.name, v)} />
-              ),
-            )}
+            {fields
+              .filter((f) => !(f.when && !f.when.includes(it.type ?? "")) && !(hasImage && f.name === "alt"))
+              .map((f) => (
+                <ListField key={f.name} page={page} f={f} it={it} set={(patch) => set(i, patch)} />
+              ))}
             <div>
               <AdminButton variant="danger" size="sm" onClick={() => onChange(items.filter((_, j) => j !== i))} disabled={items.length <= min}>
                 Remove {what} {i + 1}
@@ -596,7 +776,7 @@ function ListEditor({ def, items, onChange, error }: { def: BlockDef; items: Lis
         ))}
       </ol>
       {error && <Notice tone="error">{error}</Notice>}
-      <AdminButton variant="quiet" size="sm" onClick={() => onChange([...items, Object.fromEntries(fields.map((f) => [f.name, ""]))])} disabled={items.length >= max}>
+      <AdminButton variant="quiet" size="sm" onClick={() => onChange([...items, blank()])} disabled={items.length >= max}>
         Add a {what}
       </AdminButton>
     </fieldset>

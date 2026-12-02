@@ -1,4 +1,4 @@
-export type BlockValue = { url?: string; items?: Record<string, string>[]; alt?: string; html?: string; text?: string };
+export type BlockValue = { items?: Record<string, string>[]; alt?: string; text?: string; url?: string; html?: string; hidden?: boolean };
 
 export interface ContentBlock {
   type: "image" | "text" | "link" | "richtext";

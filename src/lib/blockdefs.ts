@@ -7,20 +7,21 @@ import type { AssetKey } from "@/lib/brand";
    ========================================================================== */
 
 export type PageId =
-  | "media"
   | "app"
+  | "case-study"
+  | "terms"
   | "story"
   | "privacy"
-  | "terms"
-  | "journal"
-  | "shop"
-  | "404"
   | "contact"
-  | "case-study"
-  | "ethical-ai"
   | "home"
+  | "cookies"
+  | "ethical-ai"
+  | "site"
+  | "journal"
   | "team"
-  | "cookies";
+  | "shop"
+  | "media"
+  | "404";
 
 /** line: one line of plain text. paragraph: several lines; for `multi`
  *  blocks, paragraphs are separated by a blank line. image: { url, alt }. */
@@ -56,16 +57,56 @@ export interface BlockDef {
   /** List blocks: fewest and most items allowed (default 1 and 30). */
   min?: number;
   max?: number;
+  /** A place where the editor adds their own sections (text, pictures,
+   *  galleries). Built with slot(); rendered by <CmsSlot />. */
+  slot?: boolean;
 }
 
-/** One field of a list item. `line` is one line, `paragraph` several. */
+/** One field of a list item. `line` is one line, `paragraph` several,
+ *  `image` an uploaded picture's URL, `choice` one of `options`, `gallery`
+ *  a JSON array of { url, alt } (see parseGallery). */
 export interface ListField {
   name: string;
   label: string;
-  kind: "line" | "paragraph";
+  kind: "gallery" | "line" | "image" | "choice" | "paragraph";
   /** Can be left empty. Fields are required unless this is set. */
   optional?: boolean;
+  /** choice fields: the options, first is the default. */
+  options?: { value: string; label: string }[];
+  /** Only shown (and only required) when the item's `type` field is one of these. */
+  when?: string[];
 }
+
+/** A gallery field's pictures. Never throws: bad data is an empty gallery. */
+export function parseGallery(v: string | undefined): { url: string; alt: string }[] {
+  try {
+    const a = JSON.parse(v || "[]");
+    return Array.isArray(a) ? a.filter((x) => x && typeof x.url === "string").map((x) => ({ url: x.url, alt: String(x.alt ?? "") })) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The fields of an editor-built section, shared by every slot. */
+export const SLOT_FIELDS: ListField[] = [
+  {
+    name: "type",
+    label: "What kind of section",
+    kind: "choice",
+    options: [
+      { value: "text", label: "Words" },
+      { value: "image", label: "Picture" },
+      { value: "split", label: "Picture and words" },
+      { value: "gallery", label: "Gallery" },
+    ],
+  },
+  { name: "heading", label: "Heading", kind: "line", optional: true, when: ["text", "split", "gallery"] },
+  { name: "body", label: "Words", kind: "paragraph", when: ["text", "split"] },
+  { name: "image", label: "Picture", kind: "image", when: ["image", "split"] },
+  { name: "alt", label: "Describe the picture for people who can't see it", kind: "line", when: ["image", "split"] },
+  { name: "caption", label: "Caption under the picture", kind: "line", optional: true, when: ["image", "split", "gallery"] },
+  { name: "gallery", label: "Pictures", kind: "gallery", when: ["gallery"] },
+];
 
 /** One item of a list block: field name to text. */
 export type ListItem = Record<string, string>;
@@ -101,3 +142,10 @@ export const list = (
   items: ListItem[],
   extra: Partial<BlockDef> = {},
 ): BlockDef => ({ page, key, label, kind: "list", required: true, section, source, itemLabel, fields, items, ...extra });
+
+/** A spot on the page where the editor can add their own sections. Empty
+ *  until they do, so the page looks exactly as before. */
+export const slot = (page: PageId, section: string, key: string, label: string): BlockDef => ({
+  page, key, label, kind: "list", required: false, section, source: "src/components/CmsSlot.tsx",
+  itemLabel: "section", fields: SLOT_FIELDS, items: [], min: 0, max: 8, slot: true,
+});
