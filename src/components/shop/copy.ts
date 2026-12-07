@@ -1,3 +1,4 @@
+import { BOOKS_STATEMENT, BOOKS_CREDIT } from "@/lib/books";
 /* ============================================================================
    The shop's editable copy, keyed by block key (src/lib/blocks.ts,
    blocksFor("shop")). Each string is the page's own text, character for
@@ -19,6 +20,8 @@ export const COPY: Record<string, string> = {
 
   /* Under the shelf: the catalogue's one descriptive sentence. The book
      counts and the illustrator's credit follow it from src/lib/books.ts. */
+  "credit.books": BOOKS_STATEMENT,
+  "credit.illustrator": BOOKS_CREDIT,
   "credit.lead":
     "One pack for each episode of The Pawsitive Pugs & Pals®, as PDFs to print at home or in a classroom.",
 

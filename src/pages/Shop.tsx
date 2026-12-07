@@ -9,7 +9,6 @@ import { fileFormat, categoryOf, bundleParts, useProducts, formatLabel, formatPr
 import { COPY } from "@/components/shop/copy";
 import { REFUSAL_ITEMS } from "@/components/shop/lists";
 import { useList, useSectionHidden, useSetting, useBlock } from "@/lib/content";
-import { BOOKS_STATEMENT, BOOKS_CREDIT } from "@/lib/books";
 import type { Product, AppSetting, ProductCategory } from "@/lib/types";
 import { SITE, APP_LAUNCHED } from "@/lib/site";
 import "@/components/shop/catalogue.css";
@@ -148,6 +147,8 @@ export default function Shop() {
     label: useBlock("shop", "shelf.label", COPY["shelf.label"]),
     title: useBlock("shop", "shelf.title", COPY["shelf.title"]),
     creditLead: useBlock("shop", "credit.lead", COPY["credit.lead"]),
+    creditBooks: useBlock("shop", "credit.books", COPY["credit.books"]),
+    creditIllustrator: useBlock("shop", "credit.illustrator", COPY["credit.illustrator"]),
     termsLine: useBlock("shop", "terms.line", COPY["terms.line"]),
     termsToggle: useBlock("shop", "terms.toggle", COPY["terms.toggle"]),
     emptyLine: useBlock("shop", "empty.line", COPY["empty.line"]),
@@ -272,7 +273,7 @@ export default function Shop() {
         <Section as="div" pad={["normal", "tight"]}>
           <Container width="wide">
             <p data-cms-block="credit.lead" className="t-lead max-w-[58ch] text-ink">
-              {c.creditLead && <>{withCite(c.creditLead)} </>}{BOOKS_STATEMENT} {BOOKS_CREDIT}
+              {c.creditLead && <>{withCite(c.creditLead)} </>}{c.creditBooks && <span data-cms-block="credit.books">{c.creditBooks} </span>}{c.creditIllustrator && <span data-cms-block="credit.illustrator">{c.creditIllustrator}</span>}
             </p>
           </Container>
         </Section>

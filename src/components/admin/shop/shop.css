@@ -58,3 +58,4 @@
 @container (min-width: 900px) { .shop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container (min-width: 1200px) { .shop-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @container (max-width: 420px) { .shop-tile__fig { font-size: 26px; } .shop-tile { padding: 14px; } }
+.adm .shop-pill[data-check] { background: var(--amber-tint); color: var(--amber-tint-ink); }

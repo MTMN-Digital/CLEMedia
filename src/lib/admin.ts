@@ -47,6 +47,8 @@ export type ProductRow = Product & {
   episode: number | null;
   sample_path: string | null;
   sample_label: string | null;
+  /** 0012: what still needs the editor's check before this goes on sale. */
+  setup_note?: string | null;
 };
 export type PostRow = Post & { created_at: string; updated_at: string };
 export type PersonRow = Person & { asset_key: string | null; photo_alt: string | null; phases: number[] };

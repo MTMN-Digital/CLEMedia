@@ -94,6 +94,7 @@ export function ProductList() {
         actions={
           <>
             <AdminLinkButton to="/admin/shop/orders">Orders</AdminLinkButton>
+            <AdminLinkButton to="/admin/shop/import">Import episode files</AdminLinkButton>
             <AdminLinkButton to="/admin/shop/new" variant="primary">
               Add a product
             </AdminLinkButton>
@@ -149,6 +150,7 @@ export function ProductList() {
                     )}
                     <span className="shop-card__state">
                       {p.active ? <span className="shop-pill">On sale</span> : <span className="shop-pill" data-off="">Hidden</span>}
+                      {p.setup_note && <span className="shop-pill" data-check="">Check</span>}
                     </span>
                   </Link>
                   <div className="shop-card__body">

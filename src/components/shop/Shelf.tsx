@@ -31,6 +31,10 @@ const SIZES = "(min-width: 900px) 450px, calc(100vw - 40px)";
 
 /** "3 books", or "zip of PDFs" when nothing on the row counts books. */
 export function bookCount(p: Product): string {
+  /* Since the shop split into categories (0011) each product is one book,
+     so the tag says what the file is. The old pack count stays for a
+     database without categories. */
+  if (p.category) return formatLabel(fileFormat(p.file_path));
   const pack = packFor(p);
   if (pack) return `${pack.books} books`;
   const lines = (paragraphs(p.description)[0] ?? "").split("\n").map((l) => l.trim()).filter(Boolean);

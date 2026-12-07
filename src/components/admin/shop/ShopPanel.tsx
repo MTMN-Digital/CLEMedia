@@ -2,6 +2,7 @@ import { Routes, Route } from "react-router-dom";
 import { ProductList } from "./ProductList";
 import { ProductEdit } from "./ProductEdit";
 import { Orders } from "./Orders";
+import { ShopImport } from "./ShopImport";
 
 /* ============================================================================
    The shop section of the console, mounted by the shell at /admin/shop/*.
@@ -17,6 +18,7 @@ export function ShopPanel() {
       <Route index element={<ProductList />} />
       <Route path="new" element={<ProductEdit />} />
       <Route path="orders" element={<Orders />} />
+      <Route path="import" element={<ShopImport />} />
       <Route path=":id" element={<ProductEdit />} />
     </Routes>
   );

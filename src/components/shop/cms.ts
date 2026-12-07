@@ -7,6 +7,8 @@ const PRODUCT = "src/pages/ShopProduct.tsx";
 const DOWNLOAD = "src/pages/Download.tsx";
 
 export const CMS: BlockDef[] = [
+  para("shop", "The shelf", "credit.books", "Sentence under the shelf about what each episode has", "src/pages/Shop.tsx: books statement"),
+  line("shop", "The shelf", "credit.illustrator", "Illustrator credit under the shelf", "src/pages/Shop.tsx: books credit"),
   /* Run 4: search and sharing, the shelf's coming-soon word, the closing app link, extra product page wording, slots. */
   line("shop", "Search and sharing", "seo.title", "Page title shown in browser tabs and search results (the site name is added after it)", `${SHOP}: Seo title`),
   para("shop", "Search and sharing", "seo.description", "Description shown under the title in search results and when the page is shared", `${SHOP}: Seo description`),

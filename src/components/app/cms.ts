@@ -35,6 +35,8 @@ export const CMS: BlockDef[] = [
   list("app", "What is in it", "learn.items", "Learn: what the app does for learning (list beside the books)", `${APP}: StageLabel learn`, "feature", FEATURE_FIELDS, LEARN_ITEMS, { max: 5 }),
   list("app", "What is in it", "play.games", "The planned games and activities, one per line", `${APP}: Play row games`, "game or activity", [{ name: "name", label: "Game or activity", kind: "line" }], GAMES, { max: 16 }),
 
+  para("app", "What is in it", "learn.books", "Learn: the sentence about the books under the three covers", `${APP}: LearnMaterial books statement`),
+  line("app", "What is in it", "learn.credit", "Learn: the illustrator credit under the three covers", `${APP}: LearnMaterial books credit`),
   line("app", "What is in it", "learn.covers_caption", "Learn: the words before the books credit, under the three covers", `${APP}: LearnMaterial covers caption`),
   list("app", "What is in it", "learn.captions", "Learn: captions under the three sample pages, in page order", `${APP}: LearnMaterial pages`, "caption", [{ name: "caption", label: "Caption", kind: "line" }], PAGE_CAPTIONS, { min: 3, max: 3 }),
 

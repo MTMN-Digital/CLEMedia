@@ -114,11 +114,15 @@ export function LearnMaterial({
   note,
   coversCaption = COVERS_CAPTION,
   captions = PAGE_CAPTIONS,
+  booksLine = BOOKS_STATEMENT,
+  booksCredit = BOOKS_CREDIT,
 }: {
-  note: string;
+  booksCredit?: string;
   captions?: { caption: string }[];
-  awayCaption: string;
+  booksLine?: string;
   coversCaption?: string;
+  awayCaption: string;
+  note: string;
 }) {
   const pages = usePagesArrive();
   return (
@@ -135,7 +139,8 @@ export function LearnMaterial({
       </ul>
       <p className="t-sm mt-5 max-w-[78ch] text-body">
         {coversCaption && <span data-cms-block="learn.covers_caption">{coversCaption} </span>}
-        {BOOKS_STATEMENT} {BOOKS_CREDIT}
+        {booksLine && <span data-cms-block="learn.books">{booksLine} </span>}
+        {booksCredit && <span data-cms-block="learn.credit">{booksCredit}</span>}
       </p>
 
       {/* Four pages at reading size: three landscape pages, then the portrait

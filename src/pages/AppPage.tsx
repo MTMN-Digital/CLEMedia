@@ -1,3 +1,4 @@
+import { BOOKS_STATEMENT, BOOKS_CREDIT } from "@/lib/books";
 import { Link } from "react-router-dom";
 import { NotifyForm } from "@/components/NotifyForm";
 import { Seo } from "@/components/Seo";
@@ -83,6 +84,8 @@ export const COPY: Record<string, string> = {
   "learn.title": STAGES[2].title,
   "learn.line": STAGES[2].line,
   "learn.covers_caption": COVERS_CAPTION,
+  "learn.books": BOOKS_STATEMENT,
+  "learn.credit": BOOKS_CREDIT,
   "status.available": "Available now",
   "status.in_development": "In development",
   "next.cta": "Notify me",
@@ -210,6 +213,8 @@ export default function AppPage() {
   const learnTitle = useBlock("app", "learn.title", COPY["learn.title"]);
   const learnLine = useBlock("app", "learn.line", COPY["learn.line"]);
   const coversCaption = useBlock("app", "learn.covers_caption", COPY["learn.covers_caption"]);
+  const booksLine = useBlock("app", "learn.books", COPY["learn.books"]);
+  const booksCredit = useBlock("app", "learn.credit", COPY["learn.credit"]);
   const captions = useList("app", "learn.captions", PAGE_CAPTIONS);
   const labelAvailable = useBlock("app", "status.available", COPY["status.available"]);
   const labelInDev = useBlock("app", "status.in_development", COPY["status.in_development"]);
@@ -400,7 +405,7 @@ export default function AppPage() {
 
               <div className={ROW}>
                 <StageLabel stage={learn} items={learnItems} />
-                <LearnMaterial awayCaption={awayCaption} note={learnNote} coversCaption={coversCaption} captions={captions} />
+                <LearnMaterial awayCaption={awayCaption} note={learnNote} coversCaption={coversCaption} captions={captions} booksLine={booksLine} booksCredit={booksCredit} />
               </div>
             </div>
           </Container>

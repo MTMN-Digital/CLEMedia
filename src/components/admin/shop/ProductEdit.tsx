@@ -139,6 +139,8 @@ export function ProductEdit() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [setupNote, setSetupNote] = useState<string | null>(null);
+  const [clearing, setClearing] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -148,6 +150,7 @@ export function ProductEdit() {
       if (r.error !== null) return setLoadError(r.error);
       if (!r.data) return setLoadError("That product could not be found. It may have been deleted.");
       const f = fromRow(r.data);
+      setSetupNote(r.data.setup_note ?? null);
       setForm(f);
       setStored(f);
     });
@@ -516,6 +519,32 @@ export function ProductEdit() {
   return (
     <>
       {header}
+      {setupNote && (
+        <div className="adm-stack mb-4">
+          <Notice tone="info">
+            <strong>Check before selling: </strong>
+            {setupNote}
+          </Notice>
+          <div>
+            <AdminButton
+              variant="quiet"
+              size="sm"
+              busy={clearing}
+              busyLabel="Saving"
+              onClick={async () => {
+                setClearing(true);
+                const r = await updateRow("products", id as string, { setup_note: null });
+                setClearing(false);
+                if (r.error !== null) return toast(r.error, "error");
+                setSetupNote(null);
+                toast("Marked as checked");
+              }}
+            >
+              Mark as checked
+            </AdminButton>
+          </div>
+        </div>
+      )}
       <form
         className="adm-stack"
         onSubmit={(e) => {
