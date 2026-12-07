@@ -73,7 +73,8 @@ function toMember(r: Row): Member {
     name: r.name,
     role: r.role,
     asset,
-    bio: splitParagraphs(r.bio ?? ""),
+    /* Bios pasted from a chat tool carry **bold** markers; the site never shows them. */
+    bio: splitParagraphs((r.bio ?? "").replace(/\*\*/g, "")),
     phases: (r.phases ?? []).map(Number).filter((n) => n >= 1 && n <= 5),
     photo: r.photo ? { url: r.photo, alt: r.photo_alt ?? "" } : null,
     website: r.website ?? null,
