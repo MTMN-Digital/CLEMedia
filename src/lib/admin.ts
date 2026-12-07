@@ -1,18 +1,19 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import type {
-  MediaItem,
-  Category,
-  Enquiry,
-  Order,
   LinksSetting,
-  ContentBlock,
   Person,
-  Post,
+  ContentBlock,
+  Enquiry,
   AppSetting,
+  ProductCategory,
   Product,
+  Order,
+  Category,
+  MediaItem,
   SettingsMap,
   EnquiryRoute,
+  Post,
 } from "@/lib/types";
 
 /* ============================================================================
@@ -36,7 +37,17 @@ export type Result<T> = { error: null; data: T } | { error: string; data: null }
 
 /* ─── Rows, as the console sees them ─────────────────────────────────────── */
 
-export type ProductRow = Product & { created_at: string; thumbnail_alt: string | null; sort_order: number; updated_at: string };
+export type ProductRow = Product & {
+  created_at: string;
+  thumbnail_alt: string | null;
+  sort_order: number;
+  updated_at: string;
+  /** 0011. */
+  category: ProductCategory;
+  episode: number | null;
+  sample_path: string | null;
+  sample_label: string | null;
+};
 export type PostRow = Post & { created_at: string; updated_at: string };
 export type PersonRow = Person & { asset_key: string | null; photo_alt: string | null; phases: number[] };
 export type MediaRow = MediaItem & { kind: NonNullable<MediaItem["kind"]>; thumbnail_alt: string | null };
@@ -364,6 +375,37 @@ export async function uploadImage(file: File, folder: string): Promise<Result<{ 
   const path = `${folder.replace(/^\/+|\/+$/g, "")}/${storageName(file, IMAGE_RULES)}`;
   const contentType = canonicalType(file, IMAGE_RULES)!;
   const r = await run(() => sb().storage.from(IMAGE_BUCKET).upload(path, file, { contentType, upsert: false, cacheControl: "31536000" }));
+  if (r.error !== null) return { data: null, error: r.error };
+  return { data: { path, url: publicUrl(path) }, error: null };
+}
+
+/** 0011. A free sample: one PDF in the PUBLIC bucket, up to its 10 MB limit. */
+export const SAMPLE_RULES = {
+  types: { "application/pdf": "pdf" } as Record<string, string>,
+  maxBytes: 10 * 1024 * 1024,
+  accept: ".pdf,application/pdf",
+  label: "PDF, up to 10 MB",
+};
+
+/** Null when the sample is acceptable, otherwise the reason. */
+export function validateSample(file: File): string | null {
+  if (!canonicalType(file, SAMPLE_RULES)) return "A free sample must be a PDF file.";
+  if (file.size > SAMPLE_RULES.maxBytes) return `That file is ${formatBytes(file.size)}. The limit is 10 MB.`;
+  return null;
+}
+
+/**
+ * Uploads a free sample PDF to public-media under samples/. Anyone can open
+ * it, which is the point. Returns the storage path (store it in
+ * products.sample_path) and its public URL.
+ */
+export async function uploadSample(file: File, stem: string): Promise<Result<{ path: string; url: string }>> {
+  const invalid = validateSample(file);
+  if (invalid) return { data: null, error: invalid };
+  const path = `samples/${storageName(file, SAMPLE_RULES, `${stem || "product"}-sample`)}`;
+  const r = await run(() =>
+    sb().storage.from(IMAGE_BUCKET).upload(path, file, { contentType: "application/pdf", upsert: false, cacheControl: "31536000" }),
+  );
   if (r.error !== null) return { data: null, error: r.error };
   return { data: { path, url: publicUrl(path) }, error: null };
 }

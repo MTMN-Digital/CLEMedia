@@ -55,6 +55,20 @@
   border-radius: 2px;
   background: var(--color-paper-3);
 }
+/* 0011. A product with no artwork: its title on the blank sheet. */
+.cat-cover-blank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 8%;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
 .cat-cover img {
   display: block;
   width: 100%;

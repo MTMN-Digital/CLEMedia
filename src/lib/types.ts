@@ -77,7 +77,18 @@ export interface Product {
   thumbnail_alt?: string | null;
   created_at?: string;
   updated_at?: string;
+  /** 0011. Which shelf it sits on. A bundle sells no file of its own. */
+  category?: ProductCategory;
+  /** 0011. Episode number. Null on the whole-series bundle. */
+  episode?: number | null;
+  /** 0011. Free sample PDF: a path in public-media (under samples/). */
+  sample_path?: string | null;
+  /** 0011. Optional wording for the free sample button. */
+  sample_label?: string | null;
 }
+
+/** 0011. products.category. */
+export type ProductCategory = "colouring" | "learning" | "bundle" | "activity";
 
 /** Admin read only. Written by the Stripe webhook through the service role. */
 export interface Order {
@@ -93,6 +104,8 @@ export interface Order {
   currency: string | null;
   stripe_session_id: string;
   created_at: string;
+  /** 0011. A bundle order: the product ids it unlocked at purchase. */
+  includes?: string[] | null;
 }
 
 export type EnquiryRoute = "press" | "educator" | "partnership" | "notify" | "general";

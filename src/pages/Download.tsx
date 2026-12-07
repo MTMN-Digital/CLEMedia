@@ -47,12 +47,18 @@ import { SITE } from "@/lib/site";
    the one link.
    ========================================================================== */
 
+/** 0011. One file the order unlocks: one for a product, several for a bundle. */
+interface DownloadFile {
+  url: string;
+  title: string;
+}
+
 type ErrorCode = "exhausted" | "server_error" | "not_found" | "expired";
 
 type State =
   | { k: "loading" }
   | { k: "pending" }
-  | { url: string; used: number; expiresAt?: string; k: "ready"; allowed: number; title: string }
+  | { title: string; expiresAt?: string; k: "ready"; url: string; allowed: number; files: DownloadFile[]; missing: number; used: number }
   | { k: "error"; code: ErrorCode };
 
 const ERROR_CODES: ErrorCode[] = ["not_found", "expired", "exhausted", "server_error"];
@@ -133,6 +139,9 @@ export default function Download() {
   const readyUsedOf = t("download.ready.used.of");
   const readySuffix = t("download.ready.suffix");
   const readyButton = t("download.ready.button");
+  const filesLabel = t("download.bundle.files.label");
+  const filesWord = t("download.ready.files.v");
+  const missingLine = t("download.bundle.missing");
   const seoTitle = t("download.seo.title");
   const seoDescription = t("download.seo.description");
   const errLabel = t("download.error.docket.label");
@@ -191,6 +200,9 @@ export default function Download() {
         used: d.downloadsUsed,
         allowed: d.downloadsAllowed,
         expiresAt: d.expiresAt,
+        /* An API from before bundles sends `url` and `title` only. */
+        files: Array.isArray(d.files) && d.files.length ? d.files : [{ title: d.title, url: d.url }],
+        missing: typeof d.missing === "number" ? d.missing : 0,
       });
     } catch {
       setState({ k: "error", code: "server_error" });
@@ -201,6 +213,10 @@ export default function Download() {
     void fetchLink();
   }, [fetchLink]);
 
+
+  /* Which note on opening the file applies: the PDF one only when every
+     file is a PDF, otherwise the zip one. */
+  const allPdf = state.k === "ready" && state.files.every((f) => fileFormat(f.url) === "pdf");
 
   return (
     <>
@@ -233,12 +249,44 @@ export default function Download() {
             title={`${state.title}${readySuffix ? ` ${readySuffix}` : ""}`}
             titleKey="download.ready.suffix"
             actions={
-              <Btn href={state.url} size="large" className="w-full justify-center sm:w-auto" block="download.ready.button">
-                {readyButton ? `${readyButton} ` : ""}{state.title}
-                <IconDownload size={19} />
-              </Btn>
+              state.files.length === 1 && !state.missing ? (
+                <Btn href={state.files[0].url} size="large" className="w-full justify-center sm:w-auto" block="download.ready.button">
+                  {readyButton ? `${readyButton} ` : ""}{state.title}
+                  <IconDownload size={19} />
+                </Btn>
+              ) : undefined
             }
           />
+          {/* 0011. A bundle: one button per file, each with its title,
+              before anything else, as the single button is for one file. */}
+          {(state.files.length > 1 || state.missing > 0) && (
+            <Section pad={["close", "close"]}>
+              <Container width="wide">
+                {filesLabel && (
+                  <p data-cms-block="download.bundle.files.label" className="font-mono text-[14px] uppercase tracking-[0.12em] text-body">
+                    {filesLabel}
+                  </p>
+                )}
+                <ul className={`${filesLabel ? "mt-3 " : ""}max-w-[56rem] border-t-[1.5px] border-rule`}>
+                  {state.files.map((f, i) => (
+                    <li key={`${i}-${f.title}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b-[1.5px] border-rule py-4">
+                      <span className="min-w-0 text-[17px] font-semibold leading-[1.4] text-ink">{f.title}</span>
+                      <Btn href={f.url} className="w-full justify-center sm:w-auto" block="download.ready.button">
+                        {readyButton || f.title}
+                        <span className="sr-only">{readyButton ? ` ${f.title}` : ""}</span>
+                        <IconDownload size={17} />
+                      </Btn>
+                    </li>
+                  ))}
+                </ul>
+                {state.missing > 0 && missingLine && (
+                  <p role="alert" data-cms-block="download.bundle.missing" className="t-body mt-5 max-w-[56ch] font-semibold text-red-deep">
+                    {missingLine}
+                  </p>
+                )}
+              </Container>
+            </Section>
+          )}
           <Section pad={["close", "normal"]}>
             <Container width="wide">
               <div className={BODY_GRID}>
@@ -249,9 +297,9 @@ export default function Download() {
                     </Lede>
                   )}
 
-                  {(fileFormat(state.url) === "pdf" ? readyPdf : readyZip) && (
-                    <p data-cms-block={fileFormat(state.url) === "pdf" ? "download.ready.pdf" : "download.ready.zip"} className="t-body mt-6 max-w-[46ch] text-body">
-                      {fileFormat(state.url) === "pdf" ? readyPdf : readyZip}
+                  {(allPdf ? readyPdf : readyZip) && (
+                    <p data-cms-block={allPdf ? "download.ready.pdf" : "download.ready.zip"} className="t-body mt-6 max-w-[46ch] text-body">
+                      {allPdf ? readyPdf : readyZip}
                     </p>
                   )}
 
@@ -279,7 +327,9 @@ export default function Download() {
                     blocks={{ label: "download.ready.docket.label", foot: "download.ready.docket.foot" }}
                     rows={[
                       { k: readyFile, v: state.title },
-                      { k: readyFormat, v: formatLabel(fileFormat(state.url)) },
+                      state.files.length > 1
+                        ? { k: readyFormat, v: `${state.files.length}${filesWord ? ` ${filesWord}` : ""}` }
+                        : { k: readyFormat, v: formatLabel(fileFormat(state.url)) },
                       ...(expiryLabel(state.expiresAt)
                         ? [{ k: readyUntil, v: expiryLabel(state.expiresAt) as string, strong: true }]
                         : [{ k: readyForK, v: readyForV, strong: true }]),

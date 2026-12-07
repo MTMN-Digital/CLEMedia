@@ -1,36 +1,44 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  pathFromPublicUrl,
-  getRow,
-  FILE_BUCKET,
-  insertRow,
-  type ProductRow,
   countRows,
-  removeFile,
-  IMAGE_BUCKET,
   updateRow,
+  formatEuro,
+  type EpisodeRow,
+  type ProductRow,
+  FILE_BUCKET,
+  removeFile,
+  listRows,
+  pathFromPublicUrl,
+  insertRow,
   deleteRow,
+  getRow,
+  IMAGE_BUCKET,
+  useLoad,
 } from "@/lib/admin";
+import type { ProductCategory } from "@/lib/types";
+import { SampleUpload } from "./SampleUpload";
+import { episodeLabel, CATEGORY_ORDER, bundleIncludes, CATEGORY_LABEL } from "./categories";
 import {
-  slugError,
-  Notice,
-  type ImageValue,
-  AdminButton,
-  useToast,
-  TextArea,
-  FileUpload,
-  PriceField,
   TextInput,
-  imageError,
-  SlugField,
-  SaveBar,
-  useConfirm,
-  PageHeader,
   Wizard,
-  ImageUpload,
-  useSaveState,
+  useToast,
+  FileUpload,
+  Notice,
+  TextArea,
+  PriceField,
   Segmented,
+  SaveBar,
+  ImageUpload,
+  AdminButton,
+  slugError,
+  type ImageValue,
+  SlugField,
+  Select,
+  PageHeader,
+  useSaveState,
+  useConfirm,
+  imageError,
 } from "@/components/admin/kit";
 
 /* ============================================================================
@@ -45,11 +53,23 @@ import {
    Publishing needs a file. A product can be saved hidden with no file while
    the zip is being finished, but it cannot be put on the shop with nothing
    behind the Buy button, and the field says so before the save is tried.
+
+   0011: every product sits on a shelf (category) and belongs to an episode.
+   A bundle has no file of its own: buying it unlocks the files of the
+   products it includes, which the form lists (read only) with their combined
+   price. A per-episode bundle includes that episode's products; a "Whole
+   series" bundle (no episode) includes every product that is not a bundle.
+   Any product may carry a free sample PDF, stored publicly.
    ========================================================================== */
 
 type Shelf = "hidden" | "published";
 
 interface Form {
+  category: ProductCategory;
+  /** Episode number; null is "Whole series" (bundles only) or not chosen yet. */
+  episode: number | null;
+  samplePath: string;
+  sampleLabel: string;
   cents: number | null;
   title: string;
   image: ImageValue | null;
@@ -59,7 +79,19 @@ interface Form {
   description: string;
 }
 
-const EMPTY: Form = { title: "", slug: "", description: "", cents: null, image: null, filePath: "", shelf: "hidden" };
+const EMPTY: Form = {
+  category: "activity",
+  episode: null,
+  samplePath: "",
+  sampleLabel: "",
+  title: "",
+  slug: "",
+  description: "",
+  cents: null,
+  image: null,
+  filePath: "",
+  shelf: "hidden",
+};
 
 function fromRow(p: ProductRow): Form {
   return {
@@ -70,6 +102,10 @@ function fromRow(p: ProductRow): Form {
     image: p.thumbnail ? { url: p.thumbnail, alt: p.thumbnail_alt ?? "" } : null,
     filePath: p.file_path,
     shelf: p.active ? "published" : "hidden",
+    category: p.category ?? "activity",
+    episode: p.episode ?? null,
+    samplePath: p.sample_path ?? "",
+    sampleLabel: p.sample_label ?? "",
   };
 }
 
@@ -81,8 +117,10 @@ function problems(f: Form) {
     slug: slugError(f.slug),
     price: f.cents == null ? "A price is required, for example 4.99." : null,
     image: imageError(f.image),
+    episode: f.category !== "bundle" && f.episode == null ? "Choose the episode this product is for." : null,
+    /* A bundle sells the files of the products it includes, never its own. */
     file:
-      f.shelf === "published" && !f.filePath
+      f.category !== "bundle" && f.shelf === "published" && !f.filePath
         ? "Upload the file before publishing, or keep the product hidden for now."
         : null,
   };
@@ -118,6 +156,11 @@ export function ProductEdit() {
     };
   }, [id]);
 
+  /* 0011: the episodes to choose from, and every product, so a bundle can
+     show what it will include. */
+  const episodes = useLoad(() => listRows("episodes", { order: [{ column: "number" }] }), []);
+  const products = useLoad(() => listRows("products", { order: [{ column: "sort_order" }, { column: "created_at" }] }), []);
+
   const set = (patch: Partial<Form>) => setForm((f) => (f ? { ...f, ...patch } : f));
   const dirty = form !== null && stored !== null && JSON.stringify(form) !== JSON.stringify(stored);
   const errs = form ? problems(form) : null;
@@ -133,6 +176,10 @@ export function ProductEdit() {
       return;
     }
     const values: Partial<ProductRow> = {
+      category: form.category,
+      episode: form.episode,
+      sample_path: form.samplePath || null,
+      sample_label: form.sampleLabel.trim() || null,
       title: form.title.trim(),
       slug: form.slug,
       description: form.description.trim() || null,
@@ -144,6 +191,7 @@ export function ProductEdit() {
       active: form.shelf === "published",
     };
     const oldPath = stored?.filePath ?? "";
+    const oldSample = stored?.samplePath ?? "";
     await save.run(async () => {
       const r = isNew ? await insertRow("products", values) : await updateRow("products", id as string, values);
       if (r.error !== null) return { error: r.error };
@@ -151,6 +199,7 @@ export function ProductEdit() {
          it, so it is tidied away. Best effort: a leftover object costs
          nothing a buyer can see. */
       if (oldPath && oldPath !== r.data.file_path) void removeFile(FILE_BUCKET, oldPath);
+      if (oldSample && oldSample !== (r.data.sample_path ?? "")) void removeFile(IMAGE_BUCKET, oldSample);
       const f = fromRow(r.data);
       setForm(f);
       setStored(f);
@@ -196,6 +245,7 @@ export function ProductEdit() {
     if (stored?.filePath) void removeFile(FILE_BUCKET, stored.filePath);
     const cover = stored?.image?.url ? pathFromPublicUrl(stored.image.url) : null;
     if (cover) void removeFile(IMAGE_BUCKET, cover);
+    if (stored?.samplePath) void removeFile(IMAGE_BUCKET, stored.samplePath);
     toast("Deleted");
     navigate("/admin/shop");
   }
@@ -240,7 +290,85 @@ export function ProductEdit() {
     );
   }
 
+  const isBundle = form.category === "bundle";
+  const episodeOptions = [
+    ...(isBundle ? [{ value: "series", label: "Whole series (every product)" }] : form.episode == null ? [{ value: "", label: "Choose an episode" }] : []),
+    ...(episodes.data ?? []).map((e: EpisodeRow) => ({ value: String(e.number), label: `Episode ${e.number}: ${e.title}` })),
+  ];
+  /* A product saved with an episode the episodes table no longer lists still
+     shows its number rather than jumping to another. */
+  if (form.episode != null && !episodeOptions.some((o) => o.value === String(form.episode))) {
+    episodeOptions.push({ value: String(form.episode), label: `Episode ${form.episode}` });
+  }
+  const others = (products.data ?? []).filter((p) => p.id !== id);
+  const included = isBundle ? bundleIncludes(form.episode, others) : [];
+  const combined = included.reduce((sum, p) => sum + p.price_cents, 0);
+  const twin = !isBundle && form.episode != null ? others.find((p) => p.category === form.category && p.episode === form.episode) : undefined;
+
   const fields = {
+    kind: (
+      <>
+        <Segmented<ProductCategory>
+          label="Category"
+          value={form.category}
+          onChange={(v) => set({ category: v })}
+          options={CATEGORY_ORDER.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }))}
+        />
+        <Select
+          label="Episode"
+          value={form.episode == null ? (isBundle ? "series" : "") : String(form.episode)}
+          onChange={(v) => set({ episode: v === "series" || v === "" ? null : Number(v) })}
+          options={episodeOptions}
+          error={tried ? errs.episode : null}
+          hint={
+            isBundle
+              ? "A bundle for one episode includes that episode's products. Whole series includes every product."
+              : episodes.error
+                ? `The episode list could not load. ${episodes.error}`
+                : undefined
+          }
+        />
+        {twin && (
+          <Notice tone="info">
+            {twin.title} is already the {CATEGORY_LABEL[form.category].toLowerCase()} for episode {form.episode}. Both will show on the shop.
+          </Notice>
+        )}
+        {isBundle && (
+          <div className="adm-field">
+            <p className="field-label">What this bundle includes</p>
+            {products.loading && !products.data ? (
+              <p className="adm-muted" role="status">Loading the products</p>
+            ) : included.length === 0 ? (
+              <p className="adm-muted">
+                Nothing yet. Add {form.episode == null ? "some products" : `products for episode ${form.episode}`} and they are included automatically.
+              </p>
+            ) : (
+              <>
+                <ul className="shop-includes">
+                  {included.map((p) => (
+                    <li key={p.id}>
+                      <span>
+                        {p.title}
+                        <span className="adm-muted">
+                          {" "}
+                          {[CATEGORY_LABEL[p.category], episodeLabel(p), p.active ? null : "hidden"].filter(Boolean).join(", ")}
+                        </span>
+                      </span>
+                      <b>{formatEuro(p.price_cents)}</b>
+                    </li>
+                  ))}
+                </ul>
+                <p className="adm-muted">
+                  Bought one by one: <b>{formatEuro(combined)}</b>
+                  {form.cents != null && combined > form.cents ? `. This bundle saves the buyer ${formatEuro(combined - form.cents)}.` : "."}
+                  {" "}Buyers get the files of these products. Hidden ones are included too.
+                </p>
+              </>
+            )}
+          </div>
+        )}
+      </>
+    ),
     what: (
       <>
         <TextInput
@@ -278,12 +406,29 @@ export function ProductEdit() {
           folder="products"
           hint="The artwork shown on the shelf and on the product's page. JPG, PNG, WebP or AVIF, up to 10 MB."
         />
-        <FileUpload
-          path={form.filePath}
-          stem={form.slug || "product"}
-          onChange={(v) => set({ filePath: v.path })}
-          error={tried ? errs.file : null}
-        />
+        {isBundle ? (
+          <p className="adm-muted">
+            A bundle has no file of its own. Buyers get the files of every product it includes.
+          </p>
+        ) : (
+          <FileUpload
+            path={form.filePath}
+            stem={form.slug || "product"}
+            onChange={(v) => set({ filePath: v.path })}
+            error={tried ? errs.file : null}
+          />
+        )}
+        <SampleUpload path={form.samplePath} stem={form.slug || "product"} onChange={(v) => set({ samplePath: v })} />
+        {form.samplePath && (
+          <TextInput
+            label="Sample button wording"
+            value={form.sampleLabel}
+            onChange={(v) => set({ sampleLabel: v })}
+            optional
+            hint='Leave empty to use "Free sample".'
+            autoComplete="off"
+          />
+        )}
       </>
     ),
     shelf: (
@@ -317,11 +462,17 @@ export function ProductEdit() {
           finishLabel={form.shelf === "published" ? "Publish product" : "Save, hidden"}
           finishingLabel={form.shelf === "published" ? "Publishing" : "Saving"}
           steps={[
+            {
+              title: "Category and episode",
+              answer: [CATEGORY_LABEL[form.category], episodeLabel(form)].filter(Boolean).join(", "),
+              error: errs.episode,
+              body: fields.kind,
+            },
             { title: "What it is", answer: form.title, error: errs.title ?? errs.slug, body: fields.what },
             { title: "Price", answer: price, error: errs.price, body: fields.price },
             {
-              title: "Cover and file",
-              answer: [form.image && "Cover", form.filePath && "file"].filter(Boolean).join(" and ") || "Nothing yet",
+              title: isBundle ? "Cover and sample" : "Cover and file",
+              answer: [form.image && "Cover", form.filePath && "file", form.samplePath && "sample"].filter(Boolean).join(", ") || "Nothing yet",
               error: errs.image,
               body: fields.files,
             },
@@ -331,6 +482,8 @@ export function ProductEdit() {
               body: (
                 <>
                   <dl className="adm-review">
+                    <dt>Category</dt>
+                    <dd>{[CATEGORY_LABEL[form.category], episodeLabel(form)].filter(Boolean).join(", ")}</dd>
                     <dt>Title</dt>
                     <dd>{form.title}</dd>
                     <dt>Web address</dt>
@@ -340,7 +493,15 @@ export function ProductEdit() {
                     <dt>Cover</dt>
                     <dd>{form.image ? form.image.alt || "Uploaded" : "None yet"}</dd>
                     <dt>File</dt>
-                    <dd>{form.filePath ? form.filePath.split("/").pop() : "None yet, so it can only be saved hidden"}</dd>
+                    <dd>
+                      {isBundle
+                        ? `The files of ${included.length} ${included.length === 1 ? "product" : "products"}`
+                        : form.filePath
+                          ? form.filePath.split("/").pop()
+                          : "None yet, so it can only be saved hidden"}
+                    </dd>
+                    <dt>Free sample</dt>
+                    <dd>{form.samplePath ? form.samplePath.split("/").pop() : "None"}</dd>
                   </dl>
                   {fields.shelf}
                 </>
@@ -363,13 +524,18 @@ export function ProductEdit() {
         }}
       >
         <section className="adm-card adm-stack">
+          <h2 className="adm-h2">Category and episode</h2>
+          {fields.kind}
+        </section>
+
+        <section className="adm-card adm-stack">
           <h2 className="adm-h2">The product</h2>
           {fields.what}
           {fields.price}
         </section>
 
         <section className="adm-card adm-stack">
-          <h2 className="adm-h2">Cover and file</h2>
+          <h2 className="adm-h2">{isBundle ? "Cover and sample" : "Cover and file"}</h2>
           {fields.files}
         </section>
 

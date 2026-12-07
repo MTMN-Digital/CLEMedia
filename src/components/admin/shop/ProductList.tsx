@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { type ProductRow, listRows, reorderRows, useLoad, formatEuro } from "@/lib/admin";
 import { Tiles } from "./Tiles";
+import { CATEGORY_GROUP, episodeLabel, CATEGORY_ORDER } from "./categories";
 import "./shop.css";
 import {
   EmptyState,
@@ -51,13 +52,25 @@ export function ProductList() {
     if (load.data) setRows(load.data);
   }, [load.data]);
 
+  /* 0011: the list is grouped by shelf, in the order the shop shows them,
+     and a move stays inside its group. Saving writes the whole list in that
+     grouped order, so the running order inside each shelf is what the shop
+     shows. */
+  const groups = useMemo(
+    () =>
+      CATEGORY_ORDER.map((category) => ({
+        category,
+        rows: (rows ?? []).filter((r) => (r.category ?? "activity") === category),
+      })).filter((g) => g.rows.length > 0),
+    [rows],
+  );
+
   async function move(id: string, dir: -1 | 1) {
     if (!rows) return;
-    const ids = moveId(
-      rows.map((r) => r.id),
-      id,
-      dir,
-    );
+    const ids = groups.flatMap((g) => {
+      const gids = g.rows.map((r) => r.id);
+      return gids.includes(id) ? moveId(gids, id, dir) : gids;
+    });
     const byId = new Map(rows.map((r) => [r.id, r]));
     setRows(ids.map((i) => byId.get(i) as ProductRow));
     setMoving(true);
@@ -117,9 +130,13 @@ export function ProductList() {
         />
       )}
 
-      {rows && rows.length > 0 && (
-        <ul className="shop-grid" aria-label="Products, in the order the shop shows them">
-          {rows.map((p, i) => {
+      {rows && rows.length > 0 && groups.map((g) => (
+        <section key={g.category} className="shop-group" aria-labelledby={`shop-group-${g.category}`}>
+        <h2 className="shop-group__h" id={`shop-group-${g.category}`}>
+          {CATEGORY_GROUP[g.category]} <span>{g.rows.length}</span>
+        </h2>
+        <ul className="shop-grid" aria-label={`${CATEGORY_GROUP[g.category]}, in the order the shop shows them`}>
+          {g.rows.map((p, i) => {
             const s = stats.per.get(p.id) ?? { n: 0, cents: 0 };
             return (
               <li key={p.id}>
@@ -153,11 +170,12 @@ export function ProductList() {
                     </div>
                     <div className="shop-card__foot">
                       <AdminLinkButton to={`/admin/shop/${p.id}`}>Edit</AdminLinkButton>
-                      {!p.file_path && <span className="shop-pill" data-warn="">No file yet</span>}
+                      {episodeLabel(p) && <span className="shop-pill" data-off="">{episodeLabel(p)}</span>}
+                      {!p.file_path && p.category !== "bundle" && <span className="shop-pill" data-warn="">No file yet</span>}
                       <MoveButtons
                         label={p.title}
                         first={i === 0}
-                        last={i === rows.length - 1}
+                        last={i === g.rows.length - 1}
                         disabled={moving}
                         onUp={() => void move(p.id, -1)}
                         onDown={() => void move(p.id, 1)}
@@ -169,7 +187,8 @@ export function ProductList() {
             );
           })}
         </ul>
-      )}
+        </section>
+      ))}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import Stripe from "stripe";
 import { json, requireEnv, sendNotice, adminClient } from "./_lib/admin.js";
+import { bundleIncludes, type IncludedProduct } from "./_lib/bundle.js";
 
 /**
  * Stripe signs the exact bytes it sent, so the body must reach constructEvent
@@ -75,6 +76,24 @@ export async function POST(request: Request) {
       return json({ received: true, ignored: "no product_id" });
     }
 
+    /* What was bought. A bundle unlocks other products' files, so the list
+       of what it includes is worked out here, once, and stored on the order
+       (orders.includes, migration 0011). The download reads that snapshot,
+       so later catalogue changes never change what this buyer gets.
+
+       A database without 0011 has no `category` column; that read fails and
+       the order is written as an ordinary one, exactly as before. */
+    let product: { title: string; episode?: number | null; category?: string } | null = null;
+    {
+      const full = await supabase.from("products").select("title, category, episode").eq("id", productId).maybeSingle();
+      if (!full.error) product = full.data;
+      else product = (await supabase.from("products").select("title").eq("id", productId).maybeSingle()).data;
+    }
+    let included: IncludedProduct[] | null = null;
+    if (product?.category === "bundle") {
+      included = await bundleIncludes(supabase, { episode: product.episode ?? null });
+    }
+
     const payerEmail = session.customer_details?.email ?? session.customer_email ?? null;
     const { error } = await supabase.from("orders").insert({
       stripe_session_id: session.id,
@@ -95,6 +114,7 @@ export async function POST(request: Request) {
          without the Article 16(m) acknowledgement. Kept on the order because
          the trader is the one who has to be able to show consent was given. */
       withdrawal_consent_at: session.metadata?.withdrawal_consent_at ?? null,
+      ...(included ? { includes: included.map((p) => p.id) } : {}),
     });
 
     // A unique violation means a concurrent delivery won the race. Still fine.
@@ -104,7 +124,6 @@ export async function POST(request: Request) {
        sends, so a Stripe retry never emails twice. Goes to the enquiries
        inbox, and also to ORDER_NOTIFY_TO once that is set. */
     if (!error) {
-      const { data: product } = await supabase.from("products").select("title").eq("id", productId).maybeSingle();
       const amount = session.amount_total == null ? "unknown" : `${(session.amount_total / 100).toFixed(2)} ${(session.currency ?? "").toUpperCase()}`;
       await sendNotice({
         to: [process.env.ENQUIRY_NOTIFY_TO, process.env.ORDER_NOTIFY_TO],
@@ -116,6 +135,7 @@ export async function POST(request: Request) {
           `Buyer email: ${payerEmail ?? "Not given"}`,
           `Time: ${new Date((session.created ?? Date.now() / 1000) * 1000).toISOString()}`,
           `Stripe session: ${session.id}`,
+          ...(included ? ["", "Bundle includes:", ...included.map((p) => `- ${p.title}`)] : []),
         ].join("\n"),
       });
     }

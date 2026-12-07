@@ -38,9 +38,18 @@ export function bookCount(p: Product): string {
   return formatLabel(fileFormat(p.file_path));
 }
 
-export function Shelf({ products }: { products: Product[] }) {
+export function Shelf({
+  products,
+  meta,
+  className = "",
+}: {
+  products: Product[];
+  /** 0011. What follows the price on a tag; the book count by default. */
+  meta?: (p: Product) => string;
+  className?: string;
+}) {
   return (
-    <Settle as="ul" className="cat-shelf">
+    <Settle as="ul" className={`cat-shelf ${className}`.trim()}>
       {products.map((p, i) => (
         <li key={p.id} style={{ "--i": i } as CSSProperties}>
           <Link to={`/shop/${p.slug}`} className="cat-item">
@@ -48,7 +57,7 @@ export function Shelf({ products }: { products: Product[] }) {
             <span className="cat-tag">
               <span className="cat-tag-title">{p.title}</span>
               <span className="cat-tag-meta">
-                {formatPrice(p.price_cents, p.currency)} · {bookCount(p)}
+                {formatPrice(p.price_cents, p.currency)} · {(meta ?? bookCount)(p)}
               </span>
             </span>
           </Link>

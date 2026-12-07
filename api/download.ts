@@ -50,13 +50,25 @@ export async function GET(request: Request) {
   try {
     const supabase = adminClient();
 
-    const lookup = supabase
-      .from("orders")
-      .select("id, product_id, expires_at, download_count, max_downloads");
-    const { data: order } = await (token
-      ? lookup.eq("download_token", token)
-      : lookup.eq("stripe_session_id", session)
-    ).maybeSingle();
+    /* `includes` arrived with 0011 (bundles). A database without it fails
+       the wider select, so the 0001 columns are read instead and every order
+       is an ordinary one. */
+    type OrderLookup = {
+      product_id: string;
+      includes?: string[] | null;
+      max_downloads: number;
+      download_count: number;
+      id: string;
+      expires_at: string;
+    };
+    const find = async (columns: string) => {
+      const lookup = supabase.from("orders").select(columns);
+      return (token ? lookup.eq("download_token", token) : lookup.eq("stripe_session_id", session as string)).maybeSingle<OrderLookup>();
+    };
+    let found = await find("id, product_id, expires_at, download_count, max_downloads, includes");
+    if (found.error) found = await find("id, product_id, expires_at, download_count, max_downloads");
+    if (found.error) throw found.error;
+    const order = found.data;
 
     /* A session with no order yet is not a missing order: the webhook that
        writes it is asynchronous and the buyer's redirect regularly beats it.
@@ -90,12 +102,53 @@ export async function GET(request: Request) {
     if (productErr) throw productErr;
     if (!product) return json({ error: "not_found" }, 404);
 
-    const { data: signed, error: signErr } = await supabase.storage
-      .from("product-files")
-      .createSignedUrl(product.file_path, SIGNED_URL_SECONDS, { download: true });
+    /* What this order unlocks. An ordinary order: its own file. A bundle
+       order: the files of the products snapshotted on orders.includes at
+       purchase, in that order, read from the products as they are now (so a
+       replaced file is the new one). An included product with no file, or
+       one since deleted, is skipped rather than failing the whole order. */
+    let sources: { title: string; file_path: string }[];
+    if (order.includes?.length) {
+      const { data: parts, error: partsErr } = await supabase
+        .from("products")
+        .select("id, title, file_path")
+        .in("id", order.includes);
+      if (partsErr) throw partsErr;
+      const byId = new Map((parts ?? []).map((p) => [p.id as string, p]));
+      sources = order.includes
+        .map((id) => byId.get(id))
+        .filter((p): p is { title: string; id: string; file_path: string } => Boolean(p?.file_path));
+    } else {
+      sources = product.file_path ? [product] : [];
+    }
+    if (!sources.length) return json({ error: "not_found" }, 404);
 
-    if (signErr || !signed) throw signErr ?? new Error("Could not sign URL");
+    /* One file that cannot be signed (a missing or renamed object) must not
+       keep a bundle buyer from all the others: those are handed over and the
+       failure is logged and counted in `missing`, which the page reports. An
+       ordinary order, or a bundle where nothing signs, is a server error as
+       before, and the allowance is not spent. */
+    const files: { url: string; title: string }[] = [];
+    let missing = 0;
+    for (const src of sources) {
+      const { data: signed, error: signErr } = await supabase.storage
+        .from("product-files")
+        .createSignedUrl(src.file_path, SIGNED_URL_SECONDS, { download: true });
+      if (signErr || !signed) {
+        if (sources.length === 1) throw signErr ?? new Error("Could not sign URL");
+        console.error("bundle file could not be signed", order.id, src.file_path, signErr);
+        missing += 1;
+        continue;
+      }
+      files.push({ title: src.title, url: signed.signedUrl });
+    }
+    if (!files.length) throw new Error("No file in this order could be signed");
 
+    /* THE DOWNLOAD COUNT IS PER VISIT, NOT PER FILE. One call here signs
+       every file the order unlocks and spends one of the five downloads,
+       whether the order is one product or a bundle of eighteen. So "five
+       downloads" means five visits to the page for every buyer, and a bundle
+       buyer is never punished for having more files to save. */
     /* Counted only once the URL has actually been issued, and counted with the
        value we read as a condition.
        
@@ -114,8 +167,13 @@ export async function GET(request: Request) {
     if (!counted?.length) return json({ error: "exhausted" }, 429);
 
     return json({
-      url: signed.signedUrl,
+      /* `url` and `title` stay for a single file; `files` lists every file
+         (one entry for an ordinary order). */
+      url: files[0].url,
       title: product.title,
+      files,
+      missing,
+      bundle: Boolean(order.includes?.length),
       downloadsUsed: order.download_count + 1,
       downloadsAllowed: order.max_downloads,
       expiresAt: order.expires_at,

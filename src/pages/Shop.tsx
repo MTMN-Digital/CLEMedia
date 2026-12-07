@@ -5,12 +5,12 @@ import { TLink } from "@/components/shop/bits";
 import { CmsSlot } from "@/components/CmsSlot";
 import { IconExternal, IconArrow } from "@/components/icons";
 import { Shelf, ShelfComing } from "@/components/shop/Shelf";
-import { fileFormat, formatLabel, formatPrice, useProducts } from "@/components/shop/catalogue";
+import { fileFormat, categoryOf, bundleParts, useProducts, formatLabel, formatPrice } from "@/components/shop/catalogue";
 import { COPY } from "@/components/shop/copy";
 import { REFUSAL_ITEMS } from "@/components/shop/lists";
 import { useList, useSectionHidden, useSetting, useBlock } from "@/lib/content";
 import { BOOKS_STATEMENT, BOOKS_CREDIT } from "@/lib/books";
-import type { Product, AppSetting } from "@/lib/types";
+import type { Product, AppSetting, ProductCategory } from "@/lib/types";
 import { SITE, APP_LAUNCHED } from "@/lib/site";
 import "@/components/shop/catalogue.css";
 
@@ -79,6 +79,55 @@ function statusLine(rows: Product[]): string {
   return [`${n} ${n === 1 ? "pack" : "packs"}`, price, format].filter(Boolean).join(" · ");
 }
 
+/* 0011. The shelves, in the order the page shows them. Each has its own
+   heading and intro block and its own registry section, so the editor can
+   reword or hide one shelf without touching the others. */
+const SHELVES: { section: string; heading: string; intro: string; category: ProductCategory }[] = [
+  { category: "colouring", section: "Colouring books", heading: "shelf.colouring.heading", intro: "shelf.colouring.intro" },
+  { category: "activity", section: "Activity books", heading: "shelf.activity.heading", intro: "shelf.activity.intro" },
+  { category: "learning", section: "Offline learning experiences", heading: "shelf.learning.heading", intro: "shelf.learning.intro" },
+  { category: "bundle", section: "Bundles", heading: "shelf.bundle.heading", intro: "shelf.bundle.intro" },
+];
+
+/** Per-episode bundles by episode, then the whole-series bundle; other
+ *  shelves keep the admin's running order. */
+function shelfRows(all: Product[], category: ProductCategory): Product[] {
+  const rows = all.filter((p) => categoryOf(p) === category);
+  if (category !== "bundle") return rows;
+  const ep = (p: Product) => (p.episode == null ? Number.MAX_SAFE_INTEGER : p.episode);
+  return [...rows].sort((a, b) => ep(a) - ep(b));
+}
+
+/** One shelf: its heading and intro on the bench, then the covers. Renders
+ *  nothing when it has no products or the editor hid it. */
+function ShelfBlock({
+  shelf,
+  children,
+  first,
+}: {
+  children: ReactNode;
+  first: boolean;
+  shelf: (typeof SHELVES)[number];
+}) {
+  const heading = useBlock("shop", shelf.heading, COPY[shelf.heading]);
+  const intro = useBlock("shop", shelf.intro, COPY[shelf.intro]);
+  return (
+    <div className={first ? "" : "mt-16 sm:mt-24"}>
+      {heading && (
+        <h2 data-cms-block={shelf.heading} className="t-h3 max-w-[24ch]">
+          {heading}
+        </h2>
+      )}
+      {intro && (
+        <p data-cms-block={shelf.intro} className={`t-body max-w-[52ch] ${heading ? "mt-2" : ""}`}>
+          {intro}
+        </p>
+      )}
+      <div className={heading || intro ? "mt-8" : ""}>{children}</div>
+    </div>
+  );
+}
+
 export default function Shop() {
   const { launched } = useSetting("app", APP_DEFAULT);
   const products = useProducts();
@@ -88,6 +137,13 @@ export default function Shop() {
   const hideBuying = useSectionHidden("shop", "How buying works");
   const hideNothing = useSectionHidden("shop", "When nothing shows");
   const hideClosing = useSectionHidden("shop", "Closing");
+  const hiddenShelves = {
+    colouring: useSectionHidden("shop", "Colouring books"),
+    activity: useSectionHidden("shop", "Activity books"),
+    learning: useSectionHidden("shop", "Offline learning experiences"),
+    bundle: useSectionHidden("shop", "Bundles"),
+  } as Record<ProductCategory, boolean>;
+  const bundleItems = useBlock("shop", "shelf.bundle.items", COPY["shelf.bundle.items"]);
   const c = {
     label: useBlock("shop", "shelf.label", COPY["shelf.label"]),
     title: useBlock("shop", "shelf.title", COPY["shelf.title"]),
@@ -112,7 +168,7 @@ export default function Shop() {
      it failed, nothing about what is on sale. */
   const status =
     products.state === "ready"
-      ? statusLine(products.data)
+      ? statusLine(products.data.some((p) => categoryOf(p) !== "bundle") ? products.data.filter((p) => categoryOf(p) !== "bundle") : products.data)
       : products.state === "loading"
         ? c.statusLoading
         : products.state === "failed"
@@ -121,6 +177,14 @@ export default function Shop() {
   const statusKey = products.state === "loading" ? "status.loading" : products.state === "failed" ? "status.failed" : undefined;
 
   const shelved = true;
+  const shelves =
+    products.state === "ready"
+      ? SHELVES.filter((sh) => !hiddenShelves[sh.category])
+          .map((shelf) => ({ shelf, rows: shelfRows(products.data, shelf.category) }))
+          .filter((x) => x.rows.length > 0)
+      : [];
+  /* The bench renders only when it has something on it. */
+  const benchHasContent = products.state === "ready" ? shelves.length > 0 : !hiddenShelves.activity;
 
   /* A hidden block or section leaves nothing behind: each part below renders
      only when it has words, and a Section only when one part does. */
@@ -171,10 +235,33 @@ export default function Shop() {
           (cream and tan) read as printed things on a surface. Six empty
           slots while the catalogue answers; nothing at all when it has
           nothing or failed. ═══ */}
-      {shelved && !hideShelf && (
+      {shelved && !hideShelf && benchHasContent && (
         <Section className="bench" pad="normal" labelledBy="shop-h">
           <Container width="wide">
-            {products.state === "ready" ? <Shelf products={products.data} /> : products.state === "loading" ? <ShelfComing pending coming={c.coming} /> : <ShelfComing coming={c.coming} />}
+            {products.state === "ready" ? (
+              shelves.map(({ shelf, rows }, i) => (
+                <ShelfBlock key={shelf.category} shelf={shelf} first={i === 0}>
+                  <Shelf
+                    products={rows}
+                    meta={
+                      shelf.category === "bundle"
+                        ? (b) => {
+                            const n = bundleParts(b, products.data).length;
+                            return `${n}${bundleItems ? ` ${bundleItems}` : ""}`;
+                          }
+                        : undefined
+                    }
+                  />
+                </ShelfBlock>
+              ))
+            ) : hiddenShelves.activity ? null : (
+              /* While loading, and when nothing is on sale, the six activity
+                 books stand under their own heading, as they will once the
+                 shelf answers. */
+              <ShelfBlock shelf={SHELVES[1]} first>
+                {products.state === "loading" ? <ShelfComing pending coming={c.coming} /> : <ShelfComing coming={c.coming} />}
+              </ShelfBlock>
+            )}
           </Container>
         </Section>
       )}

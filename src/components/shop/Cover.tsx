@@ -51,7 +51,12 @@ export function Cover({
           </picture>
         ) : pic ? (
           <img src={pic.src} alt={pic.alt} loading={loading} decoding="async" />
-        ) : null}
+        ) : (
+          /* 0011. No artwork yet (a new colouring book, learning experience
+             or bundle): the title, set on the blank sheet, so the shelf never
+             shows an empty box. */
+          <span className="cat-cover-blank" aria-hidden="true">{product.title}</span>
+        )}
       </span>
     </Stage>
   );

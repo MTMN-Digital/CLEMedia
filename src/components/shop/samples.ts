@@ -116,8 +116,17 @@ const slugOf = (s: string) =>
  * "episode-03". Null when neither names one, in which case the row renders
  * exactly as the admin filled it and nothing static is added.
  */
-export function packFor(p: Pick<Product, "slug" | "title"> | null | undefined): EpisodePack | null {
+export function packFor(p: (Pick<Product, "slug" | "title"> & Partial<Pick<Product, "episode" | "category">>) | null | undefined): EpisodePack | null {
   if (!p) return null;
+  /* 0011. The bundled covers, sample pages and folder lines are the activity
+     book's. A colouring book, a learning experience or a bundle for the same
+     episode gets none of them; it shows what the admin uploaded. An activity
+     row that names its episode is matched on that number first. */
+  if (p.category && p.category !== "activity") return null;
+  if (p.episode != null) {
+    const byNumber = PACKS.find((pack) => pack.episode === p.episode);
+    if (byNumber) return byNumber;
+  }
   const hay = `${slugOf(p.slug ?? "")}-${slugOf(p.title ?? "")}`;
   for (const pack of PACKS) {
     if (hay.includes(slugOf(pack.title))) return pack;

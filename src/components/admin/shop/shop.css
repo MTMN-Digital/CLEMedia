@@ -33,6 +33,15 @@
 .shop-pill[data-off] { background: var(--grey-tint); color: var(--grey-tint-ink); }
 .shop-pill[data-warn] { background: var(--amber-tint); color: var(--amber-tint-ink); }
 
+/* 0011: a bundle's contents on the product form, and the shelf groups. */
+.shop-includes { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.shop-includes li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.shop-includes li > span { min-width: 0; overflow-wrap: anywhere; }
+.shop-includes b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.shop-group + .shop-group { margin-top: 28px; }
+.shop-group__h { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; font-family: var(--font-display); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.shop-group__h span { font-family: inherit; font-size: 13px; font-weight: 600; color: var(--dim); }
+
 /* Orders rows */
 .shop-buyer { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .shop-buyer__t { min-width: 0; }

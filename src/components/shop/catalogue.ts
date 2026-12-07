@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Product } from "@/lib/types";
+import type { Product, ProductCategory } from "@/lib/types";
 
 /* ============================================================================
    The catalogue read layer.
@@ -35,9 +35,62 @@ const COLUMNS =
  *  every public read tries COLUMNS first and falls back to these, with
  *  `thumbnail_alt` null and `sort_order` 0 (the shelf then runs newest first). */
 const COLUMNS_0001 = "id, title, slug, description, price_cents, currency, thumbnail, file_path, active, created_at";
+/** 0011: the shelf a product sits on, its episode and its free sample. */
+const COLUMNS_0011 = `${COLUMNS}, category, episode, sample_path, sample_label`;
+
+/** Widest first. A database a migration behind fails the wider read and
+ *  answers the next one. Ordering is applied by the caller. */
+const COLUMN_SETS = [COLUMNS_0011, COLUMNS, COLUMNS_0001];
 
 function withDefaults(row: Product): Product {
-  return { ...row, thumbnail_alt: row.thumbnail_alt ?? null, sort_order: row.sort_order ?? 0 };
+  return {
+    ...row,
+    thumbnail_alt: row.thumbnail_alt ?? null,
+    sort_order: row.sort_order ?? 0,
+    category: row.category ?? "activity",
+    episode: row.episode ?? null,
+    sample_path: row.sample_path ?? null,
+    sample_label: row.sample_label ?? null,
+  };
+}
+
+/* ─── Categories and bundles (0011) ──────────────────────────────────────── */
+
+/** The order the shop shows its shelves in. */
+export const CATEGORIES: ProductCategory[] = ["colouring", "activity", "learning", "bundle"];
+
+export function categoryOf(p: Product): ProductCategory {
+  return p.category ?? "activity";
+}
+
+/**
+ * The products a bundle unlocks, from the rows the page already has: every
+ * non-bundle product of the bundle's episode, or every one for the series
+ * bundle (episode null). Mirrors api/_lib/bundle.ts, which is what a purchase
+ * actually snapshots; the public site only sees products on sale, so a
+ * hidden product a bundle still unlocks is not listed here.
+ */
+export function bundleParts(bundle: Product, all: Product[]): Product[] {
+  const order = (c: ProductCategory) => CATEGORIES.indexOf(c);
+  return all
+    .filter((p) => categoryOf(p) !== "bundle" && (bundle.episode == null || p.episode === bundle.episode))
+    .sort(
+      (a, b) =>
+        (a.episode ?? 0) - (b.episode ?? 0) ||
+        order(categoryOf(a)) - order(categoryOf(b)) ||
+        (a.sort_order ?? 0) - (b.sort_order ?? 0),
+    );
+}
+
+/** The public URL of a product's free sample, or null. `sample_path` is a
+ *  path in the public-media bucket; a full URL is used as it is. */
+export function sampleUrl(p: Product): string | null {
+  const path = p.sample_path?.trim();
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/+$/, "");
+  if (!base) return null;
+  return `${base}/storage/v1/object/public/public-media/${path.split("/").map(encodeURIComponent).join("/")}`;
 }
 
 /**
@@ -104,19 +157,15 @@ export function useProducts(): Query<Product[]> {
         return;
       }
       // The running order set in the admin panel first; among products that
-      // were never reordered (sort_order 0), the newest stands first.
-      let { data, error }: { error: unknown; data: Product[] | null } = await supabase
-        .from("products")
-        .select(COLUMNS)
-        .eq("active", true)
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: false });
-      if (error) {
-        ({ data, error } = await supabase
-          .from("products")
-          .select(COLUMNS_0001)
-          .eq("active", true)
-          .order("created_at", { ascending: false }));
+      // were never reordered (sort_order 0), the newest stands first. The
+      // 0001 columns have no sort_order, so that read orders by age only.
+      let data: Product[] | null = null;
+      let error: unknown = null;
+      for (const cols of COLUMN_SETS) {
+        let q = supabase.from("products").select(cols).eq("active", true);
+        if (cols !== COLUMNS_0001) q = q.order("sort_order", { ascending: true });
+        ({ data, error } = (await q.order("created_at", { ascending: false })) as { error: unknown; data: Product[] | null });
+        if (!error) break;
       }
       if (!live) return;
       setQ(
@@ -151,19 +200,14 @@ export function useProduct(slug: string | undefined): Query<Product> {
       }
       // maybeSingle, not single: a slug that matches nothing is a 404 page,
       // not an error to log.
-      let { data, error }: { error: unknown; data: Product | null } = await supabase
-        .from("products")
-        .select(COLUMNS)
-        .eq("slug", slug)
-        .eq("active", true)
-        .maybeSingle();
-      if (error) {
-        ({ data, error } = await supabase
-          .from("products")
-          .select(COLUMNS_0001)
-          .eq("slug", slug)
-          .eq("active", true)
-          .maybeSingle());
+      let data: Product | null = null;
+      let error: unknown = null;
+      for (const cols of COLUMN_SETS) {
+        ({ data, error } = (await supabase.from("products").select(cols).eq("slug", slug).eq("active", true).maybeSingle()) as {
+          error: unknown;
+          data: Product | null;
+        });
+        if (!error) break;
       }
       if (!live) return;
       setQ(error ? { state: "failed" } : !data ? { state: "empty" } : { state: "ready", data: withDefaults(data as Product) });

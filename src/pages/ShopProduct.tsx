@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useParams } from "react-router-dom";
 import { Seo } from "@/components/Seo";
 import { Container, Section } from "@/components/ui";
 import { TLink, Btn, Kick, Lede } from "@/components/shop/bits";
@@ -8,7 +8,7 @@ import { Settle } from "@/components/Settle";
 import { type DocketRow, Docket } from "@/components/shop/Docket";
 import { Cover, coverPicture } from "@/components/shop/Cover";
 import { samplesFor, packFor } from "@/components/shop/samples";
-import { fileFormat, formatPrice, useProduct, formatLabel, paragraphs } from "@/components/shop/catalogue";
+import { formatPrice, useProducts, formatLabel, bundleParts, useProduct, categoryOf, sampleUrl, fileFormat, paragraphs } from "@/components/shop/catalogue";
 import { COPY } from "@/components/shop/copy";
 import { TERM_STRONG, TERM_ITEMS } from "@/components/shop/lists";
 import { useList, useBlock } from "@/lib/content";
@@ -54,9 +54,9 @@ import "@/components/shop/catalogue.css";
 /* True of every file in this shop. Stated as a docket so the promise and the
    receipt on /download are the same document. The format row is the one
    term that comes from the product. */
-function terms(format: null | "zip" | "pdf", items: { k: string; v: string }[], formatKey: string) {
+function terms(format: null | "zip" | "pdf", items: { k: string; v: string }[], formatKey: string, formatValue?: string) {
   return [
-    { k: formatKey, v: formatLabel(format) } as DocketRow,
+    { k: formatKey, v: formatValue || formatLabel(format) } as DocketRow,
     ...items.map((t, i) => ({ k: t.k, v: t.v, strong: TERM_STRONG.includes(i) })),
   ];
 }
@@ -67,6 +67,9 @@ export default function ShopProduct() {
   const { slug } = useParams();
   const [params] = useSearchParams();
   const q = useProduct(slug);
+  /* 0011. The shelf, for a bundle's list of what it includes and its saving.
+     A second read on a product page, used only when the product is a bundle. */
+  const all = useProducts();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /* Article 16(m) of the Consumer Rights Directive. Digital content delivered
@@ -109,6 +112,12 @@ export default function ShopProduct() {
     tickPrompt: useBlock("shop", "product.ack.prompt", COPY["product.ack.prompt"]),
     errStart: useBlock("shop", "product.error.start", COPY["product.error.start"]),
     errReach: useBlock("shop", "product.error.reach", COPY["product.error.reach"]),
+    sampleButton: useBlock("shop", "product.sample.button", COPY["product.sample.button"]),
+    sampleNote: useBlock("shop", "product.sample.note", COPY["product.sample.note"]),
+    bundleLabel: useBlock("shop", "product.bundle.label", COPY["product.bundle.label"]),
+    bundleSeparate: useBlock("shop", "product.bundle.separate", COPY["product.bundle.separate"]),
+    bundleSaving: useBlock("shop", "product.bundle.saving", COPY["product.bundle.saving"]),
+    bundleFormat: useBlock("shop", "product.bundle.format", COPY["product.bundle.format"]),
   };
   /* The withdrawal acknowledgement is the legal gate the checkout API
      requires, so it cannot be hidden: if it is, the original wording stays. */
@@ -241,6 +250,21 @@ export default function ShopProduct() {
   const pack = packFor(p);
   const cover = coverPicture(p);
   const samples = pack ? samplesFor(pack) : null;
+  const activity = categoryOf(p) === "activity";
+
+  /* 0011. A bundle lists what it includes (the products on sale that it
+     unlocks) and, when it is cheaper, what it saves against buying them one
+     by one. Prices are all from the rows; nothing here states one. */
+  const isBundle = categoryOf(p) === "bundle";
+  const parts = isBundle && all.state === "ready" ? bundleParts(p, all.data) : [];
+  const separate = parts.filter((x) => x.currency === p.currency).reduce((sum, x) => sum + x.price_cents, 0);
+  const saving = parts.length > 0 ? separate - p.price_cents : 0;
+
+  /* 0011. The free sample: a public PDF anyone may open. The product's own
+     button wording (set in the shop admin) wins over the page's default. */
+  const sample = sampleUrl(p);
+  const ownSampleLabel = p.sample_label?.trim() || "";
+  const sampleText = ownSampleLabel || c.sampleButton || COPY["product.sample.button"];
 
   /* What is in the folder: the pack's own file table when the row names its
      episode; otherwise the description's first paragraph when it is written
@@ -286,7 +310,10 @@ export default function ShopProduct() {
                   <div className="rounded-[2px] bg-paper-3 px-5 pt-5 pb-7 sm:px-8 sm:pt-8 sm:pb-10">
                     <Cover product={p} sizes={COVER_SIZES} priority />
                   </div>
-                  {(cover ? c.coverCaption || BOOKS_CREDIT : c.noCover) && (
+                  {/* The activity book's caption and credit belong to the
+                      activity books; another product's uploaded cover goes
+                      uncaptioned rather than being credited to the wrong book. */}
+                  {(cover ? activity && (c.coverCaption || BOOKS_CREDIT) : c.noCover) && (
                     <figcaption data-cms-block={cover ? "product.cover.caption" : "product.nocover"} className="mt-3 font-mono text-[13px] leading-[1.6] text-body sm:text-right">
                       {cover ? `${c.coverCaption}${c.coverCaption ? " " : ""}${BOOKS_CREDIT}` : c.noCover}
                     </figcaption>
@@ -308,6 +335,57 @@ export default function ShopProduct() {
               <p className="tnum mt-6 font-display text-[clamp(1.75rem,1.4rem+1.2vw,2.25rem)] leading-none text-ink">
                 {formatPrice(p.price_cents, p.currency)}
               </p>
+
+              {sample && (
+                <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+                  <a
+                    href={sample}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    download
+                    className="btn btn-quiet"
+                    data-cms-block={ownSampleLabel ? undefined : "product.sample.button"}
+                  >
+                    {sampleText}
+                    <IconDownload size={16} />
+                  </a>
+                  {c.sampleNote && (
+                    <span data-cms-block="product.sample.note" className="text-[14.5px] leading-[1.6] text-body">
+                      {c.sampleNote}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {parts.length > 0 && (
+                <div className="mt-8 max-w-[54ch]">
+                  {c.bundleLabel && <p data-cms-block="product.bundle.label" className="font-mono text-[14px] uppercase tracking-[0.12em] text-body">{c.bundleLabel}</p>}
+                  <ul className={`${c.bundleLabel ? "mt-3 " : ""}border-t-[1.5px] border-rule`}>
+                    {parts.map((x) => (
+                      <li key={x.id} className="flex items-baseline justify-between gap-4 border-b-[1.5px] border-rule py-3 text-[17px] leading-[1.5]">
+                        <Link to={`/shop/${x.slug}`} className="link-draw min-w-0 font-semibold text-ink">
+                          {x.title}
+                        </Link>
+                        <span className="tnum shrink-0 font-mono text-[14.5px] text-body">{formatPrice(x.price_cents, x.currency)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {saving > 0 && (
+                    <p className="tnum mt-4 flex flex-wrap gap-x-6 gap-y-1 font-mono text-[14.5px] leading-[1.6] text-body">
+                      {c.bundleSeparate && (
+                        <span data-cms-block="product.bundle.separate">
+                          {c.bundleSeparate} <s>{formatPrice(separate, p.currency)}</s>
+                        </span>
+                      )}
+                      {c.bundleSaving && (
+                        <span data-cms-block="product.bundle.saving" className="font-semibold text-ink">
+                          {c.bundleSaving} {formatPrice(saving, p.currency)}
+                        </span>
+                      )}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {folder && (
                 <div className="mt-8 max-w-[54ch]">
@@ -437,7 +515,7 @@ export default function ShopProduct() {
               </div>
               <Docket
                 label={c.docketLabel}
-                rows={terms(format, termItems, c.formatKey)}
+                rows={terms(format, termItems, c.formatKey, isBundle ? c.bundleFormat : undefined)}
                 blocks={{ label: "product.docket.label", rows: "product.terms" }}
                 foot={
                   c.docketFoot || c.wrongLine || c.contactLink ? (

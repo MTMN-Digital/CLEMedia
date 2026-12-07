@@ -136,4 +136,29 @@ export const COPY: Record<string, string> = {
   "download.ready.for.v": "24 hours",
   "download.ready.used.k": "Downloads used",
   "download.ready.used.of": "of",
+
+  /* 0011: the shelves on /shop, in the order they show. An empty default
+     shows nothing until written in the admin. */
+  "shelf.colouring.heading": "Colouring books",
+  "shelf.colouring.intro": "One colouring book for each episode.",
+  "shelf.activity.heading": "Activity books",
+  "shelf.activity.intro": "",
+  "shelf.learning.heading": "Offline learning experiences",
+  "shelf.learning.intro": "Games and activities to play away from the screen, one set for each episode.",
+  "shelf.bundle.heading": "Bundles",
+  "shelf.bundle.intro": "Everything for one episode, or for the whole series, at one price.",
+  "shelf.bundle.items": "items",
+
+  /* 0011: /shop/:slug, free samples and bundles. */
+  "product.sample.button": "Free sample",
+  "product.sample.note": "Free to download. No email, no sign-up.",
+  "product.bundle.label": "In this bundle",
+  "product.bundle.separate": "Bought one by one",
+  "product.bundle.saving": "You save",
+  "product.bundle.format": "One download for each item",
+
+  /* 0011: /download/:token for a bundle, one button per file. */
+  "download.bundle.files.label": "Your files",
+  "download.ready.files.v": "files",
+  "download.bundle.missing": "One or more files in this bundle could not be fetched just now. Try again in a moment, and if it keeps happening get in touch with your receipt.",
 };
