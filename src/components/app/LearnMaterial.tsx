@@ -148,7 +148,7 @@ export function LearnMaterial({
           its caption under it: a page is read, not browsed. */}
       <ul ref={pages.ref} className={`${pages.cls} mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2`}>
         {PAGES.map((p, i) => (
-          <li key={p.file}>
+          <li key={p.file} className="min-w-0">
             <Picture pic={p} sizes="(min-width: 1024px) 490px, (min-width: 640px) 45vw, 100vw" />
             {captions.length > 0 && (
               <p data-cms-block="learn.captions" className="mt-2.5 font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body">
@@ -157,12 +157,14 @@ export function LearnMaterial({
             )}
           </li>
         ))}
-        <li className="flex flex-col gap-5 sm:flex-row sm:items-start">
-          <div className="w-full sm:w-[62%] sm:shrink-0">
+        {/* The portrait page with its caption under it, like the three
+            above: beside it, an edited caption had a third of a column. */}
+        <li className="flex min-w-0 flex-col gap-4">
+          <div className="w-full sm:w-[62%]">
             <Picture pic={AWAY} sizes="(min-width: 1024px) 311px, (min-width: 640px) 28vw, 100vw" />
           </div>
           {awayCaption && (
-            <p data-cms-block="learn.away_caption" className="t-body max-w-[36ch] text-ink">
+            <p data-cms-block="learn.away_caption" className="t-body max-w-[44ch] text-ink">
               {awayCaption}
             </p>
           )}

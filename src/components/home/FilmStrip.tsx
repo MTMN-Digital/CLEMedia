@@ -173,21 +173,21 @@ export function FilmStrip({ episodes }: { episodes: Episode[] }) {
               wider than a phone. Hidden rather than wrapped: film margin print
               runs on one line or it is not film margin print. */}
           {edgeLong && (
-            <span className="edge-print hidden whitespace-nowrap font-mono uppercase sm:inline" data-cms-block="filmstrip.edge_long">
+            <span className="edge-print hidden min-w-0 truncate whitespace-nowrap font-mono uppercase sm:inline" data-cms-block="filmstrip.edge_long">
               {edgeLong}
             </span>
           )}
           {edgeShort && (
-            <span className="edge-print whitespace-nowrap font-mono uppercase sm:hidden" data-cms-block="filmstrip.edge_short">
+            <span className="edge-print min-w-0 truncate whitespace-nowrap font-mono uppercase sm:hidden" data-cms-block="filmstrip.edge_short">
               {edgeShort}
             </span>
           )}
-          <span className="frame-ticks h-3 flex-1" />
+          <span className="frame-ticks h-3 min-w-6 flex-1" />
           {/* Film margin print, so it reads as the stock's own numbering: the
               first frame on this reel over the number of frames. It was
               hardcoded "001 / 004" and silently said four after the reel went
               to six. */}
-          <span className="edge-print whitespace-nowrap font-mono">
+          <span className="edge-print shrink-0 whitespace-nowrap font-mono">
             {episodes[0]?.n ?? "001"} / {String(episodes.length).padStart(3, "0")}
           </span>
         </div>
@@ -215,9 +215,9 @@ export function FilmStrip({ episodes }: { episodes: Episode[] }) {
         </ul>
 
         <div className="filmstrip-head flex items-center gap-5 pb-2 pt-1" aria-hidden="true">
-          <span className="frame-ticks h-3 flex-1" />
+          <span className="frame-ticks h-3 min-w-6 flex-1" />
           {hint && (
-            <span className="edge-print whitespace-nowrap font-mono uppercase" data-cms-block="filmstrip.hint">{hint}</span>
+            <span className="edge-print min-w-0 truncate whitespace-nowrap font-mono uppercase" data-cms-block="filmstrip.hint">{hint}</span>
           )}
         </div>
         <span className="sprockets sprockets-bottom" aria-hidden="true" />

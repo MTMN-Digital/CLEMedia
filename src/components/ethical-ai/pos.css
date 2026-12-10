@@ -30,9 +30,9 @@
   font-size: 17px;
   line-height: 1.64;
   color: var(--color-ink);
-  white-space: nowrap;
 }
 .pos-table tbody td {
+  overflow-wrap: anywhere;
   font-size: 17px;
   line-height: 1.64;
   color: var(--color-body);
@@ -47,7 +47,6 @@
   .pos-table tr { display: block; }
   .pos-table thead { display: none; }
   .pos-table tr { border-bottom: 1.5px solid var(--color-rule); padding: 0.4rem 0 0.9rem; }
-  .pos-table tr:last-child { border-bottom: 0; }
   .pos-table tbody th,
   .pos-table tbody td {
     display: block;

@@ -294,9 +294,9 @@ export default function ShopProduct() {
 
       <Section labelledBy="product-h" pad={["normal", "tight"]}>
         <Container width="wide">
-          <p className="flex flex-wrap items-center gap-x-2 font-mono text-[14.5px] uppercase tracking-[0.14em] text-muted">
+          <p className="font-mono text-[14.5px] uppercase leading-[1.6] tracking-[0.14em] text-muted">
             {c.crumb && <TLink to="/shop" block="product.crumb">{c.crumb}</TLink>}
-            {c.crumb && <span aria-hidden="true">/</span>}
+            {c.crumb && <span aria-hidden="true" className="mx-2">/</span>}
             <span className="text-ink">{p.title}</span>
           </p>
 

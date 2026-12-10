@@ -191,7 +191,7 @@ export default function Home() {
             {(thesisHeading || thesisPull) && (
               <Wipe>
                 {thesisHeading && (
-                  <h2 id="thesis-h" className="t-display max-w-[21ch]" data-cms-block="thesis.heading">
+                  <h2 id="thesis-h" className="t-display break-words max-w-[21ch]" data-cms-block="thesis.heading">
                     {thesisHeading}
                   </h2>
                 )}
@@ -257,7 +257,7 @@ export default function Home() {
               page's real problem. */}
           {modelHeading && (
             <Wipe>
-              <h2 id="model-h" className="t-h2 max-w-[30ch]" data-cms-block="model.heading">
+              <h2 id="model-h" className="t-h2 break-words max-w-[30ch]" data-cms-block="model.heading">
                 {modelHeading}
               </h2>
             </Wipe>
@@ -405,7 +405,7 @@ export default function Home() {
               background was tried first and is not possible: unlike the CLÉ
               mark it is lit felt on felt, and a chroma key on it eats the
               letters. */}
-          <Wipe className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] lg:items-end">
+          <Wipe className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] lg:items-center">
             <div className="w-full max-w-[32rem]">
               <Stage backdrop rake ground="ledge" tilt={5} depth={0.6} light={-28}>
                 <div className="aspect-[3.1] overflow-hidden rounded-[var(--radius-sm)]">
@@ -420,8 +420,8 @@ export default function Home() {
               </Stage>
             </div>
             {(seriesHeading || seriesLead) && (
-              <div className="lg:pb-2">
-                {seriesHeading && <h2 id="series-h" className="t-h2 max-w-[16ch]" data-cms-block="series.heading">{seriesHeading}</h2>}
+              <div className="min-w-0 lg:pb-2">
+                {seriesHeading && <h2 id="series-h" className="t-h2 break-words max-w-[16ch]" data-cms-block="series.heading">{seriesHeading}</h2>}
                 {seriesLead && (
                   <p className={`t-lead max-w-[58ch] ${seriesHeading ? "mt-4" : ""}`} data-cms-block="series.lead">{seriesLead}</p>
                 )}
@@ -507,7 +507,7 @@ export default function Home() {
         <Container width="wide">
           {aiHeading && (
             <Settle>
-              <h2 id="ai-h" className="t-display max-w-[17ch]" data-cms-block="ai.heading">
+              <h2 id="ai-h" className="t-display break-words max-w-[17ch]" data-cms-block="ai.heading">
                 {emphasis(aiHeading, (s) => <Underline v={2}>{s}</Underline>)}
               </h2>
             </Settle>
@@ -519,7 +519,7 @@ export default function Home() {
                 strength on the wall, at a size set by the face rather than by
                 a tint. */}
             {(aiPull || aiCta) && (
-            <div>
+            <div className="min-w-0">
               {/* The bracket is DRAWN, 2026-10-27. This was `border-l-2
                   border-red`, which is the one card-decoration tell the house
                   rules name outright, and the kit already had the mark built
@@ -527,7 +527,7 @@ export default function Home() {
               {aiPull && (
                 <div className="relative pl-6">
                   <DrawnBracket className="absolute left-0 top-0 h-full w-[14px]" />
-                  <p className="font-display text-[clamp(1.5rem,1.1rem+1.5vw,2.375rem)] leading-[1.18] text-ink" data-cms-block="ai.pull">
+                  <p className="break-words font-display text-[clamp(1.5rem,1.1rem+1.5vw,2.375rem)] leading-[1.18] text-ink" data-cms-block="ai.pull">
                     {aiPull}
                   </p>
                 </div>
@@ -543,14 +543,14 @@ export default function Home() {
             )}
 
             {(aiTab || aiRecord.length > 0) && (
-            <div className="card-stock p-8 pt-9 sm:p-10 sm:pt-11">
+            <div className="card-stock min-w-0 p-8 pt-9 sm:p-10 sm:pt-11">
               {aiTab && <span className="card-tab" aria-hidden="true" data-cms-block="ai.tab">{aiTab}</span>}
               {aiRecord.length > 0 && (
               <dl className="divide-y divide-rule" data-cms-block="ai.record">
                 {aiRecord.map((r, i) => (
                   <div key={i} className={i === 0 ? "pb-6" : i === aiRecord.length - 1 ? "pt-6" : "py-6"}>
                     <dt className="eyebrow eyebrow-sm">{r.label}</dt>
-                    <dd className={i === 0 ? "t-lead mt-2 text-ink" : "t-body mt-2 text-body"}>{r.text}</dd>
+                    <dd className={`${i === 0 ? "t-lead mt-2 text-ink" : "t-body mt-2 text-body"} break-words [text-wrap:pretty]`}>{r.text}</dd>
                   </div>
                 ))}
               </dl>
@@ -583,8 +583,8 @@ export default function Home() {
       <Section deep labelledBy="updates-h" pad="tight">
         <Container width="wide">
           <Settle className="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:items-start">
-            <div>
-              {updatesHeading && <h2 id="updates-h" className="t-h2 max-w-[14ch]" data-cms-block="updates.heading">{updatesHeading}</h2>}
+            <div className="min-w-0">
+              {updatesHeading && <h2 id="updates-h" className="t-h2 break-words max-w-[14ch]" data-cms-block="updates.heading">{updatesHeading}</h2>}
               {updatesBody && (
                 <p className={`t-body ${updatesHeading ? "mt-4 " : ""}max-w-[42ch]`} data-cms-block="updates.body">{updatesBody}</p>
               )}

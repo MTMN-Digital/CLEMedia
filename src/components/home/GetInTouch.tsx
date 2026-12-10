@@ -47,6 +47,14 @@ import { ROUTES as ROUTE_DEFAULTS } from "@/components/home/lists";
    three times under three arrows. Same pattern as the routes on the 404 page,
    which this site already had and should have been reusing. ========== */
 
+/* The arrow rides on the LAST WORD, in one unbreakable run. As a separate
+   inline-block it was its own break opportunity, so a heading that filled
+   its measure dropped the arrow onto a line of its own. */
+function lastWord(text: string) {
+  const at = text.trimEnd().lastIndexOf(" ");
+  return at < 0 ? ["", text.trim()] : [text.slice(0, at + 1), text.slice(at + 1).trimEnd()];
+}
+
 export function GetInTouch({ headingId }: { headingId: string }) {
   const heading = useBlock("home", "touch.heading", COPY["touch.heading"]);
   const ROUTES = useList("home", "touch.routes", ROUTE_DEFAULTS);
@@ -60,7 +68,7 @@ export function GetInTouch({ headingId }: { headingId: string }) {
           already the first word of the footer directly below. */}
       {heading && (
         <Settle>
-          <h2 id={headingId} className="t-h2 max-w-[32ch]" data-cms-block="touch.heading">
+          <h2 id={headingId} className="t-h2 max-w-[32ch] break-words" data-cms-block="touch.heading">
             {heading}
           </h2>
         </Settle>
@@ -75,10 +83,13 @@ export function GetInTouch({ headingId }: { headingId: string }) {
               sibling it sat at the right edge of a 13ch block, which on a two
               line heading left it stranded in the middle of the band with
               nothing either side of it. */}
-          <span className="t-h2 block max-w-[14ch] font-display">
-            {ROUTES[0].who}
-            <span className="ml-3 inline-block translate-y-[0.1em] text-muted transition-colors group-hover:text-red-deep">
-              <IconArrow size={20} />
+          <span className="t-h2 block max-w-[14ch] break-words font-display">
+            {lastWord(ROUTES[0].who)[0]}
+            <span className="whitespace-nowrap">
+              {lastWord(ROUTES[0].who)[1]}
+              <span className="ml-3 inline-block translate-y-[0.1em] text-muted transition-colors group-hover:text-red-deep">
+                <IconArrow size={20} />
+              </span>
             </span>
           </span>
           <span className="t-lead mt-5 block max-w-[38ch] text-body">{ROUTES[0].line}</span>
@@ -89,7 +100,7 @@ export function GetInTouch({ headingId }: { headingId: string }) {
             <li key={`${i}-${r.who}`} className="hairline pt-7 first:border-t-0 first:pt-0 lg:first:border-t lg:first:pt-7">
               <Link to="/contact" className="group block">
                 <span className="flex items-start justify-between gap-5">
-                  <span className="t-h3 max-w-[18ch]">{r.who}</span>
+                  <span className="t-h3 min-w-0 max-w-[18ch] break-words">{r.who}</span>
                   <span className="mt-1 shrink-0 text-muted transition-colors group-hover:text-red-deep">
                     <IconArrow size={16} />
                   </span>

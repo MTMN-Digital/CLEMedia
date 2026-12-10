@@ -53,6 +53,12 @@ export function RealDogs({ headingId }: { headingId: string }) {
           const shots = row.shots.filter((a) => !hiddenShots[a]);
           const name = names.length ? (names[r]?.name ?? row.name) : "";
           if (!shots.length && !name) return null;
+          /* A photo hidden in the admin leaves its share of the row empty
+             rather than handing it to the others: without this, one photo
+             left in a row grew to the full measure, a single portrait 1,200px
+             wide and taller than the screen. */
+          const ratio = (a: AssetKey) => ASSETS[a].width / ASSETS[a].height;
+          const gap = row.shots.reduce((t, a) => t + ratio(a), 0) - shots.reduce((t, a) => t + ratio(a), 0);
           return (
           <figure key={row.name} className="dogs__row-wrap">
             {shots.length > 0 && (
@@ -69,10 +75,13 @@ export function RealDogs({ headingId }: { headingId: string }) {
                   </li>
                 );
               })}
+              {gap > 0.01 && (
+                <li aria-hidden="true" className="dogs__spacer" style={{ "--ratio": gap } as CSSProperties} />
+              )}
             </ul>
             )}
             {name && (
-            <figcaption data-cms-block="dogs.rows" className="mt-3 font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body">
+            <figcaption data-cms-block="dogs.rows" className="mt-3 break-words font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body">
               {name}
             </figcaption>
             )}
@@ -83,7 +92,7 @@ export function RealDogs({ headingId }: { headingId: string }) {
       {/* `text-body`, not muted: this line sits at the foot of the band where
           the paper is lightest and muted is the floor of AA there. */}
       {note && (
-        <p className="ml-auto mt-6 max-w-[44ch] text-right font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body" data-cms-block="dogs.note">
+        <p className="mt-6 max-w-[44ch] break-words font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body sm:ml-auto sm:text-right" data-cms-block="dogs.note">
           {note}
         </p>
       )}

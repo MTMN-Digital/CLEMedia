@@ -259,7 +259,7 @@ export default function Journal() {
                       </span>
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-display text-[clamp(1.25rem,1.1rem+0.8vw,1.75rem)] leading-[1.14] text-ink">
+                      <span className="block text-balance font-display text-[clamp(1.25rem,1.1rem+0.8vw,1.75rem)] leading-[1.14] text-ink [overflow-wrap:anywhere]">
                         {p.title}
                       </span>
                       {p.excerpt && (
@@ -297,9 +297,11 @@ export default function Journal() {
           ruled rows: no leaders here, no ground, no buttons, no drawing. The
           last thing on the page before the footer. ═══ */}
       {showRules && (
-      <Section pad={["none", "normal"]} labelledBy="rules-h" className="mt-16 lg:mt-24">
+      <Section pad={["none", "normal"]} labelledBy="rules-h" className={hideStrands ? "mt-16 lg:mt-24" : "mt-12 lg:mt-16"}>
         <Container width="wide">
-          <Settle className="hairline grid gap-x-16 gap-y-10 pt-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-x-20 lg:pt-12">
+          {/* The contents list closes on its own rule, so the colophon opens on
+              that one rather than drawing a second rule a gap below it. */}
+          <Settle className={`${hideStrands ? "hairline pt-10 lg:pt-12 " : ""}grid grid-cols-1 gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-x-20`}>
             {(rulesTitle || rulesWhy || rulesHeading) && (
               <div>
                 {rulesTitle && (
@@ -319,10 +321,10 @@ export default function Journal() {
                   return (
                     <div
                       key={i}
-                      className="grid gap-x-10 gap-y-2 border-b-[1.5px] border-rule py-5 first:border-t-[1.5px] lg:first:border-t-0 lg:grid-cols-[14rem_minmax(0,1fr)]"
+                      className="grid grid-cols-1 gap-x-10 gap-y-2 border-b-[1.5px] border-rule py-5 first:border-t-[1.5px] lg:first:border-t-0 lg:first:pt-0 lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]"
                     >
                       <dt data-cms-block={`rules.${i + 1}.title`} className="t-body max-w-[16ch] font-semibold text-ink">{r.title}</dt>
-                      <dd className="t-body max-w-[48ch] text-body">
+                      <dd className="t-body min-w-0 max-w-[48ch] text-body [overflow-wrap:anywhere]">
                         {r.line && <span data-cms-block={`rules.${i + 1}.line`}>{r.line}</span>}
                         {r.link?.label && (
                           <span className="mt-3 block">

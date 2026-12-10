@@ -95,10 +95,10 @@ function TopBar() {
   const name = useTablet("tablet.name");
   const grownups = useTablet("tablet.grownups");
   return (
-    <div className="flex items-center gap-[0.7em]">
+    <div className="flex flex-wrap items-center gap-[0.7em]">
       <PupsMark className="h-[max(16px,1.9em)] w-[max(16px,1.9em)] text-navy" />
       {name && (
-        <span data-cms-block="tablet.name" className={`${T.name} font-bold leading-none text-ink`}>
+        <span data-cms-block="tablet.name" className={`${T.name} min-w-0 font-bold leading-[1.15] text-ink`}>
           {name}
         </span>
       )}
@@ -123,7 +123,7 @@ function TopBar() {
 function StageNav({ active }: { active: Stage }) {
   const stages = useContext(StagesContext);
   return (
-    <div className="mt-auto flex items-center justify-center gap-[1.8em] border-t-[1.5px] border-rule pt-[1em]">
+    <div className="mt-auto flex flex-wrap items-center justify-center gap-x-[1.8em] gap-y-[0.6em] border-t-[1.5px] border-rule pt-[1em]">
       {stages.map((s) => {
         const on = s.id === active;
         return (
@@ -181,24 +181,27 @@ function WatchScreen({ episodes }: { episodes: AppEpisode[] }) {
       <div className={BODY}>
         <ScreenHeading k="tablet.watch" title={heading} line={line} />
         <ul className="grid grid-cols-2 gap-[0.85em]">
-          {episodes.map((ep) => (
-            <li key={ep.n} className="overflow-hidden rounded-[0.9em] border-[1.5px] border-rule bg-raised">
+          {/* Four plates, the number the screen is drawn for: the library
+              grows in the CMS, and a fifth plate would push the stage nav
+              out of the frame. The page lists every episode below. */}
+          {episodes.slice(0, 4).map((ep) => (
+            <li key={ep.n} className="min-w-0 overflow-hidden rounded-[0.9em] border-[1.5px] border-rule bg-raised">
               <Figure asset={ep.asset} override={ep.photo} rounded="rounded-none" sizes="(min-width: 1024px) 20vw, 42vw" />
-              {/* Below a 384px container the caption stacks and drops the
+              {/* Below a 768px container the caption stacks and drops the
                   episode number, so the title keeps the width it needs at
                   its 13px floor. The number is still in the list on the page. */}
-              <div className="flex flex-col gap-[0.25em] px-[0.8em] py-[0.6em] @sm:flex-row @sm:items-baseline @sm:gap-[0.55em]">
-                <span className={`${T.mono} tnum hidden font-mono tracking-[0.14em] text-red-deep @sm:inline`}>
+              <div className="flex flex-col gap-[0.25em] px-[0.8em] py-[0.6em] @3xl:flex-row @3xl:items-baseline @3xl:gap-[0.55em]">
+                <span className={`${T.mono} tnum hidden font-mono tracking-[0.14em] text-red-deep @3xl:inline`}>
                   {ep.n}
                 </span>
-                <span className={`${T.tile} truncate font-semibold text-ink`}>{ep.title}</span>
+                <span className={`${T.tile} min-w-0 font-semibold leading-[1.25] text-ink break-words`}>{ep.title}</span>
                 {/* The runtime, or the mark if there is no runtime because
                     there is no episode yet. Same slot, same question. */}
                 {ep.released ? (
-                  ep.runtime && <span className={`${T.mono} tnum shrink-0 font-mono text-muted @sm:ml-auto`}>{ep.runtime}</span>
+                  ep.runtime && <span className={`${T.mono} tnum shrink-0 font-mono text-muted @3xl:ml-auto`}>{ep.runtime}</span>
                 ) : (
                   <span
-                    className={`${T.mono} shrink-0 rounded-[var(--radius-pill)] bg-[var(--color-red-deep)] px-[0.5em] py-[0.1em] font-mono tracking-[0.1em] whitespace-nowrap text-white uppercase @sm:ml-auto`}
+                    className={`${T.mono} shrink-0 rounded-[var(--radius-pill)] bg-[var(--color-red-deep)] px-[0.5em] py-[0.1em] font-mono tracking-[0.1em] whitespace-nowrap text-white uppercase @3xl:ml-auto`}
                   >
                     {COMING_SOON}
                   </span>
@@ -356,14 +359,15 @@ function LearnScreen({ episode }: { episode: AppEpisode }) {
    whole first screen, because the page's title block and the three stage tabs
    share one column beside the device and only one grid can centre them on it:
 
-     lead (mark, name, descriptor)   |  the device
-     the tablist                     |  (spans both rows)
+     lead (mark, name, descriptor), full width
+     the tablist                     |  the device
                                      |  the credit
 
    `lead` is the title block; `credit` is the page's "Drawn from the plan, not
    a screenshot" line, right aligned under the device. On a phone the order is
-   lead, device, tabs, the active stage line, credit: the object before the
-   facts, and a caption describing the selected tab AFTER the control.
+   lead, device, tabs, credit. The tabs are one column at every width, with
+   the active stage's line under it, so an edited stage title never has a
+   third of a phone to wrap in.
 
    `capture`: the admin's `device.capture` image slot. The day a real
    screenshot exists it shows in the frame in place of the drawn screens, the
@@ -407,8 +411,6 @@ export function PupsPlayerWalkthrough({
     tabs.current[next]?.focus();
   };
 
-  const current = STAGES_.find((s) => s.id === stage) ?? STAGES_[0];
-
   /* The three stages: one row each, a red dot, the title, and at lg the stage
      line under the active one. Inactive stages run at --color-body on paper. */
   const stageRow = (s: (typeof STAGES)[number], i: number) => {
@@ -425,12 +427,12 @@ export function PupsPlayerWalkthrough({
               on ? "bg-red" : "bg-transparent"
             }`}
           />
-          <span id={`${base}-title-${s.id}`} data-cms-block={`${s.id}.title`} className="t-h3 font-bold">{s.title}</span>
+          <span id={`${base}-title-${s.id}`} data-cms-block={`${s.id}.title`} className="t-h3 min-w-0 font-bold">{s.title}</span>
         </span>
         {/* The stage line under the active tab only, at lg; the other two
             are a title and a dot, so the column stays shorter than the
             device it is centred on. On a phone the line is the caption. */}
-        {on && s.line && <span data-cms-block={`${s.id}.line`} className="t-sm mt-2.5 hidden leading-relaxed text-ink lg:block">{s.line}</span>}
+        {on && s.line && <span data-cms-block={`${s.id}.line`} className="t-sm mt-2.5 block max-w-[52ch] pl-[1.375rem] leading-relaxed text-ink">{s.line}</span>}
       </>
     );
     if (!interactive) return <div key={s.id} className={cls}>{inner}</div>;
@@ -460,8 +462,11 @@ export function PupsPlayerWalkthrough({
 
   return (
     <StagesContext.Provider value={STAGES_}>
-    <Settle className="grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,0.34fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto]">
-      {lead && <div style={order(2)} className="order-1 lg:col-start-1 lg:row-start-1 lg:self-end">{lead}</div>}
+    <Settle className="grid grid-cols-1 gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,0.34fr)_minmax(0,1fr)] lg:gap-y-12">
+      {/* The title block runs the full width above the device: its words are
+          the client's to lengthen, and a third-width column beside the device
+          turned a long descriptor into a narrow tower. */}
+      {lead && <div style={order(2)} className="order-1 min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-1">{lead}</div>}
 
       {/* The three stages. Under the title block beside the device on desktop,
           a row of three beneath the device on a phone. Only the titles are
@@ -469,12 +474,12 @@ export function PupsPlayerWalkthrough({
       <div
         {...(interactive ? { role: "tablist", "aria-label": "The three stages of the model", onKeyDown: move } : {})}
         style={order(2)}
-        className="order-3 grid grid-cols-3 gap-x-3 lg:col-start-1 lg:row-start-2 lg:grid-cols-1 lg:gap-0 lg:self-start"
+        className="order-3 grid grid-cols-1 lg:col-start-1 lg:row-start-2 lg:self-center"
       >
         {STAGES_.map(stageRow)}
       </div>
 
-      <div style={order(0)} className="order-2 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:self-center">
+      <div style={order(0)} className="order-2 min-w-0 lg:col-start-2 lg:row-start-2 lg:self-center">
         <div className="@container">
           <div
             {...(interactive ? { id: `${base}-panel`, role: "tabpanel", "aria-labelledby": `${base}-tab-${stage}` } : {})}
@@ -489,7 +494,10 @@ export function PupsPlayerWalkthrough({
               />
               {/* 7/10 in portrait, 16/10 in landscape: real tablet ratios, and
                   the portrait one gives the floored type the height it needs. */}
-              <div className="relative aspect-[7/10] overflow-hidden rounded-[1.6em] bg-paper-1 @md:aspect-[16/10]">
+              {/* The screens share one grid cell rather than sitting absolute, so
+                  the ratio is a minimum: a screen whose edited words run
+                  longer grows the frame instead of being cut off. */}
+              <div className="relative grid aspect-[7/10] rounded-[1.6em] bg-paper-1 @md:aspect-[16/10]">
                 {capture ? (
                   <img
                     data-cms-block="device.capture"
@@ -499,7 +507,7 @@ export function PupsPlayerWalkthrough({
                     height={1000}
                     loading="eager"
                     decoding="async"
-                    className="absolute inset-0 h-full w-full object-cover"
+                    className="absolute inset-0 h-full w-full rounded-[1.6em] object-cover"
                   />
                 ) : (
                   STAGES_.map((s) => {
@@ -517,7 +525,7 @@ export function PupsPlayerWalkthrough({
                            visibility transitions at the end of the fade out
                            and the start of the fade in, so the crossfade is
                            unchanged. */
-                        className={`absolute inset-0 flex flex-col p-[1.5em] transition-[opacity,visibility] duration-700 ease-[var(--ease-out)] ${
+                        className={`flex min-w-0 flex-col p-[1.5em] [grid-area:1/1] transition-[opacity,visibility] duration-700 ease-[var(--ease-out)] ${
                           on ? "visible opacity-100" : "pointer-events-none invisible opacity-0"
                         }`}
                       >
@@ -539,16 +547,6 @@ export function PupsPlayerWalkthrough({
         {credit && <div className="mx-auto mt-5 hidden w-full max-w-[880px] lg:block">{credit}</div>}
       </div>
 
-      {/* On a phone the stage line lives here, because three short titles in a
-          row leave no room for it beside them. After the tabs, not inside the
-          device column: a caption describing the selected tab has to come
-          AFTER the control, or a reader meets the answer before it. */}
-      {interactive && current.line && (
-        <p data-cms-block={`${current.id}.line`} style={order(3)} className="order-4 t-body text-body lg:hidden" aria-live="polite">
-          {current.line}
-        </p>
-      )}
-
       {credit && (
         <div style={order(3)} className="order-5 lg:hidden">
           {credit}
@@ -556,7 +554,7 @@ export function PupsPlayerWalkthrough({
       )}
 
       {after && (
-        <div style={order(4)} className="order-6 mt-4 lg:col-span-2 lg:col-start-1 lg:row-start-3 lg:mt-8">
+        <div style={order(4)} className="order-6 mt-4 min-w-0 lg:col-span-2 lg:col-start-1 lg:row-start-3 lg:mt-0">
           {after}
         </div>
       )}

@@ -28,7 +28,7 @@ export function Clause({
         <p aria-hidden="true" className="tnum hidden font-mono text-[14px] leading-[2.4] text-muted sm:block">
           {n}
         </p>
-        <div>
+        <div className="min-w-0">
           {title && (
             <h2 id={`${id}-h`} data-cms-block={titleKey} className="t-h3 font-sans font-bold tracking-[-0.01em]">
               <span
@@ -93,10 +93,10 @@ export function Status({ rows }: { rows: Row[] }) {
           key={r.label}
           className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b-[1.5px] border-rule py-2.5"
         >
-          <dt data-cms-block={r.labelKey} className="text-[15px] text-body">
+          <dt data-cms-block={r.labelKey} className="min-w-0 text-[15px] text-body">
             {r.label}
           </dt>
-          <dd data-cms-block={r.valueKey} className="tnum text-right font-mono text-[15px] text-ink">
+          <dd data-cms-block={r.valueKey} className="tnum min-w-0 break-words text-right font-mono text-[15px] text-ink">
             {r.value}
           </dd>
         </div>

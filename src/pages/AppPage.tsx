@@ -135,12 +135,12 @@ function StageLabel({ stage, items }: { items: AppFeature[]; stage: (typeof STAG
         </h3>
       )}
       {stage.line && (
-        <p data-cms-block={`${stage.id}.line`} className="t-body mt-3 max-w-[40ch] text-ink">
+        <p data-cms-block={`${stage.id}.line`} className="t-body mt-3 max-w-[62ch] text-ink">
           {stage.line}
         </p>
       )}
       {items.length > 0 && (
-        <ul data-cms-block={`${stage.id}.items`} className="mt-6 max-w-[44ch]">
+        <ul data-cms-block={`${stage.id}.items`} className="mt-6 max-w-[62ch]">
           {items.map((it, i) => (
             <li key={i} className="t-body mt-4 text-body first:mt-0">
               <span className="font-semibold text-ink">
@@ -160,7 +160,7 @@ function StageLabel({ stage, items }: { items: AppFeature[]; stage: (typeof STAG
    scroller is 800px of max-content on a 350px phone. minmax(0, 1fr) holds. */
 const launchedSeoKey = (launched: boolean) => (launched ? "seo.title_live" : "seo.title");
 
-const ROW = "grid grid-cols-1 gap-10 border-t-[1.5px] border-rule py-12 lg:grid-cols-[minmax(0,0.3fr)_minmax(0,1fr)] lg:gap-16 lg:py-16";
+const ROW = "grid grid-cols-1 gap-10 border-t-[1.5px] border-rule py-12 lg:py-16 xl:grid-cols-[minmax(0,0.34fr)_minmax(0,1fr)] xl:gap-16";
 const LABEL = "font-mono text-[14px] uppercase leading-[1.7] tracking-[0.16em] text-body";
 
 export default function AppPage() {
@@ -268,13 +268,15 @@ export default function AppPage() {
                 <div>
                   <PupsMark className="h-11 w-11 text-navy lg:h-14 lg:w-14" />
                   {name && (
-                    <h1 data-cms-block="device.name" className="t-h1 mt-5 text-ink">
+                    <h1 data-cms-block="device.name" className="t-h1 mt-5 max-w-[22ch] text-balance text-ink">
                       {name}
-                      <sup className="relative top-[-0.1em] ml-[0.08em] text-[0.4em] font-sans font-semibold tracking-normal">&trade;</sup>
+                      {/* The mark once: a name saved with its own ® or ™
+                          does not get a second one. */}
+                      {!/[®™]/.test(name) && <sup className="relative top-[-0.1em] ml-[0.08em] text-[0.4em] font-sans font-semibold tracking-normal">&trade;</sup>}
                     </h1>
                   )}
                   {lead && (
-                    <p data-cms-block="device.lead" className="t-lead mt-6 max-w-[40ch] text-ink">
+                    <p data-cms-block="device.lead" className="t-lead mt-6 max-w-[40ch] text-pretty text-ink lg:max-w-[62ch]">
                       {citeShow(lead, true)}
                     </p>
                   )}
@@ -391,10 +393,10 @@ export default function AppPage() {
                   {games.length > 0 && (
                     <ul
                       data-cms-block="play.games"
-                      className={`${playSubhead ? "mt-3 " : ""}grid border-b-[1.5px] border-rule sm:grid-cols-2 sm:gap-x-16`}
+                      className={`${playSubhead ? "mt-3 " : ""}grid grid-cols-1 border-b-[1.5px] border-rule sm:grid-cols-2 sm:gap-x-16`}
                     >
                       {games.map((g, i) => (
-                        <li key={i} className="border-t-[1.5px] border-rule py-3 font-mono text-[14px] uppercase leading-[1.7] tracking-[0.14em] text-ink">
+                        <li key={i} className="min-w-0 border-t-[1.5px] border-rule py-3 font-mono text-[14px] uppercase leading-[1.7] tracking-[0.14em] text-ink [overflow-wrap:anywhere]">
                           {g.name}
                         </li>
                       ))}
@@ -431,11 +433,11 @@ export default function AppPage() {
                   </p>
                 )}
                 {walls.length > 0 && (
-                  <dl data-cms-block="walls.items" className="mt-10 grid border-b-[1.5px] border-rule lg:grid-cols-2 lg:gap-x-16">
+                  <dl data-cms-block="walls.items" className="mt-10 grid grid-cols-1 border-b-[1.5px] border-rule lg:grid-cols-2 lg:gap-x-16">
                     {walls.map((w, i) => (
-                      <div key={i} className="grid gap-x-6 gap-y-1 border-t-[1.5px] border-rule py-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
+                      <div key={i} className="grid grid-cols-1 gap-x-6 gap-y-1 border-t-[1.5px] border-rule py-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
                         <dt className={LABEL}>{w.label}</dt>
-                        <dd className="t-body text-ink">{w.line}</dd>
+                        <dd className="t-body min-w-0 text-ink [overflow-wrap:anywhere]">{w.line}</dd>
                       </div>
                     ))}
                   </dl>

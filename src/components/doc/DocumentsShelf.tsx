@@ -69,7 +69,7 @@ export function DocumentsShelf({ current }: { current: DocumentId }) {
                     )}
                   </span>
                   <span className="t-body max-w-[52ch] text-body">{o.description}</span>
-                  <span className="hidden items-center gap-2 font-mono text-[14.5px] text-muted sm:flex sm:justify-end">
+                  <span className="hidden items-center gap-2 text-right font-mono text-[14.5px] text-muted sm:flex sm:justify-end">
                     {here ? (
                       t["doc.shelf.here"]
                     ) : (

@@ -129,7 +129,7 @@ function NavGroup({ label, items, tag }: { items: readonly RItem[]; tag: (k: str
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className={`flex items-center gap-1.5 font-body text-[14.5px] font-medium transition-colors ${
+        className={`flex items-center gap-1.5 whitespace-nowrap font-body text-[14.5px] font-medium transition-colors ${
           inside ? "text-red-deep" : "hover:text-ink"
         }`}
         {...tag(NAV_KEY.About)}
@@ -277,8 +277,8 @@ function Header() {
           />
         </Link>
 
-        <nav aria-label="Main" className="ml-auto hidden lg:block">
-          <ul className="flex items-center gap-7">
+        <nav aria-label="Main" className="ml-auto hidden min-w-0 lg:block">
+          <ul className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 xl:gap-x-7">
             {nav.map((item) =>
               "items" in item ? (
                 <li key={item.key}>
@@ -289,7 +289,7 @@ function Header() {
                   <NavLink
                     to={item.to}
                     className={({ isActive }) =>
-                      `link-draw font-body text-[14.5px] font-medium transition-colors ${
+                      `link-draw whitespace-nowrap font-body text-[14.5px] font-medium transition-colors ${
                         isActive ? "text-red-deep" : "hover:text-ink"
                       }`
                     }
@@ -306,7 +306,7 @@ function Header() {
         <ShowSiteLink
           label={showLink}
           tag={tag("header.show_link")}
-          className="hidden shrink-0 rounded-[var(--radius-pill)] border-[1.5px] px-4 py-2.5 font-body text-[14px] font-bold text-ink transition-colors hover:border-ink lg:inline-flex"
+          className="hidden shrink-0 whitespace-nowrap rounded-[var(--radius-pill)] border-[1.5px] px-4 py-2.5 font-body text-[14px] font-bold text-ink transition-colors hover:border-ink lg:inline-flex"
         />
 
         <button
@@ -331,9 +331,9 @@ function Header() {
       {isSolid && <div aria-hidden="true" className="hairline" />}
 
       {open && (
-        <nav id="mobile-nav" aria-label="Main" className="border-b-[1.5px] border-[var(--color-rule)] bg-[rgba(245,236,217,0.97)] lg:hidden">
+        <nav id="mobile-nav" aria-label="Main" className="max-h-[calc(100svh-5rem)] overflow-y-auto overscroll-contain border-b-[1.5px] border-[var(--color-rule)] bg-[rgba(245,236,217,0.97)] lg:hidden">
           <Container width="wide">
-            <ul className="pb-3">
+            <ul className="pb-3 [&>li:first-child]:border-t-0">
               {nav.flatMap((item) =>
                 "items" in item
                   ? item.items.map((i) => (
@@ -533,13 +533,13 @@ function Footer() {
           </div>
         </div>
 
-        <div className="hairline mt-12 flex flex-col gap-3 pt-7 sm:flex-row sm:items-center sm:justify-between">
+        <div className="hairline mt-12 flex flex-col gap-x-10 gap-y-3 pt-7 md:flex-row md:items-baseline md:justify-between">
           {t["footer.copyright"] && (
-            <p {...tag("footer.copyright")} className="font-body text-[14px] opacity-90">
+            <p {...tag("footer.copyright")} className="min-w-0 font-body text-[14px] opacity-90">
               © {new Date().getFullYear()} {t["footer.copyright"]}
             </p>
           )}
-          <ul className="flex flex-wrap gap-x-6 gap-y-3">
+          <ul className="flex flex-wrap gap-x-6 gap-y-3 md:shrink-0 md:justify-end">
             {LEGAL_LINKS.filter(([, k]) => t[k]).map(([to, k]) => (
               <li key={to}>
                 <Link to={to} className="font-body text-[14px] opacity-90 hover:opacity-100" {...tag(k)}>

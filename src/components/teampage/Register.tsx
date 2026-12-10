@@ -59,13 +59,13 @@ function comesInto(m: Member, phases: Phase[], every: string, everyBut: string):
    on purpose: it is the one red that carries text. */
 function RollCall({ member, phases }: { phases: Phase[]; member: Member }) {
   return (
-    <ul aria-hidden="true" className="mt-3 flex gap-2 lg:gap-1">
+    <ul aria-hidden="true" className="mt-3 flex flex-wrap gap-2 lg:gap-1">
       {phases.map((s) => {
         const on = member.phases.includes(Number(s.n));
         return (
           <li
             key={s.n}
-            className={`flex h-7 w-7 items-center justify-center rounded-full font-mono text-[15px] leading-none tnum ${
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-[15px] leading-none tnum ${
               on ? "bg-red-deep text-raised" : "border-[1.5px] border-edge text-body"
             }`}
           >
@@ -94,16 +94,21 @@ function Entry({ member, phases }: { phases: Phase[]; member: Member }) {
 
   return (
     <Settle as="li">
-      <div className="hairline grid gap-5 pt-8 lg:grid-cols-[minmax(0,14rem)_minmax(0,38rem)_minmax(0,1fr)] lg:gap-x-14 lg:pt-10">
+      {/* The third track has a floor (the five discs and the mono label need
+          about 12rem) and the prose track gives way to it. With the old
+          `minmax(0,1fr)` third track, 14rem + 38rem + two 56px gaps filled
+          the whole container at 1024, leaving the roll call 16px wide: one
+          word to a line and the discs pushed past the right edge. */}
+      <div className="hairline grid gap-5 pt-8 lg:grid-cols-[minmax(0,12rem)_minmax(0,38rem)_minmax(12.5rem,1fr)] lg:gap-x-10 lg:pt-10 xl:grid-cols-[minmax(0,14rem)_minmax(0,38rem)_minmax(13rem,1fr)] xl:gap-x-14">
         <div className="min-w-0">
-          <p className="t-h3 font-display leading-tight">{member.name}</p>
+          <p className="t-h3 font-display leading-tight [overflow-wrap:anywhere]">{member.name}</p>
           {/* The role is `people.ts` `role`, verbatim. */}
-          <p className="eyebrow eyebrow-sm mt-2">{member.role}</p>
+          <p className="eyebrow eyebrow-sm mt-2 [overflow-wrap:anywhere]">{member.role}</p>
         </div>
 
         {/* Phone order: name, roll call, prose. At lg the grid puts the prose
             in track 2 and the roll call in track 3 without changing the DOM. */}
-        <div className="order-3 min-w-0 lg:order-none">
+        <div className="order-3 min-w-0 break-words lg:order-none">
           {lead && <p className="t-prose">{lead}</p>}
           {rest.length > 0 && more && (
             <>
@@ -125,10 +130,10 @@ function Entry({ member, phases }: { phases: Phase[]; member: Member }) {
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
                 aria-controls={panelId}
-                className="mt-2 inline-flex min-h-11 items-center gap-2 font-mono text-[14px] uppercase tracking-[0.14em] text-red-deep"
+                className="mt-2 inline-flex min-h-11 max-w-full items-center gap-2 text-left font-mono text-[14px] uppercase tracking-[0.14em] text-red-deep"
                 data-cms-block={open && less ? "register.less" : "register.more"}
               >
-                <span className="link-draw">
+                <span className="link-draw min-w-0">
                   {open && less ? less : `${more} ${member.name.split(" ")[0]}`}
                 </span>
                 <span
@@ -146,7 +151,7 @@ function Entry({ member, phases }: { phases: Phase[]; member: Member }) {
             paper-2 where muted sits nearer the floor. */}
         <div className="order-2 min-w-0 lg:order-none lg:pt-1">
           {(inAny ? takesPart : notIn) && (
-            <p className="font-mono text-[14.5px] uppercase tracking-[0.14em] text-body" data-cms-block={inAny ? "register.takes_part" : "register.not_in"}>
+            <p className="font-mono text-[14.5px] uppercase tracking-[0.14em] text-body [overflow-wrap:anywhere]" data-cms-block={inAny ? "register.takes_part" : "register.not_in"}>
               {inAny ? takesPart : notIn}
             </p>
           )}

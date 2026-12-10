@@ -230,8 +230,13 @@ html {
    body, which repaints the whole viewport on every scroll frame. The same
    gradients on a fixed layer of their own look identical (both are pinned to
    the viewport) and the compositor moves the page over it instead. */
+/* A word longer than its column (a URL, an email address, a long compound the
+   editor typed) breaks inside the column instead of running past the edge.
+   `break-word`, not `anywhere`: it only acts when a word cannot fit, so it
+   never changes how ordinary copy wraps or how wide a flex item wants to be. */
 body {
   min-height: 100%;
+  overflow-wrap: break-word;
 }
 body::before {
   content: "";

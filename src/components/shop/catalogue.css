@@ -4,7 +4,7 @@
    DisclosurePanel) and Tailwind utilities on the tokens in index.css.
 
    THE SHELF. A ul of covers at the true A4 landscape proportion, three
-   across from 1100, two from 900, one below. Each item is one link wrapping
+   across from 1100, two from 600, one below. Each item is one link wrapping
    the cover and a two-line tag. No box, no radius over 2px, no hover lift:
    the cover is the whole item and the tag is two lines of type.
 
@@ -23,7 +23,7 @@
   row-gap: 40px;
   list-style: none;
 }
-@media (min-width: 900px) {
+@media (min-width: 600px) {
   .cat-shelf {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 56px;

@@ -103,7 +103,7 @@ function Question({ id, q, a, open, onToggle }: { open: boolean; onToggle: () =>
           aria-controls={id}
           className="flex min-h-[44px] w-full items-start justify-between gap-6 py-4 text-left"
         >
-          <span className="font-sans text-[1.25rem] font-bold leading-snug text-ink">{q}</span>
+          <span className="min-w-0 font-sans text-[1.25rem] font-bold leading-snug text-ink">{q}</span>
           <span
             aria-hidden="true"
             className={`mt-1 shrink-0 text-red-deep transition-transform duration-300 ease-out motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
@@ -147,7 +147,7 @@ function FigureOne({
       {(hasCaption || hasKey) && (
         <div className={`flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-10 ${captionFirst ? "order-1" : "mt-5"}`}>
           {hasCaption && (
-            <figcaption className="max-w-[72ch] text-[15px] leading-[1.6] text-body">
+            <figcaption className="min-w-0 max-w-[72ch] text-[15px] leading-[1.6] text-body lg:flex-1">
               {labels.figure && (
                 <span data-cms-block="figure.label" className="mr-2 font-mono text-[14px] uppercase tracking-[0.14em] text-red-deep">
                   {labels.figure}
@@ -160,7 +160,7 @@ function FigureOne({
           )}
           {hasKey && (
             <ul
-              className="flex shrink-0 flex-wrap gap-x-6 gap-y-2.5 font-mono text-[14px] uppercase tracking-[0.14em] text-body"
+              className="flex min-w-0 flex-wrap gap-x-6 gap-y-2.5 font-mono text-[14px] uppercase tracking-[0.14em] text-body lg:max-w-[50%] lg:shrink-0 lg:justify-end"
               aria-label="Key to Figure 1"
             >
               {labels.person && (
@@ -291,12 +291,12 @@ export default function EthicalAi() {
               {/* The page's one entrance: the sheet's contents settle in
                   order, title block, then Figure 1, then the body. The
                   clauses below do not settle one by one. */}
-              <Settle>
+              <Settle className="break-words">
                 {/* ── Title block: what the document is, when its wording
                     was last set, what it covers. ── */}
                 {!hideTitle && (
                   <div className="grid gap-x-20 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end">
-                    <div>
+                    <div className="min-w-0">
                       {publisher && <DocPublisher><span data-cms-block="doc.publisher">{publisher}</span></DocPublisher>}
                       {title && (
                         <h1 data-cms-block="title" className="t-h1 mt-5 text-ink">
@@ -342,7 +342,7 @@ export default function EthicalAi() {
                     <DocContents items={contents} active={active} summary={contentsSummary} id="pos-contents" />
                   )}
 
-                  <div ref={body} className="max-w-[68ch]">
+                  <div ref={body} className="min-w-0 max-w-[68ch]">
                     {/* 1 Position. */}
                     {!hide1 && (
                       <Clause id="position" n="1" title={h1} titleKey="clause.1.heading" className="!pt-0">
@@ -376,7 +376,7 @@ export default function EthicalAi() {
                             {returnBody && (
                               <div className="flex gap-4">
                                 <span aria-hidden="true" className="mt-3 h-0 w-8 shrink-0 border-t-2 border-dashed border-red" />
-                                <p data-cms-block="return.body">{returnBody}</p>
+                                <p data-cms-block="return.body" className="min-w-0">{returnBody}</p>
                               </div>
                             )}
                           </SubClause>
@@ -409,7 +409,7 @@ export default function EthicalAi() {
                     {/* 3 The tools. */}
                     {!hide3 && (
                       <Clause id="tools" n="3" title={h3} titleKey="clause.3.heading">
-                        <div className="!mt-6">
+                        <div className="!mt-6 empty:hidden">
                           <ToolsTable />
                         </div>
                         {toolsNote && (
@@ -423,11 +423,11 @@ export default function EthicalAi() {
                     {/* 4 What a tool is never used for. */}
                     {!hide4 && (
                       <Clause id="never" n="4" title={h4} titleKey="clause.4.heading">
-                        <div className="!mt-6">
+                        <div className="!mt-6 empty:hidden">
                           <TheLineTable />
                         </div>
                         {refusals.length > 0 && (
-                          <ol data-cms-block="refusals.items" className="pos-refusals !mt-8">
+                          <ol data-cms-block="refusals.items" className="pos-refusals !mt-6">
                             {refusals.map((d, i) => (
                               <li key={i}>
                                 <span className="pos-n" aria-hidden="true">

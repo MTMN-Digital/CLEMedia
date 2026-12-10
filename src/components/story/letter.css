@@ -15,14 +15,19 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-body);
+  overflow-wrap: anywhere;
 }
+/* `minmax(0, ...)` on all three: a plain `1fr` has an automatic minimum, so
+   one long edited line pushed the row past the container. A fourth line
+   starts the next row and keeps the same left, centre, right rhythm. */
 @media (min-width: 900px) {
   .letter-mast {
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+    column-gap: 1.5rem;
     align-items: baseline;
   }
-  .letter-mast > :nth-child(2) { text-align: center; }
-  .letter-mast > :nth-child(3) { text-align: right; }
+  .letter-mast > :nth-child(3n + 2) { text-align: center; }
+  .letter-mast > :nth-child(3n) { text-align: right; }
 }
 /* Two rules close together, the way a masthead is ruled off. */
 .letter-double { display: grid; gap: 4px; }

@@ -10,20 +10,30 @@
 
 /* The sentence inside the return loop. Positioned in the drawing's own
    proportions: the loop's rail is at 25/125 of the height and the track at
-   64/125, and the rail runs from the tools (x 194) to the last gate
-   (x 565) of a 600-wide box, so the centre of the loop is at 63% across
-   and 36% down. (The box was halved on 2026-10-11 for the graphite; the
-   proportions, and so these percentages, did not move.) Below 900px the
-   loop is about 20px tall and the caption under the drawing carries the
-   same sentence, so the label goes. */
+   64/125, and the rail runs from the tools (x 233.75, midway between the
+   second and third of five gates) to the last gate (x 565) of a 600-wide
+   box, so the loop is 55% of the width, its centre is at 66.6% across and
+   36% down. (It was set at 63% for a tools point at x 194, which left the
+   label's first word on the down-stroke at 1024px.) Below lg the figure sits
+   in the clause column, the loop is short and the caption under the
+   drawing carries the same sentence, so the label goes. */
 .pline__return {
   display: none;
   position: absolute;
-  left: 63.25%;
+  left: 66.6%;
   top: 35.6%;
   transform: translate(-50%, -50%);
+  /* Inside the loop whatever the wording: the label wraps (balanced,
+     centred) inside 51% of the drawing rather than running out across the
+     down-stroke and the final gate. */
+  width: max-content;
+  max-width: 51%;
   margin: 0;
-  white-space: nowrap;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.25;
   pointer-events: none;
 }
-@media (min-width: 900px) { .pline__return { display: block; } }
+/* From lg, where Figure 1 spans the sheet. Between 900px and lg it sits in
+   the clause column, a loop too short for a label of any length. */
+@media (min-width: 1024px) { .pline__return { display: block; } }

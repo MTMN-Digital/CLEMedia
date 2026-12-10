@@ -49,9 +49,14 @@ function azimuthFor(column: number, columns: number) {
    than another person's face. */
 const PORTRAIT_FRAME = "person.mansi" as const;
 
+/** Whoever Faces would draw: a bundled portrait or an uploaded one. */
+export function withFace(people: Member[]) {
+  return people.filter((p) => p.asset || p.photo);
+}
+
 export function Faces({ people }: { people: Member[] }) {
   /* Bundled portrait or an uploaded one: either way there is a face to show. */
-  const shown = people.filter((p) => p.asset || p.photo);
+  const shown = withFace(people);
   if (shown.length < 2) return null;
 
   return (
@@ -79,11 +84,11 @@ export function Faces({ people }: { people: Member[] }) {
               />
             </Stage>
             {/* No hard-coded colour: inherited, this is cream on the grove. */}
-            <p className="t-body mt-4 font-bold leading-tight">{p.name}</p>
+            <p className="t-body mt-4 font-bold leading-tight [overflow-wrap:anywhere]">{p.name}</p>
             {/* 13px on a phone, the floor; 14px from lg, the eyebrow-sm size.
                 Utilities rather than the two classes because `.eyebrow-sm`
                 has no responsive variant. */}
-            <p className="eyebrow mt-1.5 text-[13px] tracking-[0.16em] lg:text-[14px] lg:tracking-[0.14em]">
+            <p className="eyebrow mt-1.5 text-[13px] tracking-[0.16em] [overflow-wrap:anywhere] lg:text-[14px] lg:tracking-[0.14em]">
               {p.role}
             </p>
           </li>

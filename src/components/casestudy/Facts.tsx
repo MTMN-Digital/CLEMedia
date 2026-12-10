@@ -26,18 +26,26 @@ export function Facts({
 }) {
   const shown = rows.filter((r) => r.label && r.value !== null && r.value !== undefined && r.value !== "");
   if (!shown.length) return null;
-  const cols = labelWidth === "12rem" ? "sm:grid-cols-[12rem_minmax(0,1fr)]" : "sm:grid-cols-[9rem_minmax(0,1fr)]";
+  /* One label column for the whole list, shared by every row through
+     subgrid: it is the set width, or the longest single word in any label
+     when that is wider (a label the editor wrote as one long word would
+     otherwise run into its value), capped at 16rem past which the word
+     breaks. Every value in the list starts at the same x. */
+  const cols =
+    labelWidth === "12rem"
+      ? "sm:grid-cols-[minmax(12rem,min-content)_minmax(0,1fr)]"
+      : "sm:grid-cols-[minmax(9rem,min-content)_minmax(0,1fr)]";
   return (
-    <dl data-cms-block={blockKey} className={`border-b-[1.5px] border-rule ${className}`}>
+    <dl data-cms-block={blockKey} className={`border-b-[1.5px] border-rule sm:grid sm:gap-x-6 ${cols} ${className}`}>
       {shown.map((r, i) => (
-        <div key={i} className={`grid gap-x-6 gap-y-1 border-t-[1.5px] border-rule py-3 ${cols}`}>
+        <div key={i} className="grid gap-x-6 gap-y-1 border-t-[1.5px] border-rule py-3 sm:col-span-2 sm:grid-cols-subgrid">
           <dt
             data-cms-block={r.labelKey}
-            className="font-mono text-[14px] uppercase leading-[1.7] tracking-[0.16em] text-body"
+            className="min-w-0 break-words font-mono text-[14px] uppercase leading-[1.7] tracking-[0.16em] text-body sm:max-w-[16rem]"
           >
             {r.label}
           </dt>
-          <dd data-cms-block={r.valueKey} className="t-body tnum text-ink">
+          <dd data-cms-block={r.valueKey} className="t-body tnum min-w-0 break-words text-ink">
             {r.value}
           </dd>
         </div>

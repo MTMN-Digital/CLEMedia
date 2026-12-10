@@ -195,7 +195,7 @@ export function PostBody({ body, className = "" }: { body: string; className?: s
   const blocks = parseBody(body);
 
   return (
-    <div className={`t-prose text-body ${className}`}>
+    <div className={`t-prose min-w-0 text-body [overflow-wrap:anywhere] ${className}`}>
       {blocks.map((b, i) => {
         const key = `b${i}`;
         switch (b.kind) {

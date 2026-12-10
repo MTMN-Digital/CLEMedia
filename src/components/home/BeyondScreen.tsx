@@ -65,7 +65,7 @@ export function BeyondScreen({ headingId }: { headingId: string }) {
       {(heading || lead) && (
         <Settle>
           {heading && (
-            <h2 id={headingId} className="t-display max-w-[11ch]" data-cms-block="beyond.heading">
+            <h2 id={headingId} className="t-display max-w-[11ch] break-words" data-cms-block="beyond.heading">
               {heading}
             </h2>
           )}
@@ -87,12 +87,12 @@ export function BeyondScreen({ headingId }: { headingId: string }) {
             same hand as every other mark on the site rather than a radius and
             a shadow. See components/draw/kit.tsx. */}
         {cards.map((c, i) => (
-          <Settle key={i} className="relative p-8 pt-9 sm:p-10 sm:pt-11">
+          <Settle key={i} className="relative flex min-w-0 flex-col p-8 pt-9 sm:p-10 sm:pt-11">
             <DrawnBox v={i % 2} />
             <span className="card-tab" aria-hidden="true">{c.tab}</span>
-            <h3 className="t-h3">{c.title}</h3>
+            <h3 className="t-h3 break-words">{c.title}</h3>
             <p className="t-body mt-4 max-w-[42ch]">{withBrackets(c.body)}</p>
-            <p className="mt-7">
+            <p className="mt-auto pt-7">
               <TextLink to={BEYOND_LINKS[i % BEYOND_LINKS.length]}>
                 {c.link}<IconArrow size={15} />
               </TextLink>

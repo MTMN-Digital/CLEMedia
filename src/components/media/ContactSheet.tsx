@@ -24,14 +24,15 @@ function sizeLine(f: PressFile) {
 
 export function ContactRow({ label, labelKey, files }: { files: PressFile[]; labelKey?: string; label: string }) {
   return (
-    <div className="grid gap-x-8 gap-y-3 border-t-[1.5px] border-rule py-3.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:py-4">
+    <div className="grid grid-cols-1 gap-x-8 gap-y-3 border-t-[1.5px] border-rule py-3.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:py-4">
       <dt data-cms-block={labelKey} className="font-mono text-[14px] uppercase leading-[1.7] tracking-[0.1em] text-muted">{label}</dt>
-      <dd>
-        {/* Three across on a phone (about 110px), four across beside the
-            label from `sm` (about 140px at 1440 in the sheet column). */}
-        <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-3">
+      <dd className="min-w-0">
+        {/* As many across as fit at a readable width: three on a phone
+            (about 100px or more), 128px or more beside the label from `sm`,
+            so a narrow sheet column drops a file rather than its caption. */}
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] sm:gap-3">
           {files.map((f) => (
-            <li key={f.id}>
+            <li key={f.id} className="min-w-0">
               <a href={f.file} download={f.download} className="kit-thumb block min-h-[44px]">
                 <span
                   className="block border-[1.5px] border-edge"
@@ -50,7 +51,7 @@ export function ContactRow({ label, labelKey, files }: { files: PressFile[]; lab
                     />
                   </picture>
                 </span>
-                <span className="mt-2 block font-mono text-[13px] leading-[1.5] text-ink">{f.title}.</span>
+                <span className="mt-2 block font-mono text-[13px] leading-[1.5] text-ink [overflow-wrap:anywhere]">{f.title}.</span>
                 <span className="mt-0.5 block font-mono text-[13px] leading-[1.5] tracking-[0.02em] text-muted tnum">
                   {sizeLine(f)}
                 </span>

@@ -43,6 +43,21 @@ import { FINDINGS } from "@/components/home/lists";
    Green is a room here, not a highlight.
    ========================================================================== */
 
+/* A figure is meant to be a number ("9", "1", "16"), but the editor can type
+   words ("Co-viewing", "Learning through play"), and a phrase set at 76px in
+   a third of the row broke mid-word and ran off the right edge at 768. Short
+   figures keep the display size; anything longer steps down to heading size,
+   where a phrase still wraps on word boundaries. */
+const SHORT_FIGURE = 5;
+
+/* The editor writes **bold** in the admin out of habit; the stars were being
+   printed. A pair of double stars renders as strong. */
+function withBold(text: string) {
+  return text.split(/\*\*([^*]+)\*\*/).map((part, i) =>
+    i % 2 === 1 ? <strong key={i} className="font-semibold">{part}</strong> : part,
+  );
+}
+
 export function Evidence({ headingId }: { headingId: string }) {
   /* The heading and the findings (evidence.findings) are editable from the admin. */
   const heading = useBlock("home", "evidence.heading", COPY["evidence.heading"]);
@@ -61,7 +76,7 @@ export function Evidence({ headingId }: { headingId: string }) {
           is actually talking about. */}
       {heading && (
         <Settle>
-          <h2 id={headingId} className="t-h2 max-w-[20ch]" data-cms-block="evidence.heading">{heading}</h2>
+          <h2 id={headingId} className="t-h2 max-w-[20ch] break-words" data-cms-block="evidence.heading">{heading}</h2>
         </Settle>
       )}
 
@@ -73,9 +88,15 @@ export function Evidence({ headingId }: { headingId: string }) {
       <div data-cms-block="evidence.findings">
       <Settle className="mt-14 grid gap-x-12 gap-y-12 md:grid-cols-3 lg:mt-20 lg:gap-x-16">
         {findings.map((f, i) => (
-          <div key={`${i}-${f.source}`} className="pt-1">
+          <div key={`${i}-${f.source}`} className="min-w-0 pt-1">
             <DrawnRule v={i} className="mb-7" />
-            <p className="font-display text-[clamp(3rem,2rem+3.4vw,4.75rem)] leading-[0.92] tracking-[-0.03em]">
+            <p
+              className={
+                f.figure.length > SHORT_FIGURE
+                  ? "break-words font-display text-[clamp(2rem,1.6rem+1.4vw,2.875rem)] leading-[1.02] tracking-[-0.02em] [text-wrap:balance]"
+                  : "break-words font-display text-[clamp(3rem,2rem+3.4vw,4.75rem)] leading-[0.92] tracking-[-0.03em]"
+              }
+            >
               {f.figure}
               {f.unit && (
                 <span /* NO `opacity-80` SINCE 2026-10-13. It was fine on the olive and fails on
@@ -84,12 +105,12 @@ export function Evidence({ headingId }: { headingId: string }) {
                      passes and clears the worst pixel by 0.02, which is not a margin.
                      The unit is full cream instead: a 1rem body label beside a 4.75rem
                      display numeral was never relying on opacity to be subordinate. */
-                  className="ml-2.5 align-baseline font-body text-[clamp(1rem,0.85rem+0.5vw,1.25rem)] font-normal tracking-normal">
+                  className="ml-2.5 inline-block whitespace-nowrap align-baseline font-body text-[clamp(1rem,0.85rem+0.5vw,1.25rem)] font-normal tracking-normal">
                   {f.unit}
                 </span>
               )}
             </p>
-            <p className="t-body mt-5 max-w-[34ch]">{f.body}</p>
+            <p className="t-body mt-5 max-w-[34ch] break-words">{withBold(f.body)}</p>
             {/* The citation IS the link. A separate "read more" would be a
                 fourth thing to click under three figures, and the reader who
                 wants the paper is looking at the journal name already. */}
@@ -104,7 +125,7 @@ export function Evidence({ headingId }: { headingId: string }) {
                  WCAG 2.2 target minimum. Top padding only, because
                  `.link-draw` paints its rule at `background-position: 0 100%`
                  and any bottom padding drops the underline off the word. */
-              className="link-draw mt-2 inline-block pt-4 font-mono text-[13.5px] uppercase tracking-[0.14em]"
+              className="link-draw mt-2 inline-block max-w-full break-words pt-4 font-mono text-[13.5px] uppercase tracking-[0.14em]"
             >
               {f.source}
             </a>

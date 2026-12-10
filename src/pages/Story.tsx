@@ -71,7 +71,7 @@ const GRID = "grid mx-auto w-full max-w-[52rem]";
 const OPEN_GRID = "grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-x-12 xl:grid-cols-[30rem_minmax(0,1fr)]";
 /* Running text: one column, centred. `flow-root` keeps a float inside its
    own block so it never hangs into the next one. */
-const PROSE = "flow-root t-lead text-body [&>p]:mb-6 [&>p:last-child]:mb-0";
+const PROSE = "flow-root break-words t-lead text-body [&>p]:mb-6 [&>p:last-child]:mb-0";
 
 /* A provenance line under a picture. Mono, 13px, `text-body` rather than
    muted (muted is the floor of AA on the lightest paper). Right-aligned from
@@ -79,7 +79,7 @@ const PROSE = "flow-root t-lead text-body [&>p]:mb-6 [&>p:last-child]:mb-0";
    to, so it sits left. */
 function Caption({ children, className = "", block }: { className?: string; children: ReactNode; block?: string }) {
   return (
-    <figcaption data-cms-block={block} className={`mt-3 max-w-[60ch] font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body lg:ml-auto lg:text-right ${className}`}>
+    <figcaption data-cms-block={block} className={`mt-3 max-w-[60ch] break-words font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body lg:ml-auto lg:text-right ${className}`}>
       {children}
     </figcaption>
   );
@@ -263,7 +263,7 @@ export function Story() {
                   </div>
                 )}
                 {showTitle && (
-                  <h1 id="story-h" data-cms-block="hero.title" className="t-h1 mt-8 max-w-[24ch] lg:col-start-2 lg:mt-0 lg:self-end">
+                  <h1 id="story-h" data-cms-block="hero.title" className="t-h1 mt-8 max-w-[24ch] break-words lg:col-start-2 lg:mt-0 lg:self-end">
                     {heroTitle}
                   </h1>
                 )}
@@ -356,7 +356,7 @@ export function Story() {
                 <div className={PROSE}>
                   {reach.map((p, i) => <p key={i} data-cms-block="letter.reach">{p}</p>)}
                   {(showShowLink || showAppLink) && (
-                    <ul className="flex flex-wrap gap-x-10 gap-y-3 pt-1">
+                    <ul className="flex flex-wrap gap-x-10 gap-y-3 pt-1 [&:not(:last-child)]:mb-3">
                       {showShowLink && (
                         <li data-cms-block="reach.show_link">
                           <TextLink href={SITE.showUrl}>{showLink}<IconExternal size={14} /></TextLink>
@@ -391,8 +391,8 @@ export function Story() {
                   <DrawnRule v={1} className="max-w-[10rem]" />
                   {/* A <p>, not an h2 (a heading here would be out of order), so
                       the display face is set on the element. */}
-                  {signName && <p className="t-h2 mt-6 font-display text-ink" data-cms-block="sign.name">{signName}</p>}
-                  {signRole && <p className="mt-2 font-mono text-[14px] uppercase leading-[1.7] tracking-[0.02em] text-body" data-cms-block="sign.role">{signRole}</p>}
+                  {signName && <p className="t-h2 mt-6 break-words font-display text-ink" data-cms-block="sign.name">{signName}</p>}
+                  {signRole && <p className="mt-2 break-words font-mono text-[14px] uppercase leading-[1.7] tracking-[0.02em] text-body" data-cms-block="sign.role">{signRole}</p>}
                 </div>
               </Settle>
             )}
@@ -424,7 +424,7 @@ export function Story() {
             {showFilm && (
               <Settle>
                 <figure aria-label="The mission film">
-                  {filmPs && <p className="font-mono text-[14px] leading-[1.7] tracking-[0.02em] text-body" data-cms-block="film.ps">{filmPs}</p>}
+                  {filmPs && <p className="break-words font-mono text-[14px] leading-[1.7] tracking-[0.02em] text-body" data-cms-block="film.ps">{filmPs}</p>}
                   <div className={`letter-print ${filmPs ? "mt-4" : ""}`}>
                     <DrawnBox v={2} />
                     <MissionVideo />
@@ -439,8 +439,8 @@ export function Story() {
                 half can be hidden. */}
             {(showCloseLine || showCloseLink) && (
               <Settle className={`${GRID} ${showFilm ? "mt-16" : ""}`}>
-                <div className=" ">
-                  {showCloseLine && <p className="t-lead max-w-[56ch] text-ink" data-cms-block="close.line">{closeLine}</p>}
+                <div>
+                  {showCloseLine && <p className="t-lead max-w-[56ch] break-words text-ink" data-cms-block="close.line">{closeLine}</p>}
                   {showCloseLink && (
                     <p className="mt-3" data-cms-block="close.link">
                       <TextLink to="/team">

@@ -8,7 +8,7 @@ import { useSectionHidden, useBlock } from "@/lib/content";
 import { CmsSlot } from "@/components/CmsSlot";
 import { IconArrow } from "@/components/icons";
 import { COPY } from "@/components/teampage/copy";
-import { Faces } from "@/components/teampage/Faces";
+import { Faces, withFace } from "@/components/teampage/Faces";
 import { Register } from "@/components/teampage/Register";
 
 /* ============================================================================
@@ -79,6 +79,11 @@ export default function Team() {
   const hClose = useSectionHidden("team", "Closing");
 
   const showTitle = !hTop && Boolean(heroTitle);
+  /* Faces draws nothing under two portraits; the band then carries the title
+     alone, and with no title either it is not drawn at all, rather than
+     standing as an empty green block. */
+  const faces = [...team, ...advisors];
+  const showFaces = withFace(faces).length >= 2;
   const showKey = !hPeople && Boolean(phasesLabel || registerKey || accountLead || accountLink);
   const showClosing = !hClose && Boolean(closeLead || closeLink);
   /* The paper band's foot padding belongs to whichever part comes last. */
@@ -98,14 +103,14 @@ export default function Team() {
       {/* `open` above, `normal` below: the plan asks for 96px under the
           second row's roles, and 88 is the nearest step the spacing contract
           has. */}
-      {!hTop && (
+      {!hTop && (showTitle || showFaces) && (
         <Section className="bench grove mk-host" pad={["open", "normal"]} labelledBy={showTitle ? "team-h" : undefined}>
           <Watermark shape="sun" at="right" />
           <Container width="wide">
             {/* The masthead line: the label alone, the h1 in Calistoga. */}
             {showTitle && (
               <Settle>
-                <h1 id="team-h" className="t-h1" data-cms-block="hero.title">
+                <h1 id="team-h" className="t-h1 max-w-[24ch] break-words" data-cms-block="hero.title">
                   {heroTitle}
                 </h1>
               </Settle>
@@ -114,9 +119,11 @@ export default function Team() {
             {/* The register's faces, in the register's order: TEAM then
                 ADVISORS, portraits only. Four and four at lg, two across on a
                 phone. */}
-            <div className={showTitle ? "mt-10 lg:mt-14" : ""}>
-              <Faces people={[...team, ...advisors]} />
-            </div>
+            {showFaces && (
+              <div className={showTitle ? "mt-10 lg:mt-14" : ""}>
+                <Faces people={faces} />
+              </div>
+            )}
           </Container>
         </Section>
       )}
@@ -133,7 +140,7 @@ export default function Team() {
               <Settle className="pt-18">
                 {/* A label on a list, not a second headline, so `.t-h3`. */}
                 {registerHeading && (
-                  <h2 id="register-h" className="t-h3" data-cms-block="register.heading">
+                  <h2 id="register-h" className="t-h3 max-w-[40ch] break-words" data-cms-block="register.heading">
                     {registerHeading}
                   </h2>
                 )}
@@ -141,7 +148,7 @@ export default function Team() {
                     sentence in the company's words, then where the full account
                     is. Middle dots between the names, never a dash. */}
                 {showKey && (
-                  <p className="t-body mt-5 max-w-[78ch]">
+                  <p className="t-body mt-5 max-w-[78ch] break-words">
                     {phasesLabel && (
                       <>
                         <strong className="font-bold" data-cms-block="register.phases">{phasesLabel}</strong>{" "}
@@ -195,8 +202,8 @@ export default function Team() {
         <Section as="div" className="bg-paper-2 flow-root" pad={footAdviser ? ["none", "normal"] : "none"}>
           <Container width="wide">
             <div className="hairline mt-16 pt-10 lg:mt-20 lg:pt-14">
-              {adviserHeading && <h2 className="t-h3" data-cms-block="adviser.heading">{adviserHeading}</h2>}
-              {adviserLead && <p className="t-body mt-3 max-w-[62ch]" data-cms-block="adviser.lead">{adviserLead}</p>}
+              {adviserHeading && <h2 className="t-h3 max-w-[40ch] break-words" data-cms-block="adviser.heading">{adviserHeading}</h2>}
+              {adviserLead && <p className="t-body mt-3 max-w-[62ch] break-words" data-cms-block="adviser.lead">{adviserLead}</p>}
               <div className="mt-10">
                 <Register people={advisors} phases={PHASES} />
               </div>
@@ -214,13 +221,16 @@ export default function Team() {
         <Section as="div" className="bg-paper-2 flow-root" pad={showClosing ? "none" : ["none", "normal"]}>
           <Container width="wide">
             <div id="experts" className="hairline mt-16 scroll-mt-28 pt-10 lg:mt-20 lg:pt-14">
-              {expertsHeading && <h2 className="t-h3" data-cms-block="experts.heading">{expertsHeading}</h2>}
-              {expertsLead && <p className="t-body mt-3 max-w-[62ch]" data-cms-block="experts.lead">{expertsLead}</p>}
+              {expertsHeading && <h2 className="t-h3 max-w-[40ch] break-words" data-cms-block="experts.heading">{expertsHeading}</h2>}
+              {expertsLead && <p className="t-body mt-3 max-w-[62ch] break-words" data-cms-block="experts.lead">{expertsLead}</p>}
               {experts.length === 0 && expertsEmpty && (
                 <p className="t-body mt-10 max-w-[62ch] text-muted" data-cms-block="experts.empty">{expertsEmpty}</p>
               )}
               {experts.length > 0 && (
-              <ul className="mt-10 grid gap-x-14 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+              /* Three across only from xl: at 1024 a third of the container
+                 less the 64px portrait left about 200px for a name and a
+                 paragraph, a few words to the line. */
+              <ul className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2 xl:grid-cols-3 xl:gap-x-14">
                 {experts.map((m) => (
                   <li key={m.name} className="hairline flex min-w-0 gap-4 pt-6">
                     {m.photo && (
@@ -234,9 +244,9 @@ export default function Team() {
                       />
                     )}
                     <div className="min-w-0">
-                      <p className="t-h3 font-display leading-tight">{m.name}</p>
-                      <p className="eyebrow eyebrow-sm mt-2">{m.role}</p>
-                      {m.bio[0] && <p className="t-body mt-3">{m.bio[0]}</p>}
+                      <p className="t-h3 font-display leading-tight [overflow-wrap:anywhere]">{m.name}</p>
+                      <p className="eyebrow eyebrow-sm mt-2 [overflow-wrap:anywhere]">{m.role}</p>
+                      {m.bio[0] && <p className="t-body mt-3 break-words">{m.bio[0]}</p>}
                       {/* The address itself is shown, not "Visit website": the
                           credential is that they have a practice of their own. */}
                       {m.website && (
@@ -244,7 +254,7 @@ export default function Team() {
                           href={m.website}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="link-draw mt-3 inline-block max-w-full text-[15px] font-semibold break-words text-red-deep"
+                          className="link-draw mt-3 inline-block max-w-full text-[15px] font-semibold [overflow-wrap:anywhere] text-red-deep"
                         >
                           {siteName(m.website)}
                           <span aria-hidden="true">{"\u00a0"}↗</span>
@@ -270,7 +280,7 @@ export default function Team() {
         <Section as="div" className="bg-paper-2 flow-root" pad={["none", "normal"]}>
           <Container width="wide">
             <div className="mt-18">
-              {closeLead && <p className="t-lead max-w-[56ch] text-ink" data-cms-block="close.lead">{closeLead}</p>}
+              {closeLead && <p className="t-lead max-w-[56ch] break-words text-ink" data-cms-block="close.lead">{closeLead}</p>}
               {closeLink && (
                 <p className="mt-3" data-cms-block="close.link">
                   <TextLink to="/ethical-ai">

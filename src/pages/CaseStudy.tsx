@@ -142,7 +142,7 @@ export default function CaseStudy() {
 
       <Section as="div" pad={["none", "normal"]} className="pt-12 sm:pt-14 lg:pt-16">
         <Container width="wide">
-          <article className="proto">
+          <article className="proto break-words">
             {/* ═══ THE OPENING. One mono line with the status at its right
                 end, the study's name, the subtitle, then the object: the
                 route drawing with its chips, and the facts beside it as a
@@ -165,12 +165,12 @@ export default function CaseStudy() {
                   {lead && <p data-cms-block="hero.lead" className="t-lead mt-6 max-w-[58ch] text-body">{lead}</p>}
                 </Settle>
 
-                <div className="hairline mt-10 grid gap-y-10 pt-10 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-x-16">
+                <div className="hairline mt-10 grid gap-y-10 pb-10 pt-10 sm:pb-12 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-x-16 lg:pb-14">
                   {/* The drawing and its control. At `sm` and up the drawing
                       draws itself and the chips sit under its first node; on a
                       phone the chips come first and the drawing's list form
                       follows them, so the choice is inside the first screen. */}
-                  <div className="flex flex-col gap-8 sm:gap-4">
+                  <div className="flex min-w-0 flex-col gap-8 sm:gap-4">
                     <div className="order-2 sm:order-1">
                       <TwoRoutes route={route} />
                     </div>
@@ -180,7 +180,7 @@ export default function CaseStudy() {
                   {/* The facts. Seven rows, no heading, no leaders. They settle
                       as the drawing's last node lands: `--i` is pre-set so the
                       Settle's stagger (60ms a step) begins at about 1.6s. */}
-                  <Settle className="proto-facts">
+                  <Settle className="proto-facts min-w-0">
                     {hasFacts && (
                       <div style={{ "--i": "27" } as React.CSSProperties}>
                         <Facts rows={facts} />

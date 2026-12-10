@@ -74,7 +74,7 @@ export default function JournalPost() {
 ---------------------------------------------------------------------------- */
 function Spread({ margin, children }: { children: ReactNode; margin: ReactNode }) {
   return (
-    <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-16 xl:grid-cols-[15rem_minmax(0,1fr)] xl:gap-24">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-16 xl:grid-cols-[15rem_minmax(0,1fr)] xl:gap-24">
       <div className="lg:sticky lg:top-28 lg:self-start">{margin}</div>
       <div className="min-w-0">{children}</div>
     </div>
@@ -175,7 +175,7 @@ function Article({
                 )
               }
             >
-              <h1 className="t-h1 max-w-[22ch]">{post.title}</h1>
+              <h1 className="t-h1 max-w-[22ch] text-balance [overflow-wrap:anywhere]">{post.title}</h1>
               {post.excerpt && (
                 <p className="t-lead mt-7 max-w-[56ch] text-body">{post.excerpt}</p>
               )}
@@ -250,7 +250,7 @@ function Article({
                 <li key={s.id} className="border-b-[1.5px] border-rule">
                   <Link
                     to={`/journal/${s.slug}`}
-                    className="group grid gap-x-10 gap-y-2 py-6 sm:py-7 lg:grid-cols-[10rem_minmax(0,1fr)_2rem]"
+                    className="group grid grid-cols-1 gap-x-10 gap-y-2 py-6 sm:py-7 lg:grid-cols-[10rem_minmax(0,1fr)_2rem]"
                   >
                     <span className="tnum font-mono text-[14.5px] uppercase tracking-[0.14em] text-muted">
                       {formatDate(s.published_at) ?? ""}

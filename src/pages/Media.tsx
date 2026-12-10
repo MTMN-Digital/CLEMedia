@@ -247,14 +247,14 @@ type Entry = { body: string; statusKey: string; status: string; missing?: string
 const DT = "font-mono text-[14px] uppercase leading-[1.7] tracking-[0.1em] text-muted";
 /* `text-pretty`: the base sheet balances every dd, which on a fact row
    leaves the value wrapped short and ragged. */
-const DD = "text-pretty text-[17px] leading-[1.6] text-ink";
+const DD = "min-w-0 text-pretty text-[17px] leading-[1.6] text-ink [overflow-wrap:anywhere]";
 const MONO_NOTE = "font-mono text-[13px] uppercase leading-[1.6] tracking-[0.12em] text-muted";
 /* Each row carries its rule above it, so the group's own rule closes the
    last row and no two rules ever sit together. 14px of padding on a phone,
    16px from `sm`. */
 /* `border-rule`, not `rule-soft`: the soft rule measures 2.02:1 on this paper
    in lines.mjs and the floor is 3:1. */
-const ROW = "grid gap-x-8 gap-y-1 border-t-[1.5px] border-rule py-3.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:py-4";
+const ROW = "grid grid-cols-1 gap-x-8 gap-y-1 border-t-[1.5px] border-rule py-3.5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:py-4";
 
 function Row({ label, labelKey, rowKey, children }: { children: ReactNode; rowKey?: string; label: string; labelKey?: string }) {
   return (
@@ -429,21 +429,21 @@ export default function Media() {
         <Section pad="none" className="pt-8 pb-10 sm:pt-12 lg:pt-[4.5rem]">
           <Container width="wide">
             <div
-              className={`grid gap-8 sm:gap-12 ${
-                showTitleBlock && hasSheet ? "lg:grid-cols-[minmax(0,0.36fr)_minmax(0,0.64fr)] lg:gap-24" : ""
+              className={`grid grid-cols-1 gap-8 sm:gap-12 ${
+                showTitleBlock && hasSheet ? "xl:grid-cols-[minmax(0,0.36fr)_minmax(0,0.64fr)] xl:gap-24" : ""
               }`}
             >
               {/* ═══ THE TITLE BLOCK. The company's name is the title. Not a
                   sentence, not a claim. Links, not buttons. ═══ */}
               {showTitleBlock && (
-                <Settle className="lg:sticky lg:top-28 lg:self-start">
+                <Settle className="min-w-0 xl:sticky xl:top-28 xl:self-start">
                   {eyebrow && (
                     <p data-cms-block="kit.eyebrow" className="eyebrow eyebrow-sm">
                       {eyebrow}
                     </p>
                   )}
                   {title && (
-                    <h1 data-cms-block="kit.title" className="t-h1 mt-3 max-w-[12ch] sm:mt-4">
+                    <h1 data-cms-block="kit.title" className="t-h1 mt-3 max-w-[16ch] text-balance sm:mt-4">
                       {title}
                     </h1>
                   )}
@@ -479,7 +479,7 @@ export default function Media() {
               {/* ═══ THE SHEET. Five groups, each a rule, a mono label and
                   plain ruled rows. ═══ */}
               {hasSheet && (
-                <Settle>
+                <Settle className="min-w-0">
                   {/* FACTS: the lines a journalist copies. */}
                   <Group id="kit-facts" label={factsHeading} labelKey="facts.heading" section="Facts">
                     <dl>
@@ -556,10 +556,10 @@ export default function Media() {
                       {entries.map((e) => (
                         <div key={e.key} className={ROW}>
                           <dt data-cms-block={e.standing ? "appearances.standing" : undefined} className={DT}>{e.when}</dt>
-                          <dd className="grid gap-x-8 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                            <div>
-                              <p data-cms-block={e.standing ? "appearances.standing" : undefined} className="text-[17px] font-semibold leading-[1.4] text-ink">{e.title}</p>
-                              {e.body && <p data-cms-block={e.standing ? "appearances.standing" : undefined} className="mt-1 max-w-[58ch] text-[17px] leading-[1.6] text-body">{e.body}</p>}
+                          <dd className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                            <div className="min-w-0">
+                              <p data-cms-block={e.standing ? "appearances.standing" : undefined} className="text-[17px] font-semibold leading-[1.4] text-ink [overflow-wrap:anywhere]">{e.title}</p>
+                              {e.body && <p data-cms-block={e.standing ? "appearances.standing" : undefined} className="mt-1 max-w-[58ch] text-[17px] leading-[1.6] text-body [overflow-wrap:anywhere]">{e.body}</p>}
                               {e.missing && <p data-cms-block={e.standing ? "appearances.standing" : undefined} className={`${MONO_NOTE} mt-2`}>{e.missing}</p>}
                             </div>
                             {e.status && (
@@ -577,9 +577,11 @@ export default function Media() {
                     {items && items.some((m) => m.link) && (
                       <ul className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
                         {items.filter((m) => m.link).map((m) => (
-                          <li key={m.id}>
-                            <TextLink href={m.link as string}>
-                              {openWord && <span data-cms-block="appearances.open">{openWord}</span>} {m.title}
+                          <li key={m.id} className="min-w-0 max-w-full">
+                            <TextLink href={m.link as string} className="max-w-full">
+                              <span className="min-w-0 [overflow-wrap:anywhere]">
+                                {openWord && <span data-cms-block="appearances.open">{openWord}</span>} {m.title}
+                              </span>
                               <IconExternal size={14} />
                             </TextLink>
                           </li>

@@ -251,13 +251,13 @@ export default function Contact() {
         <Container width="wide">
           <Settle>
             {showTitleRow && (
-              <div className="grid gap-y-5 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:items-end lg:gap-x-16 xl:gap-x-24">
+              <div className="grid gap-y-5 xl:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] xl:items-end xl:gap-x-24">
                 {title && <h1 id="contact-h" data-cms-block="title" className="t-h1">{title}</h1>}
-                {lead && <p data-cms-block="lead" className="t-lead max-w-[44ch] text-body">{lead}</p>}
+                {lead && <p data-cms-block="lead" className="t-lead max-w-[58ch] text-body xl:max-w-[44ch]">{lead}</p>}
               </div>
             )}
 
-            <div className={`${showTitleRow ? "mt-8 " : ""}grid gap-y-12 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] lg:gap-x-16 xl:gap-x-24`}>
+            <div className={`${showTitleRow ? "mt-8 " : ""}grid gap-y-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-x-12 xl:grid-cols-[minmax(0,40rem)_minmax(0,1fr)] xl:gap-x-24`}>
               {!hideForm && (
               <div>
                 <h2 id="form-h" className="sr-only">Your message</h2>
@@ -403,7 +403,7 @@ export default function Contact() {
                     <dl className="mt-7 border-t-[1.5px] border-rule pt-5 text-[15px] leading-relaxed text-body">
                       <div className="flex flex-wrap gap-x-2">
                         {registeredLabel && <dt data-cms-block="form.registered.label" className="font-semibold text-ink">{registeredLabel}</dt>}
-                        <dd>
+                        <dd className="[text-wrap:pretty]">
                           {company.legal}{f.regBefore && <>, <span data-cms-block="form.registered.before">{f.regBefore}</span></>}{" "}
                           {company.cro}.{f.regAfter && <> <span data-cms-block="form.registered.after">{f.regAfter}</span></>}{privacyLink && <>{" "}
                           <TLink to="/privacy" block="form.privacy.link">{privacyLink}</TLink>.</>}
@@ -453,10 +453,12 @@ export default function Contact() {
                   ))}
                 </ul>
                 {(readersNote || readersLink) && (
-                  <p className="max-w-[44ch] border-t-[1.5px] border-rule pt-5 text-[15px] leading-[1.6] text-ink">
-                    {readersNote && <span data-cms-block="readers.note">{readersNote}</span>}{" "}
-                    {readersLink && <TLink to="/team" block="readers.link">{readersLink}<IconArrow size={15} /></TLink>}
-                  </p>
+                  <div className="border-t-[1.5px] border-rule pt-5">
+                    <p className="max-w-[44ch] text-[15px] leading-[1.6] text-ink">
+                      {readersNote && <span data-cms-block="readers.note">{readersNote}</span>}{" "}
+                      {readersLink && <TLink to="/team" block="readers.link">{readersLink}<IconArrow size={15} /></TLink>}
+                    </p>
+                  </div>
                 )}
               </div>
               )}

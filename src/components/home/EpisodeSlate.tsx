@@ -71,13 +71,13 @@ export function EpisodeSlate({ ep }: { ep: Episode }) {
 
           {/* The slate strip, across the foot of the frame. */}
           <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 bg-[rgba(26,22,20,0.82)] px-3 py-2 backdrop-blur-[2px]">
-            <span className="tnum font-mono text-[14px] tracking-[0.14em] text-white/90" data-cms-block="slates.ep">
+            <span className="tnum shrink-0 whitespace-nowrap font-mono text-[14px] tracking-[0.14em] text-white/90" data-cms-block="slates.ep">
               {epLabel ? `${epLabel} ${ep.n}` : ep.n}
             </span>
             {showLabel && (
               <>
                 <span className="h-3 w-px bg-white/25" aria-hidden="true" />
-                <span className="truncate font-mono text-[14px] tracking-[0.1em] text-white/90" data-cms-block="slates.show">
+                <span className="min-w-0 truncate font-mono text-[14px] tracking-[0.1em] text-white/90" data-cms-block="slates.show">
                   {showLabel}
                 </span>
               </>
@@ -86,7 +86,7 @@ export function EpisodeSlate({ ep }: { ep: Episode }) {
                 occupy the same slot because they answer the same question:
                 what is this, and can I watch it. */}
             {ep.released ? (
-              <span className="tnum ml-auto font-mono text-[14px] tracking-[0.12em] text-white/90">
+              <span className="tnum ml-auto shrink-0 whitespace-nowrap font-mono text-[14px] tracking-[0.12em] text-white/90">
                 {ep.runtime}
               </span>
             ) : (
@@ -98,11 +98,17 @@ export function EpisodeSlate({ ep }: { ep: Episode }) {
         </div>
 
         <div className="px-3 pb-2 pt-5">
-          <h3 className="t-h3">{ep.title}</h3>
+          <h3 className="t-h3 break-words">{ep.title}</h3>
           {/* No synopsis has been supplied for an unreleased episode and one
               is not written here. The tile carries its number, its title and
               its artwork, which is everything that is actually known. */}
-          {ep.line && <p className="t-body mt-2.5 text-slate">{ep.line}</p>}
+          {/* CLAMPED, 2026-12-10. Episodes five on arrived with the whole
+              YouTube description as their synopsis (links, hashtags, two
+              thousand characters), and the rail is a flex row, so one long
+              slate stretched every slate to 2,200px and left a screen of
+              empty stock under the cards. Five lines holds the longest
+              hand-written synopsis on a phone; the full text is on YouTube. */}
+          {ep.line && <p className="t-body mt-2.5 line-clamp-5 break-words text-slate">{ep.line}</p>}
 
           {/* The credit line. Only renders the fields that actually exist. */}
           {(ep.guidance || ep.reviewer) && (

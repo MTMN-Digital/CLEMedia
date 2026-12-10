@@ -56,11 +56,11 @@ function Part({ it }: { it: Item }) {
     return (
       <Container width="wide">
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-          <figure>
+          <figure className="min-w-0">
             <Picture url={it.image} alt={it.alt ?? ""} />
             <Caption text={it.caption} />
           </figure>
-          <div>
+          <div className="min-w-0">
             <Words heading={it.heading} body={it.body} />
           </div>
         </div>

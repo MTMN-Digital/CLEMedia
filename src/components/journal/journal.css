@@ -22,11 +22,16 @@
 }
 .jr-status-row dt {
   flex: none;
-  white-space: nowrap;
+  max-width: 60%;
+  overflow-wrap: break-word;
 }
+/* The label keeps its line unless an edited one runs past 60% of the row,
+   then it wraps; the answer takes what is left and wraps inside it, so
+   neither side can push the row off the screen. */
 .jr-status-row dd {
   flex: 0 1 auto;
   min-width: 0;
+  overflow-wrap: break-word;
   text-align: right;
 }
 /* The dots run on the row's FIRST line: a wrapped answer hangs its second
@@ -41,7 +46,10 @@
    its dots. */
 .jr-row {
   display: grid;
-  grid-template-columns: minmax(0, auto) minmax(2rem, 1fr) auto;
+  overflow-wrap: anywhere;
+  /* 3.5rem: the leader's 2rem of dots plus its 0.75rem margins, so a name
+     that wraps never presses the dots into the status. */
+  grid-template-columns: minmax(0, auto) minmax(3.5rem, 1fr) auto;
   align-items: last baseline;
 }
 .jr-row > .leader {
