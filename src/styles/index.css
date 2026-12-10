@@ -1639,3 +1639,38 @@ body > * { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) {
   .settle .leader, .settle.is-armed .leader { transform: none; transition: none; }
 }
+
+/* ── Line art, parallax and scroll reveals (design round 1, Dec 2026) ──────
+   Scroll-driven CSS: the browser runs it on the compositor, no script on
+   scroll. Only while scrolling; nothing moves on its own. Off for reduced
+   motion and in browsers without scroll timelines (they show the art still). */
+.line-art {
+  display: inline-block;
+  -webkit-mask-size: contain; mask-size: contain;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .drift { animation: drift-y linear both; animation-timeline: view(); animation-range: cover; will-change: transform; }
+    .drift--slow { --drift: 6vh; }
+    .drift--fast { --drift: 14vh; }
+    .drift--up { --drift: -10vh; }
+    @keyframes drift-y { from { translate: 0 var(--drift); } to { translate: 0 calc(var(--drift) * -1); } }
+
+    .draw-in { animation: draw-in linear both; animation-timeline: view(); animation-range: entry 10% cover 35%; }
+    @keyframes draw-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+    /* A quiet arrival for blocks of text and pictures: rise and settle once. */
+    .scroll-rise { animation: scroll-rise linear both; animation-timeline: view(); animation-range: entry 0% cover 25%; }
+    @keyframes scroll-rise { from { opacity: 0; translate: 0 28px; } to { opacity: 1; translate: 0 0; } }
+
+    /* Pictures that ease a little larger as they cross the screen. */
+    .scroll-zoom { animation: scroll-zoom linear both; animation-timeline: view(); animation-range: cover; }
+    @keyframes scroll-zoom { from { scale: 1.06; } to { scale: 1; } }
+  }
+}
+
+/* A photo on a white background (a headshot) sits on the paper: the white
+   multiplies away into the page and the tones warm to match. */
+.photo-on-paper { mix-blend-mode: multiply; filter: sepia(0.18) saturate(0.95) contrast(1.03); }

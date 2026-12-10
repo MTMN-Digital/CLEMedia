@@ -371,7 +371,32 @@ export function publicUrl(path: string): string {
  * "people", "posts", "pages/home"). Validates first. Returns the storage
  * path and the public URL; store the URL on the row.
  */
-export async function uploadImage(file: File, folder: string): Promise<Result<{ path: string; url: string }>> {
+/**
+ * Large photos are shrunk in the browser before upload: at most 2400px on the
+ * long side, saved as WebP. A 10 MB phone photo becomes a few hundred KB and
+ * looks the same on the site. Small files, and anything the browser cannot
+ * decode, go up untouched.
+ */
+async function shrinkImage(file: File): Promise<File> {
+  if (file.size < 600 * 1024 || !/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+    const canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = h;
+    canvas.getContext("2d")!.drawImage(bmp, 0, 0, w, h);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.84));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[a-z0-9]+$/i, "") + ".webp", { type: "image/webp" });
+  } catch {
+    return file;
+  }
+}
+
+export async function uploadImage(original: File, folder: string): Promise<Result<{ path: string; url: string }>> {
+  const file = await shrinkImage(original);
   const invalid = validateImage(file);
   if (invalid) return { data: null, error: invalid };
   const path = `${folder.replace(/^\/+|\/+$/g, "")}/${storageName(file, IMAGE_RULES)}`;

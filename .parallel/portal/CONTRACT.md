@@ -490,3 +490,59 @@ Signed-in screenshots: `import { launch, adminPage } from "/home/david/Documents
 `const b = await launch(); const p = await adminPage(b, { width: 1440, base: "http://127.0.0.1:5504" });`.
 Screenshots to `/tmp/cle-qa/run4/<shard>-*.png`. Close the browser when done. Never press Save in
 the admin (use the db.sh insert above for hide tests and delete afterwards).
+
+---
+
+# Run 5: design round 1 (drawings, parallax, scroll motion, layout rhythm, speed), 2026-12-10
+
+Branch `design-r1`, deployed to the PREVIEW site only until David approves. Feedback being answered
+(David, 10 Dec): "need more drawings everywhere, too many text blocks, better load times and less
+lag, more interesting supplementary scroll animations, things going on in the background as
+parallax effects (general scroll, NOT the home hero film, which is the client's mission statement),
+some layouts are a bit weird, the most common recurring issue is lots of left aligned text".
+
+## Foundation (frozen; do not edit)
+- `src/components/LineArt.tsx`: `<LineArt name="snail" className="w-40" tone? opacity? drift? reveal? flip? />`
+  and `<ArtBackdrop items={[{ name, top, left|right, width, drift?, flip?, rotate? }]} tone? opacity? />`.
+  24 drawings from the show's colouring books (names in LINE_ART). Decorative, aria-hidden.
+  ArtBackdrop is absolute and `-z-10`: its parent section needs `relative isolate` (and usually
+  `overflow-hidden` if drawings sit near an edge, so nothing causes sideways scroll).
+- CSS in src/styles/index.css: `.drift` (parallax, via the drift prop), `.draw-in` (reveals a
+  drawing left to right as it enters), `.scroll-rise` (a block rises and settles once as it
+  enters), `.scroll-zoom` (a picture eases from 1.06 to 1 while crossing the screen),
+  `.photo-on-paper` (a white-background photo multiplies into the page, warmed). All are
+  scroll-driven CSS with no script, only move while scrolling, and are off for reduced motion.
+- `src/lib/img.ts`: `sized(url, width)` and `sizedSet(url, widths)`. Every picture uploaded in the
+  admin (Supabase storage URLs: episode thumbnails, people photos, product thumbnails, image block
+  overrides, media thumbnails, editor-built sections) must be rendered through these with real
+  display widths and a `sizes` attribute, plus `loading="lazy" decoding="async"` below the fold.
+  Bundled assets are untouched by them.
+
+## Per page (each shard, its own pages)
+1. Drawings: 1 to 3 `ArtBackdrop`s behind sections (opacity 0.10 to 0.16, muted tone, 2 to 4
+   drawings each, mixing drift speeds) and 2 to 4 accent `LineArt` drawings set beside text
+   (often with `reveal`). Pick drawings that suit the section (garden, birds and flowers near
+   research or wellbeing; pugs near the team or story). Up to about 8 drawings per page. Never over
+   the home hero film, never under small text where it hurts contrast, never as the main subject.
+2. Text rhythm, the main complaint: no long run of plain left-aligned text blocks. Centre short
+   statements, section intros and one or two line headings with their lead; put longer text beside
+   a drawing or picture (two columns on desktop); break long runs with a pull-quote or a drawing.
+   On desktop no text column should hug the left with the right half of the screen empty: centre
+   the column or fill the other side. Long reading text (paragraphs of more than three lines) stays
+   left-aligned inside its column for readability.
+3. Scroll motion: add `scroll-rise` to blocks and pictures that have no entrance yet, and
+   `scroll-zoom` to large photos (inside an `overflow-hidden` frame). Do not stack it on elements
+   that already animate in (Settle, words-in); no motion on the home hero.
+4. Speed: uploaded pictures through `sized`/`sizedSet` (see above); nothing new runs script on
+   scroll; drawings are CSS masks (about 60 KB each), so keep to the per-page budget.
+5. Keep everything from Runs 3 and 4: data-cms-block tags, hide on the site, slots, defaults. Keep
+   the layout holding for any CMS wording (min-w-0, break-words), WCAG AA contrast, 320 to 2560px.
+
+## Shards (Owns: create/edit only these)
+Same split as the 10 Dec layout sweep: home (Home.tsx, components/home/**); story-team (Story.tsx,
+Team.tsx, components/story/**, components/teampage/**, components/team/**); eaics (EthicalAi.tsx,
+CaseStudy.tsx, components/ethical-ai/**, components/casestudy/**); appmedia (AppPage.tsx, Media.tsx,
+Journal.tsx, JournalPost.tsx, components/app/**, components/media/**, components/journal/**);
+shared (Shop, ShopProduct, Download, Contact, NotFound, Legal pages, components/{shop,contact,
+notfound,legal,doc,site}/**, src/components/*.tsx except LineArt.tsx, src/styles/** only to add
+rules at the end, never to change the Run 5 block).

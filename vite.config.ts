@@ -83,6 +83,10 @@ export default defineConfig(({ isSsrBuild }) => ({
           // The public CMS read layer and Vite's preload helper are shared with
           // the admin too; left alone they land in the admin chunk as well.
           if (id.includes("vite/preload-helper")) return "vendor";
+          // Images imported from src/assets (the header logo) are shared with the
+          // admin; left alone one lands in the admin chunk and every page then
+          // loads the admin and Supabase just to get its URL (measured 10 Dec).
+          if (id.includes("/src/assets/")) return "vendor";
           if (id.includes("/src/lib/content.ts")) return "content";
           // Keep the admin panel out of the public bundle.
           if (id.includes("/src/pages/admin/")) return "admin";
