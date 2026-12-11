@@ -53,6 +53,7 @@ export const ART_LABELS: { label: string }[] = [
   { label: "Title slates" },
   { label: "Frames" },
   { label: "The film" },
+  { label: "Guides" },
 ];
 
 /* The standing Appearances rows, shown until the press index has anything in

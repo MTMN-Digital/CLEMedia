@@ -1,4 +1,5 @@
-import { spot, list, para, slot, line, type BlockDef, type Orderable } from "@/lib/blockdefs";
+import { line, type Orderable, type BlockDef, slot, list, file, spot, para } from "@/lib/blockdefs";
+import { ART } from "./press";
 import { STANDING, FACTS, SPELLINGS, ART_LABELS } from "./items";
 
 /* Extra editable blocks for the "media" page, owned by this page's folder.
@@ -33,9 +34,12 @@ export const CMS: BlockDef[] = [
   ], SPELLINGS, { max: 10 }),
 
   line("media", "Art for download", "art.heading", "Heading of the art group", `${MEDIA}: Group Art`),
-  list("media", "Art for download", "art.labels", "The four row names beside the downloadable files, in page order", `${MEDIA}: ART`, "row name", [
+  list("media", "Art for download", "art.labels", "The row names beside the downloadable files, in page order", `${MEDIA}: ART`, "row name", [
     { name: "label", label: "Row name", kind: "line" },
-  ], ART_LABELS, { min: 4, max: 4 }),
+  ], ART_LABELS, { min: 4, max: 5 }),
+  ...ART.flatMap((r) => r.files).map((f) =>
+    file("media", "Art for download", `file.${f.id}`, `Download: ${f.title}`, f.thumb.webp ?? f.thumb.src),
+  ),
   line("media", "Art for download", "people.label", "Row name for the list of people", `${MEDIA}: People row`),
 
   line("media", "Appearances", "appearances.heading", "Heading of the appearances group", `${MEDIA}: Group Appearances`),

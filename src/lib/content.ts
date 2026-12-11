@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode, createElement, useEffect, useState } from "react";
 import type { BlockValue, SettingsMap } from "@/lib/types";
+import { pageForPath } from "@/lib/pages";
 
 /**
  * The CMS read layer.
@@ -315,4 +316,18 @@ export function useSetting<K extends keyof SettingsMap>(key: K, fallback: Settin
     if (v !== null && v !== undefined) merged[k] = v;
   }
   return merged as unknown as SettingsMap[K];
+}
+
+/** Pages the editor switched off ("Show this page on the website", saved on
+ *  page "site" as `page.<id>` { hidden: true }). Returns a test for a path.
+ *  Home and the 404 never hide; download links always work, so a buyer can
+ *  still collect a file while the shop is off. */
+export function useHiddenPages(): (path: string) => boolean {
+  const site = usePageValues("site");
+  return (path) => {
+    const p = path.split(/[?#]/)[0];
+    if (p.startsWith("/download")) return false;
+    const id = pageForPath(p);
+    return id !== "home" && id !== "404" && Boolean(site[`page.${id}`]?.hidden);
+  };
 }

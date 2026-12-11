@@ -184,6 +184,7 @@ function originalImage(def: BlockDef): { src: string; label: string; alt: string
     const name = artLabel(def.art);
     return { src: `/art/line/${def.art}.webp`, alt: name, label: `${name[0].toUpperCase()}${name.slice(1)}` };
   }
+  if (def.src) return { src: def.src, alt: def.label, label: "The original file" };
   const a = def.asset ? ASSETS[def.asset] : null;
   if (!a) return null;
   return { src: a.base ? `${a.base}.${a.fallback ?? "jpg"}` : "", alt: a.alt, label: a.label };
@@ -285,7 +286,7 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
         const v = liveValue(def, rows[def.key], defaults);
         if (def.kind === "image") {
           const a = def.asset ? ASSETS[def.asset] : null;
-          return { key: def.key, kind: "image", texts: [], srcs: [a?.base ?? "", (v as ImageValue | null)?.url ?? ""].filter(Boolean) };
+          return { key: def.key, kind: "image", texts: [], srcs: [a?.base ?? "", def.src ?? "", (v as ImageValue | null)?.url ?? ""].filter(Boolean) };
         }
         if (def.kind === "list") {
           const textFields = (def.fields ?? []).filter((f) => f.kind === "line" || f.kind === "paragraph").map((f) => f.name);
@@ -532,6 +533,7 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
         <div className="pg-editor__head">
           <h1>{pageDef.label}</h1>
           <span className="pg-editor__meta">{changed ? `${changed} changed from the original` : "As originally written"}</span>
+          {!["home", "site", "404"].includes(page) && <PageSwitch page={page} label={pageDef.label} />}
           <a href={pageDef.path} target="_blank" rel="noreferrer" className="btn btn-sm pg-editor__open">
             Open the page
           </a>
@@ -1101,5 +1103,39 @@ function ListEditor({ page, def, items, onChange, error }: { items: ListItem[]; 
         Add a {what}
       </AdminButton>
     </fieldset>
+  );
+}
+
+/* "Show this page on the website". Saved on page "site" as `page.<id>`
+   { hidden: true } so the menu and footer, which read "site", know without
+   loading every page. Off: gone from the menu, footer and links, and the
+   address reads as not found. Still editable here. */
+function PageSwitch({ page, label }: { page: string; label: string }) {
+  const key = `page.${page}`;
+  const site = useLoad(() => listBlocks("site"), []);
+  const [off, setOff] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const confirm = useConfirm();
+  const saved = Boolean(site.data?.find((r) => r.section_key === key)?.value.hidden);
+  const hidden = off ?? saved;
+  async function flip(show: boolean) {
+    if (!show) {
+      const ok = await confirm({
+        title: `Take "${label}" off the website?`,
+        body: "It leaves the menu, the footer and every link to it, and its address shows Page not found. You can still edit it here and switch it back on at any time.",
+        confirmLabel: "Take it off",
+      });
+      if (!ok) return;
+    }
+    setBusy(true);
+    const r = show ? await resetBlock("site", key) : await saveBlock("site", key, "text", { hidden: true });
+    setBusy(false);
+    if (r.error === null) setOff(!show);
+  }
+  if (site.loading && !site.data) return null;
+  return (
+    <span className="pg-editor__switch">
+      <Checkbox label="Show this page on the website" checked={!hidden} disabled={busy} onChange={flip} />
+    </span>
   );
 }

@@ -70,6 +70,8 @@ export interface BlockDef {
   lock?: boolean;
   /** Picture spots (spot()): the drawing shown until a picture is uploaded. */
   art?: LineArtName;
+  /** Swappable files (file()): the original file's thumbnail, as a path. */
+  src?: string;
 }
 
 /** One field of a list item. `line` is one line, `paragraph` several,
@@ -168,6 +170,12 @@ export const slot = (page: PageId, section: string, key: string, label: string):
  *  picture for it. Rendered by <ArtSpot page k art />. */
 export const spot = (page: PageId, section: string, key: string, label: string, art: LineArtName): BlockDef => ({
   page, key, label, kind: "image", required: false, section, art, source: "src/components/ArtSpot.tsx",
+});
+
+/** A file the editor can swap for their own upload, such as a press kit
+ *  download. `src` is the original's thumbnail. */
+export const file = (page: PageId, section: string, key: string, label: string, src: string): BlockDef => ({
+  page, key, label, kind: "image", required: false, section, src, source: "src/components/media/ContactSheet.tsx",
 });
 
 /** How the admin names a drawing: "a drawing of a robin". */

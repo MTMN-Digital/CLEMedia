@@ -125,6 +125,9 @@
 .pg-editor__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 12px; }
 .pg-editor__head h1 { font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
 .pg-editor__meta { font-size: 13px; color: var(--dim); }
+.pg-editor__switch { margin-left: auto; align-self: center; }
+.pg-editor__switch .adm-field { margin: 0; }
+.pg-editor__switch + .pg-editor__open { margin-left: 0; }
 .pg-editor__open { margin-left: auto; }
 .pg-prev__key { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--dim); }
 .pg-prev__key i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-left: 8px; }

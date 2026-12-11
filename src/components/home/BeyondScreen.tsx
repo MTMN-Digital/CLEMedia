@@ -2,7 +2,7 @@ import { Settle } from "@/components/Settle";
 import { TextLink } from "@/components/ui";
 import { IconArrow } from "@/components/icons";
 import { DrawnRule, DrawnBox } from "@/components/draw/kit";
-import { useList, useBlock } from "@/lib/content";
+import { useList, useHiddenPages, useBlock } from "@/lib/content";
 import { COPY } from "@/components/home/copy";
 import { BEYOND_CARDS, BEYOND_LINKS } from "@/components/home/lists";
 
@@ -55,6 +55,7 @@ function withBrackets(text: string) {
 export function BeyondScreen({ headingId }: { headingId: string }) {
   const heading = useBlock("home", "beyond.heading", COPY["beyond.heading"]);
   const lead = useBlock("home", "beyond.lead", COPY["beyond.lead"]);
+  const off = useHiddenPages();
   const cards = useList("home", "beyond.cards", BEYOND_CARDS);
   return (
     <>
@@ -95,11 +96,13 @@ export function BeyondScreen({ headingId }: { headingId: string }) {
             <span className="card-tab" aria-hidden="true">{c.tab}</span>
             <h3 className="t-h3 break-words">{c.title}</h3>
             <p className="t-body mt-4 max-w-[42ch]">{withBrackets(c.body)}</p>
-            <p className="mt-auto pt-7">
-              <TextLink to={BEYOND_LINKS[i % BEYOND_LINKS.length]}>
-                {c.link}<IconArrow size={15} />
-              </TextLink>
-            </p>
+            {!off(BEYOND_LINKS[i % BEYOND_LINKS.length]) && (
+              <p className="mt-auto pt-7">
+                <TextLink to={BEYOND_LINKS[i % BEYOND_LINKS.length]}>
+                  {c.link}<IconArrow size={15} />
+                </TextLink>
+              </p>
+            )}
           </Settle>
         ))}
       </div>

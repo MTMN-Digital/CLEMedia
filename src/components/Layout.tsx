@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link, Outlet, useLocation, NavLink } from "react-router-dom";
 import { SITE, NAV, LINKS_DEFAULT, FOOTER_GROUPS } from "@/lib/site";
 import { useSiteSet, useSiteSectionHidden, useSiteTag } from "@/components/site/useSite";
-import { useSetting } from "@/lib/content";
+import { useHiddenPages, useSetting } from "@/lib/content";
 import type { SocialNetwork } from "@/lib/types";
 import type { NavEntry } from "@/lib/site";
 import { Wordmark } from "@/components/Wordmark";
@@ -15,6 +15,7 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 import { InkDefs } from "@/components/draw/InkDefs";
 import { CmsStyles } from "@/components/CmsStyles";
 import { landing } from "@/lib/landing";
+import NotFound from "@/pages/NotFound";
 
 /* Editable wording (page id "site", see components/site). The menu and the
    footer links keep their routes in lib/site.ts; the words come from blocks,
@@ -182,15 +183,16 @@ function Header() {
   const hidden = useSiteSectionHidden("Header");
   const tag = useSiteTag();
   const t = useSiteSet(HEADER_KEYS);
+  const off = useHiddenPages();
   const nav: REntry[] = (NAV as readonly NavEntry[]).flatMap((item): REntry[] => {
     if ("items" in item) {
       const items = item.items
         .map((i) => ({ to: i.to, key: NAV_KEY[i.to], label: t[NAV_KEY[i.to]] }))
-        .filter((i) => i.label);
+        .filter((i) => i.label && !off(i.to));
       return t[NAV_KEY.About] && items.length ? [{ key: NAV_KEY.About, label: t[NAV_KEY.About], items }] : [];
     }
     const label = t[NAV_KEY[item.to]];
-    return label ? [{ to: item.to, key: NAV_KEY[item.to], label }] : [];
+    return label && !off(item.to) ? [{ to: item.to, key: NAV_KEY[item.to], label }] : [];
   });
   const showLink = t["header.show_link"];
   const [open, setOpen] = useState(false);
@@ -431,13 +433,14 @@ function Footer() {
   const hidden = useSiteSectionHidden("Footer");
   const tag = useSiteTag();
   const t = useSiteSet(FOOTER_KEYS);
+  const off = useHiddenPages();
   const groups = FOOTER_GROUPS.map((g) => ({
     title: g.title,
     key: FOOTER_TITLE_KEY[g.title],
     label: t[FOOTER_TITLE_KEY[g.title]],
     links: g.links
       .map((l) => ({ to: l.to, key: FOOTER_LINK_KEY[l.to], label: t[FOOTER_LINK_KEY[l.to]] }))
-      .filter((l) => l.label),
+      .filter((l) => l.label && !off(l.to)),
   })).filter((g) => g.label && g.links.length);
   /* Entered in the admin (Links and settings). Nothing shows until they are. */
   const { email, social } = useSetting("links", LINKS_DEFAULT);
@@ -582,6 +585,7 @@ function Footer() {
 
 export function Layout() {
   const { pathname } = useLocation();
+  const off = useHiddenPages();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
 
@@ -627,7 +631,9 @@ export function Layout() {
       <Header />
       {/* flex-1 pushes the footer to the bottom on short pages (legal, 404). */}
       <main id="main" ref={main} tabIndex={-1} className="flex-1 focus:outline-none">
-        <Outlet />
+        {/* A page switched off in the editor reads as not found, except inside
+            the editor's own preview, where it still has to be edited. */}
+        {off(pathname) && (typeof window === "undefined" || window.self === window.top) ? <NotFound /> : <Outlet />}
       </main>
       <Footer />
       </div>

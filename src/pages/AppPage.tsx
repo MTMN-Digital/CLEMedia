@@ -19,7 +19,7 @@ import { Button, Section, TextLink, Container } from "@/components/ui";
 import { IconExternal, IconBell, IconArrow } from "@/components/icons";
 import type { AppSetting } from "@/lib/types";
 import { SITE, APP_LAUNCHED } from "@/lib/site";
-import { useBlock, useSectionHidden, useImageBlock, useList, useSetting, useHidden } from "@/lib/content";
+import { useImageBlock, useSectionHidden, useList, useHiddenPages, useBlock, useSetting, useHidden } from "@/lib/content";
 import { type AppFeature, WATCH_ITEMS, PLAY_ITEMS, WALLS, GAMES, LEARN_ITEMS } from "@/components/app/items";
 import "@/components/app/sheet.css";
 
@@ -210,7 +210,9 @@ export default function AppPage() {
   const untilNotify = useBlock("app", "until.notify", COPY["until.notify"]);
   const credit = useBlock("app", "device.credit", COPY["device.credit"]);
   const checkLink = useBlock("app", "check.link", COPY["check.link"]);
-  const closeShop = useBlock("app", "close.shop", COPY["close.shop"]);
+  const shopOff = useHiddenPages()("/shop");
+  const closeShopText = useBlock("app", "close.shop", COPY["close.shop"]);
+  const closeShop = shopOff ? "" : closeShopText;
   const closeShow = useBlock("app", "close.show", COPY["close.show"]);
   const watchItems = useList("app", "watch.items", WATCH_ITEMS);
   const playItems = useList("app", "play.items", PLAY_ITEMS);
