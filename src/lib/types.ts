@@ -137,6 +137,8 @@ export interface AppSetting {
   target_window?: string | null;
   app_store_url?: string | null;
   play_store_url?: string | null;
+  /** The app in a web browser (Conor, 11 Dec): shown beside the store links. */
+  web_app_url?: string | null;
   launched: boolean;
 }
 

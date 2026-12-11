@@ -115,6 +115,7 @@ function storeLinks(app: AppSetting): { href: string | null; label: string }[] {
   return [
     { label: "App Store", href: app.app_store_url || null },
     { label: "Google Play", href: app.play_store_url || null },
+    { label: "Web app", href: app.web_app_url || null },
   ];
 }
 

@@ -11,9 +11,9 @@ import { urlOrNull, urlError } from "../links/urls";
    back to APP_LAUNCHED in src/lib/site.ts until it arrives, so the default
    shown here is the same value the site is built with. */
 
-type Draft = { target_window: string; app_store_url: string; play_store_url: string; launched: boolean };
+type Draft = { play_store_url: string; web_app_url: string; target_window: string; app_store_url: string; launched: boolean };
 
-const DEFAULT: Draft = { launched: APP_LAUNCHED, target_window: "", app_store_url: "", play_store_url: "" };
+const DEFAULT: Draft = { launched: APP_LAUNCHED, target_window: "", app_store_url: "", play_store_url: "", web_app_url: "" };
 
 function fromRow(row: Partial<AppSetting> | null): Draft {
   return {
@@ -21,6 +21,7 @@ function fromRow(row: Partial<AppSetting> | null): Draft {
     target_window: row?.target_window ?? "",
     app_store_url: row?.app_store_url ?? "",
     play_store_url: row?.play_store_url ?? "",
+    web_app_url: row?.web_app_url ?? "",
   };
 }
 
@@ -48,12 +49,14 @@ function AppEditor() {
 
   const appErr = urlError(draft.app_store_url);
   const playErr = urlError(draft.play_store_url);
+  const webErr = urlError(draft.web_app_url);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
-  const hasStore = Boolean(urlOrNull(draft.app_store_url) || urlOrNull(draft.play_store_url));
+  const hasStore = Boolean(urlOrNull(draft.app_store_url) || urlOrNull(draft.play_store_url) || urlOrNull(draft.web_app_url));
 
   async function onSave() {
     if (appErr) return save.fail(`App Store: ${appErr}`);
     if (playErr) return save.fail(`Google Play: ${playErr}`);
+    if (webErr) return save.fail(`Web app: ${webErr}`);
     if (draft.launched && !saved.launched) {
       const ok = await confirm({
         title: "Launch the app?",
@@ -71,6 +74,7 @@ function AppEditor() {
         target_window: urlOrNull(draft.target_window),
         app_store_url: urlOrNull(draft.app_store_url),
         play_store_url: urlOrNull(draft.play_store_url),
+        web_app_url: urlOrNull(draft.web_app_url),
       });
       if (r.error !== null) return { error: r.error };
       return draft.launched && !saved.launched ? "Launched" : !draft.launched && saved.launched ? "Back in development" : "Saved";
@@ -160,6 +164,23 @@ function AppEditor() {
                 value={draft.play_store_url}
                 onChange={(v) => setDraft((d) => ({ ...d, play_store_url: v }))}
                 error={playErr}
+                disabled={loaded.loading}
+              />
+            </div>
+            <div>
+              <TextInput
+                label="Web app"
+                optional
+                type="url"
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="https://..."
+                hint="The app in a web browser. Shows beside the store buttons on the App page."
+                value={draft.web_app_url}
+                onChange={(v) => setDraft((d) => ({ ...d, web_app_url: v }))}
+                error={webErr}
                 disabled={loaded.loading}
               />
             </div>
