@@ -8,6 +8,7 @@ import { SITE, APP_LAUNCHED, COMPANY_DEFAULT } from "@/lib/site";
 import type { CompanySetting } from "@/lib/types";
 import { useList, useSectionHidden, useSetting, useBlock } from "@/lib/content";
 import { CmsSlot } from "@/components/CmsSlot";
+import { ArtBackdrop, type LineArtName, LineArt } from "@/components/LineArt";
 import type { AppSetting, MediaItem } from "@/lib/types";
 import { PRESS_PORTRAITS, ART, sheetDate, UPDATED } from "@/components/media/press";
 import { ContactRow } from "@/components/media/ContactSheet";
@@ -268,16 +269,25 @@ function Row({ label, labelKey, rowKey, children }: { children: ReactNode; rowKe
 /* A group of the sheet: a rule, a mono label, the rows. Mono labels alone,
    no numerals; the numerals belong to the documents. `section` is the
    registry section the editor can hide it by. */
-function Group({ id, label, labelKey, section, children }: { id: string; labelKey: string; label: string; section: string; children: ReactNode }) {
+/* `art`: a small drawing at the right end of the group's label line, so the
+   long sheet reads as chapters, each with its own creature from the garden. */
+function Group({ id, label, labelKey, section, art, children }: { children: ReactNode; id: string; section: string; art?: LineArtName; label: string; labelKey: string }) {
   if (useSectionHidden("media", section)) return null;
   return (
-    <section aria-labelledby={id} className="border-t-[1.5px] border-rule pt-6 pb-6 sm:pt-7">
-      {label && (
-        <h2 id={id} data-cms-block={labelKey} className="font-mono text-[14px] uppercase tracking-[0.14em] text-muted">
-          {label}
-        </h2>
+    <section aria-labelledby={id} className="scroll-rise border-t-[1.5px] border-rule pt-6 pb-6 sm:pt-7">
+      {(label || art) && (
+        <div className="flex items-center justify-between gap-6">
+          {label ? (
+            <h2 id={id} data-cms-block={labelKey} className="min-w-0 font-mono text-[14px] uppercase tracking-[0.14em] text-muted [overflow-wrap:anywhere]">
+              {label}
+            </h2>
+          ) : (
+            <span />
+          )}
+          {art && <LineArt name={art} reveal tone="var(--color-muted)" opacity={0.6} className="w-16 shrink-0 sm:w-20 lg:w-24" />}
+        </div>
       )}
-      <div className={label ? "mt-4 sm:mt-5" : ""}>{children}</div>
+      <div className={label || art ? "mt-4 sm:mt-5" : ""}>{children}</div>
     </section>
   );
 }
@@ -426,7 +436,18 @@ export default function Media() {
       {/* One surface, paper, from the header to the footer. The title block
           holds at the left; the sheet is the page. */}
       {(showTitleBlock || hasSheet) && (
-        <Section pad="none" className="pt-8 pb-10 sm:pt-12 lg:pt-[4.5rem]">
+        <Section pad="none" className="relative isolate overflow-hidden pt-8 pb-10 sm:pt-12 lg:pt-[4.5rem]">
+          {/* On a wide screen the title block holds at the left while the
+              sheet runs on: garden drawings drift down that side, behind it. */}
+          {showTitleBlock && hasSheet && (
+            <ArtBackdrop
+              className="hidden xl:block"
+              items={[
+                { name: "daisies", top: "40%", left: "1%", width: "clamp(180px, 15vw, 300px)", drift: "slow" },
+                { name: "moth", top: "68%", left: "18%", width: "clamp(120px, 10vw, 200px)", drift: "fast", rotate: 10 },
+              ]}
+            />
+          )}
           <Container width="wide">
             <div
               className={`grid grid-cols-1 gap-8 sm:gap-12 ${
@@ -473,6 +494,14 @@ export default function Media() {
                       )}
                     </div>
                   )}
+                  {/* Finn and Fia with a flower: the title block's drawing, on
+                      a desktop only, where the column beside the sheet is
+                      otherwise bare paper all the way down. */}
+                  {hasSheet && (
+                    <div className="mt-12 hidden w-full max-w-[240px] xl:block">
+                      <LineArt name="pug-flower" reveal tone="var(--color-muted)" opacity={0.6} className="w-full" />
+                    </div>
+                  )}
                 </Settle>
               )}
 
@@ -481,7 +510,7 @@ export default function Media() {
               {hasSheet && (
                 <Settle className="min-w-0">
                   {/* FACTS: the lines a journalist copies. */}
-                  <Group id="kit-facts" label={factsHeading} labelKey="facts.heading" section="Facts">
+                  <Group id="kit-facts" label={factsHeading} labelKey="facts.heading" section="Facts" art="bird-branch">
                     <dl>
                       {facts.map((f, i) => (
                         <Row key={i} label={f.label} labelKey={f.labelKey} rowKey={f.rowKey}>
@@ -501,19 +530,26 @@ export default function Media() {
                       want in print. */}
                   <Group id="kit-spellings" label={spellingsHeading} labelKey="spellings.heading" section="Spellings and marks">
                     {spellings.length > 0 && (
-                      <dl data-cms-block="spellings.items">
+                      /* Tiles, two across from a tablet up, rather than more
+                         ruled rows: the one part of the sheet a journalist
+                         scans for a single word, and a change of pace in the
+                         middle of a long list of rows. */
+                      <dl data-cms-block="spellings.items" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
                         {spellings.map((sp, i) => (
-                          <Row key={i} label={sp.label}>
-                            <span>{sp.value}</span>
-                            {sp.pending && <span className={`${MONO_NOTE} mt-1 block`}>{sp.pending}</span>}
-                          </Row>
+                          <div key={i} className="min-w-0 rounded-[var(--radius-sm)] border-[1.5px] border-rule bg-raised/60 px-5 py-4 sm:px-6 sm:py-5">
+                            <dt className={DT}>{sp.label}</dt>
+                            <dd className={`${DD} mt-2`}>
+                              <span>{sp.value}</span>
+                              {sp.pending && <span className={`${MONO_NOTE} mt-1 block`}>{sp.pending}</span>}
+                            </dd>
+                          </div>
                         ))}
                       </dl>
                     )}
                   </Group>
 
                   {/* ART FOR DOWNLOAD: the contact sheet. */}
-                  <Group id="kit-art" label={artHeading} labelKey="art.heading" section="Art for download">
+                  <Group id="kit-art" label={artHeading} labelKey="art.heading" section="Art for download" art="flower">
                     {artIntro && (
                       <p data-cms-block="art.intro" className="max-w-[62ch] text-[17px] leading-[1.65] text-body">
                         {artIntro}
@@ -546,7 +582,7 @@ export default function Media() {
                   {/* APPEARANCES: the index with its load state kept exactly
                       as built, because a failed load must never read as
                       "nothing has run". */}
-                  <Group id="kit-appearances" label={appearancesHeading} labelKey="appearances.heading" section="Appearances">
+                  <Group id="kit-appearances" label={appearancesHeading} labelKey="appearances.heading" section="Appearances" art="bird-flying">
                     {status && (
                       <p data-cms-block={statusKey} className={MONO_NOTE} role="status">
                         {status}

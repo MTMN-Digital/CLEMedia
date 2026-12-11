@@ -1,6 +1,7 @@
 import { useRef, useContext, type CSSProperties, useState, createContext, useId, type KeyboardEvent, type ReactNode } from "react";
 import { Settle } from "@/components/Settle";
-import { Figure } from "@/components/Figure";
+import { EpisodePicture } from "@/components/app/Uploaded";
+import { sized, sizedSet } from "@/lib/img";
 import { IconLock, IconCheck } from "@/components/icons";
 import { PupsMark } from "@/components/app/PupsMark";
 import { type Episode, COMING_SOON } from "@/lib/episodes";
@@ -186,7 +187,7 @@ function WatchScreen({ episodes }: { episodes: AppEpisode[] }) {
               out of the frame. The page lists every episode below. */}
           {episodes.slice(0, 4).map((ep) => (
             <li key={ep.n} className="min-w-0 overflow-hidden rounded-[0.9em] border-[1.5px] border-rule bg-raised">
-              <Figure asset={ep.asset} override={ep.photo} rounded="rounded-none" sizes="(min-width: 1024px) 20vw, 42vw" />
+              <EpisodePicture asset={ep.asset} photo={ep.photo} rounded="rounded-none" sizes="(min-width: 1024px) 260px, 42vw" widths={[240, 400, 560]} />
               {/* Below a 768px container the caption stacks and drops the
                   episode number, so the title keeps the width it needs at
                   its 13px floor. The number is still in the list on the page. */}
@@ -234,7 +235,7 @@ function PlayScreen({ episode }: { episode: AppEpisode }) {
           <ScreenHeading k="tablet.play" title={heading} line={line} />
           <div className="mt-[1.2em] flex items-center gap-[0.8em] rounded-[0.9em] border-[1.5px] border-rule bg-raised p-[0.6em]">
             <div className="w-[max(56px,5.2em)] shrink-0 overflow-hidden rounded-[0.5em]">
-              <Figure asset={episode.asset} override={episode.photo} rounded="rounded-none" sizes="120px" />
+              <EpisodePicture asset={episode.asset} photo={episode.photo} rounded="rounded-none" sizes="120px" widths={[120, 240]} />
             </div>
             <div className="min-w-0">
               <p className={`${T.tile} truncate font-semibold text-ink`}>{episode.title}</p>
@@ -501,7 +502,9 @@ export function PupsPlayerWalkthrough({
                 {capture ? (
                   <img
                     data-cms-block="device.capture"
-                    src={capture.url}
+                    src={sized(capture.url, 1200)}
+                    srcSet={sizedSet(capture.url, [800, 1200, 1760])}
+                    sizes="(min-width: 1024px) 880px, 92vw"
                     alt={capture.alt}
                     width={1600}
                     height={1000}

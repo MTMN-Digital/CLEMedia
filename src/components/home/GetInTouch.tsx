@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Settle } from "@/components/Settle";
 import { IconArrow } from "@/components/icons";
+import { LineArt } from "@/components/LineArt";
 import { useList, useBlock } from "@/lib/content";
 import { COPY } from "@/components/home/copy";
 import { ROUTES as ROUTE_DEFAULTS } from "@/components/home/lists";
@@ -68,7 +69,7 @@ export function GetInTouch({ headingId }: { headingId: string }) {
           already the first word of the footer directly below. */}
       {heading && (
         <Settle>
-          <h2 id={headingId} className="t-h2 max-w-[32ch] break-words" data-cms-block="touch.heading">
+          <h2 id={headingId} className="t-h2 mx-auto max-w-[32ch] break-words text-center [text-wrap:balance]" data-cms-block="touch.heading">
             {heading}
           </h2>
         </Settle>
@@ -78,6 +79,7 @@ export function GetInTouch({ headingId }: { headingId: string }) {
       <div data-cms-block="touch.routes">
       <Settle className="hairline mt-14 grid gap-x-16 gap-y-10 pt-10 lg:mt-20 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
         {/* The one the brief puts first, at the size that says so. */}
+        <div className="min-w-0">
         <Link to="/contact" className="group block">
           {/* The arrow is INLINE, after the last word. Laid out as a flex
               sibling it sat at the right edge of a 13ch block, which on a two
@@ -94,6 +96,12 @@ export function GetInTouch({ headingId }: { headingId: string }) {
           </span>
           <span className="t-lead mt-5 block max-w-[38ch] text-body">{ROUTES[0].line}</span>
         </Link>
+        {/* The two pugs fill the foot of the wide column, which stood empty
+            beside the taller list on a desktop. */}
+        <div aria-hidden="true" className="mt-14 hidden w-[min(24rem,78%)] lg:block">
+          <LineArt name="pugs-calm" reveal tone="var(--color-muted)" opacity={0.55} className="w-full" />
+        </div>
+        </div>
 
         <ul className="grid content-start gap-7">
           {ROUTES.slice(1).map((r, i) => (

@@ -1,6 +1,7 @@
 import { Stage } from "@/components/render";
 import type { Product } from "@/lib/types";
 import { packFor, type Picture, coverFor } from "@/components/shop/samples";
+import { sized, sizedSet } from "@/lib/img";
 
 /* ============================================================================
    One cover, lying flat on a surface.
@@ -50,7 +51,16 @@ export function Cover({
             />
           </picture>
         ) : pic ? (
-          <img src={pic.src} alt={pic.alt} loading={loading} decoding="async" />
+          /* An admin upload: asked for at the width it is shown, not the
+             2 to 3 MB original. */
+          <img
+            src={sized(pic.src, 900)}
+            srcSet={sizedSet(pic.src, [480, 720, 960, 1440])}
+            sizes={sizes}
+            alt={pic.alt}
+            loading={loading}
+            decoding="async"
+          />
         ) : (
           /* 0011. No artwork yet (a new colouring book, learning experience
              or bundle): the title, set on the blank sheet, so the shelf never

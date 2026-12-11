@@ -1644,11 +1644,15 @@ body > * { position: relative; z-index: 1; }
    Scroll-driven CSS: the browser runs it on the compositor, no script on
    scroll. Only while scrolling; nothing moves on its own. Off for reduced
    motion and in browsers without scroll timelines (they show the art still). */
-.line-art {
-  display: inline-block;
-  -webkit-mask-size: contain; mask-size: contain;
-  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  -webkit-mask-position: center; mask-position: center;
+/* In the components layer, so a utility on the drawing (hidden, lg:block,
+   absolute) always wins over this default. */
+@layer components {
+  .line-art {
+    display: inline-block;
+    -webkit-mask-size: contain; mask-size: contain;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+    -webkit-mask-position: center; mask-position: center;
+  }
 }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -1674,3 +1678,9 @@ body > * { position: relative; z-index: 1; }
 /* A photo on a white background (a headshot) sits on the paper: the white
    multiplies away into the page and the tones warm to match. */
 .photo-on-paper { mix-blend-mode: multiply; filter: sepia(0.18) saturate(0.95) contrast(1.03); }
+
+/* Run 6: a line break the editor typed (Shift+Enter in the admin) shows on
+   the page. Only tagged CMS text; spaces still collapse as before. Lists,
+   tables and drawings keep normal wrapping. */
+[data-cms-block] { white-space: pre-line; }
+[data-cms-block] :is(svg, table, pre, code) { white-space: normal; }

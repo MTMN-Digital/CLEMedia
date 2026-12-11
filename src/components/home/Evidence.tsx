@@ -76,7 +76,7 @@ export function Evidence({ headingId }: { headingId: string }) {
           is actually talking about. */}
       {heading && (
         <Settle>
-          <h2 id={headingId} className="t-h2 max-w-[20ch] break-words" data-cms-block="evidence.heading">{heading}</h2>
+          <h2 id={headingId} className="t-h2 mx-auto max-w-[20ch] break-words text-center [text-wrap:balance]" data-cms-block="evidence.heading">{heading}</h2>
         </Settle>
       )}
 
@@ -142,7 +142,7 @@ export function Evidence({ headingId }: { headingId: string }) {
           another block. */}
       {note && (
         <Settle>
-          <p className="t-body mt-10 lg:mt-12" data-cms-block="evidence.note">
+          <p className="t-body mx-auto mt-10 max-w-[62ch] break-words text-center [text-wrap:balance] lg:mt-12" data-cms-block="evidence.note">
             {note}
           </p>
         </Settle>

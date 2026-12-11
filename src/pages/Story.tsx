@@ -2,12 +2,12 @@ import type { ReactNode } from "react";
 import { Seo } from "@/components/Seo";
 import { RealDogs } from "@/components/story/RealDogs";
 import { Figure } from "@/components/Figure";
+import { ArtBackdrop, LineArt } from "@/components/LineArt";
 import { Settle } from "@/components/Settle";
 import { MissionVideo } from "@/components/MissionVideo";
 import { Container, Section, TextLink } from "@/components/ui";
 import { DrawnRule, DrawnBox } from "@/components/draw/kit";
 import "@/components/story/letter.css";
-import { Watermark } from "@/components/draw/Mark";
 import { IconExternal, IconArrow } from "@/components/icons";
 import { SITE } from "@/lib/site";
 import { useTeam } from "@/components/team/useTeam";
@@ -67,8 +67,6 @@ import { COPY } from "@/components/story/copy";
    client found them hard to follow. */
 /* Every block after the opening sits on the letter's one centred column. */
 const GRID = "grid mx-auto w-full max-w-[52rem]";
-/* The opening only: the portrait, then the dateline and headline beside it. */
-const OPEN_GRID = "grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-x-12 xl:grid-cols-[30rem_minmax(0,1fr)]";
 /* Running text: one column, centred. `flow-root` keeps a float inside its
    own block so it never hangs into the next one. */
 const PROSE = "flow-root break-words t-lead text-body [&>p]:mb-6 [&>p:last-child]:mb-0";
@@ -204,7 +202,7 @@ export function Story() {
   const showCloseLine = !hClose && Boolean(closeLine);
   const showCloseLink = !hClose && Boolean(closeLink);
 
-  const moveOne = showOpen || saw.length > 0;
+  const moveOne = showPortrait || showOpen || saw.length > 0;
   const moveTwo = showGarden || here.length > 0;
   const moveThree = showPeople || build.length > 0 || showCharacters || showBuildLink;
   const showMasthead = datelineLines.length > 0;
@@ -224,10 +222,18 @@ export function Story() {
       {/* ═══ THE LETTER, from the opening to the characters. One section, one
           surface. ═══ */}
       {part1 && (
-        <Section labelledBy={heroTitle ? "story-h" : undefined} pad={["normal", "tight"]} className="mk-host">
-          {/* A leaf at watermark strength behind the letter, from 2026-10-28:
-              the client asked for the drawings a little more often. */}
-          <Watermark shape="leaf" at="right" />
+        <Section labelledBy={heroTitle ? "story-h" : undefined} pad={["normal", "tight"]} className="relative isolate overflow-hidden">
+          {/* The garden in the margins of the letter, design round 1
+              (2026-12-10): three of the show's own drawings at backdrop
+              strength, out in the paper either side of the reading column. */}
+          <ArtBackdrop
+            opacity={0.13}
+            items={[
+              { name: "flowers", top: "3%", right: "-3%", width: "clamp(9rem, 22vw, 21rem)", drift: "slow" },
+              { name: "bird-flying", top: "34%", left: "-2%", width: "clamp(8rem, 17vw, 17rem)", drift: "fast" },
+              { name: "daisies", top: "68%", right: "-4%", width: "clamp(8rem, 18vw, 18rem)", drift: "up", rotate: -6 },
+            ]}
+          />
           <Container width="wide">
             {/* THE MASTHEAD STRIP, 2026-10-28: the dateline's lines across one
                 row between drawn rules, the way a paper rules off its head. */}
@@ -245,36 +251,46 @@ export function Story() {
                 <DrawnRule v={1} />
               </>
             )}
-            {/* THE OPENING: the portrait and the first sentence of the letter,
-                verbatim. A fact, not a claim. Plain text: never passed through
-                an emphasis helper. */}
-            {(showPortrait || showTitle) && (
-              <Settle className={`${OPEN_GRID} ${showMasthead ? "mt-10 lg:mt-14" : ""}`}>
-                {showPortrait && (
-                  <div className="w-40 self-start sm:w-48 lg:w-auto" data-cms-block="hero.image">
-                    <Figure
-                      asset="person.conor"
-                      override={heroImage ?? conor?.photo ?? null}
-                      rounded="rounded-[var(--radius-md)]"
-                      className="aspect-square"
-                      sizes="(min-width: 1280px) 480px, (min-width: 1024px) 288px, (min-width: 640px) 192px, 152px"
-                      priority
-                    />
-                  </div>
-                )}
-                {showTitle && (
-                  <h1 id="story-h" data-cms-block="hero.title" className="t-h1 mt-8 max-w-[24ch] break-words lg:col-start-2 lg:mt-0 lg:self-end">
-                    {heroTitle}
-                  </h1>
-                )}
+            {/* THE OPENING, design round 1 (2026-12-10): the first sentence of
+                the letter, verbatim, centred across the page at display size.
+                The portrait that stood beside it in a white box moved into the
+                letter itself, below. Plain text: never passed through an
+                emphasis helper. */}
+            {showTitle && (
+              <Settle className={showMasthead ? "mt-12 lg:mt-16" : ""}>
+                <h1 id="story-h" data-cms-block="hero.title" className="t-display mx-auto max-w-[18ch] text-balance break-words text-center">
+                  {heroTitle}
+                </h1>
               </Settle>
             )}
 
             {/* MOVEMENT ONE: what he saw. Continuous prose, no headings, no
-                margin rule. */}
+                margin rule. Conor's portrait is printed into the opening
+                paragraphs on the right, the way a feature sets its writer:
+                the white studio ground multiplies into the paper
+                (.photo-on-paper over a paper-2 backing, because the page's own
+                paper is a fixed layer the blend cannot reach), a drawn frame
+                round it and a flower drawn over its top corner, out in the margin. A third of the
+                column on a desktop, a little more on a phone, the text always
+                wrapping round it. */}
             {moveOne && (
-              <Settle className={`${GRID} mt-14 lg:mt-20`}>
+              <Settle className={`${GRID} ${showTitle || showMasthead ? "mt-12 lg:mt-16" : ""}`}>
                 <div className={`${PROSE} letter-dropcap`}>
+                  {showPortrait && (
+                    <figure data-cms-block="hero.image" className="relative float-right mb-5 ml-5 mt-1.5 w-[40%] rotate-[1.2deg] sm:ml-8 sm:w-[34%]">
+                      <div className="letter-print bg-paper-2">
+                        <DrawnBox v={1} />
+                        <Figure rounded="rounded-none"
+                          asset="person.conor"
+                          override={heroImage ?? conor?.photo ?? null}
+                          className="photo-on-paper"
+                          sizes="(min-width: 900px) 280px, 38vw"
+                          priority
+                        />
+                      </div>
+                      <LineArt name="flower" tone="var(--color-muted)" opacity={0.55} reveal className="absolute -right-5 -top-8 w-16 rotate-[8deg] sm:-right-12 sm:-top-10 sm:w-24" />
+                    </figure>
+                  )}
                   {showOpen && <p data-cms-block="letter.open">{letterOpen}</p>}
                   {saw.map((p, i) => <p key={i} data-cms-block="letter.saw">{p}</p>)}
                 </div>
@@ -292,13 +308,15 @@ export function Story() {
                       {!gardenImageHidden && (
                         <div className="letter-print" data-cms-block="garden.image">
                           <DrawnBox v={0} />
-                          <Figure
-                            asset="story.garden"
-                            override={gardenImage}
-                            rounded="rounded-none"
-                            position="center 45%"
-                            sizes="(min-width: 900px) 460px, 100vw"
-                          />
+                          <div className="overflow-hidden">
+                            <Figure rounded="rounded-none"
+                              asset="story.garden"
+                              override={gardenImage}
+                              className="scroll-zoom"
+                              position="center 45%"
+                              sizes="(min-width: 900px) 460px, 100vw"
+                            />
+                          </div>
                         </div>
                       )}
                       {gardenCaption && <Caption block="garden.caption"><Marks text={gardenCaption} /></Caption>}
@@ -322,7 +340,9 @@ export function Story() {
                       {!charactersImageHidden && (
                         <div className="letter-print" data-cms-block="characters.image">
                           <DrawnBox v={1} />
-                          <Figure asset="home.characters" override={charactersImage} rounded="rounded-none" sizes="(min-width: 640px) 320px, 100vw" />
+                          <div className="overflow-hidden">
+                            <Figure rounded="rounded-none" asset="home.characters" override={charactersImage} className="scroll-zoom" sizes="(min-width: 640px) 360px, 100vw" />
+                          </div>
                         </div>
                       )}
                       {charactersCaption && <Caption block="characters.caption">{charactersCaption}</Caption>}
@@ -346,13 +366,17 @@ export function Story() {
       {/* ═══ THE LETTER, continued: how it reaches you, the signature. Same
           surface, same columns. ═══ */}
       {part2 && (
-        <Section as="div" pad={["tight", "normal"]}>
+        <Section as="div" pad={["tight", "normal"]} className="relative isolate overflow-hidden">
           <Container width="wide">
             {/* MOVEMENT FOUR. The two routes out sit in the measure as an
                 inline list, and the last paragraph carries the one invitation
                 in his own words, followed by its link. */}
             {moveFour && (
-              <Settle className={GRID}>
+              <Settle className={`${GRID} relative`}>
+                {/* A bee drawn in the right margin beside the one run of the
+                    letter with no picture in it. Wide screens only: under xl
+                    the margin is too narrow to hold it clear of the text. */}
+                <LineArt name="bee" tone="var(--color-muted)" opacity={0.5} reveal className="absolute left-full top-4 ml-12 hidden w-40 xl:block 2xl:w-48" />
                 <div className={PROSE}>
                   {reach.map((p, i) => <p key={i} data-cms-block="letter.reach">{p}</p>)}
                   {(showShowLink || showAppLink) && (
@@ -387,12 +411,17 @@ export function Story() {
             {/* THE SIGNATURE. A short rule, a typeset name, a mono line. */}
             {showSign && (
               <Settle className={`${GRID} ${moveFour ? "mt-14" : ""}`}>
-                <div>
-                  <DrawnRule v={1} className="max-w-[10rem]" />
-                  {/* A <p>, not an h2 (a heading here would be out of order), so
-                      the display face is set on the element. */}
-                  {signName && <p className="t-h2 mt-6 break-words font-display text-ink" data-cms-block="sign.name">{signName}</p>}
-                  {signRole && <p className="mt-2 break-words font-mono text-[14px] uppercase leading-[1.7] tracking-[0.02em] text-body" data-cms-block="sign.role">{signRole}</p>}
+                {/* The name on the left, the two pugs drawn on the right: the
+                    sign-off fills the line rather than hugging one edge. */}
+                <div className="flex items-end justify-between gap-6 sm:gap-10">
+                  <div className="min-w-0">
+                    <DrawnRule v={1} className="max-w-[10rem]" />
+                    {/* A <p>, not an h2 (a heading here would be out of order), so
+                        the display face is set on the element. */}
+                    {signName && <p className="t-h2 mt-6 break-words font-display text-ink" data-cms-block="sign.name">{signName}</p>}
+                    {signRole && <p className="mt-2 break-words font-mono text-[14px] uppercase leading-[1.7] tracking-[0.02em] text-body" data-cms-block="sign.role">{signRole}</p>}
+                  </div>
+                  <LineArt name="pugs-calm" tone="var(--color-muted)" opacity={0.6} reveal className="w-28 shrink-0 sm:w-52 lg:w-60" />
                 </div>
               </Settle>
             )}
@@ -424,7 +453,7 @@ export function Story() {
             {showFilm && (
               <Settle>
                 <figure aria-label="The mission film">
-                  {filmPs && <p className="break-words font-mono text-[14px] leading-[1.7] tracking-[0.02em] text-body" data-cms-block="film.ps">{filmPs}</p>}
+                  {filmPs && <p className="break-words text-center font-mono text-[14px] leading-[1.7] tracking-[0.02em] text-body" data-cms-block="film.ps">{filmPs}</p>}
                   <div className={`letter-print ${filmPs ? "mt-4" : ""}`}>
                     <DrawnBox v={2} />
                     <MissionVideo />
@@ -438,9 +467,12 @@ export function Story() {
                 the footer. Same markup as ClosingLine, built here so either
                 half can be hidden. */}
             {(showCloseLine || showCloseLink) && (
-              <Settle className={`${GRID} ${showFilm ? "mt-16" : ""}`}>
-                <div>
-                  {showCloseLine && <p className="t-lead max-w-[56ch] break-words text-ink" data-cms-block="close.line">{closeLine}</p>}
+              <Settle className={`${GRID} ${showFilm ? "mt-16 lg:mt-20" : ""}`}>
+                {/* Centred, a snail drawn above it: the last line of the page
+                    is a short statement, not a paragraph. */}
+                <div className="text-center">
+                  <LineArt name="snail" tone="var(--color-muted)" opacity={0.55} reveal className="mx-auto mb-6 block w-24 sm:w-28" />
+                  {showCloseLine && <p className="t-lead mx-auto max-w-[48ch] text-balance break-words text-ink" data-cms-block="close.line">{closeLine}</p>}
                   {showCloseLink && (
                     <p className="mt-3" data-cms-block="close.link">
                       <TextLink to="/team">

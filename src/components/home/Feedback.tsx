@@ -61,7 +61,7 @@ export function Feedback({ headingId }: { headingId: string }) {
           panels, where it reads as the note it is. */}
       {heading && (
         <Settle>
-          <h2 id={headingId} className="t-h2 max-w-[22ch]" data-cms-block="feedback.heading">
+          <h2 id={headingId} className="t-h2 mx-auto max-w-[22ch] break-words text-center [text-wrap:balance]" data-cms-block="feedback.heading">
             {heading}
           </h2>
         </Settle>
@@ -93,7 +93,7 @@ export function Feedback({ headingId }: { headingId: string }) {
             </div>
           ))}
           {note && (
-            <p className="t-body lg:col-span-2" data-cms-block="feedback.note">
+            <p className="t-body mx-auto max-w-[62ch] break-words text-center [text-wrap:balance] lg:col-span-2" data-cms-block="feedback.note">
               {note}
             </p>
           )}

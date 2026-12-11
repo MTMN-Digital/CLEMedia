@@ -546,3 +546,65 @@ Journal.tsx, JournalPost.tsx, components/app/**, components/media/**, components
 shared (Shop, ShopProduct, Download, Contact, NotFound, Legal pages, components/{shop,contact,
 notfound,legal,doc,site}/**, src/components/*.tsx except LineArt.tsx, src/styles/** only to add
 rules at the end, never to change the Run 5 block).
+
+---
+
+# Run 6: editing that cannot break the page (2026-12-10)
+
+Conor edited every box and broke layouts: a YouTube description pasted into a synopsis, a URL as a
+title, words where a number goes, `**markdown**`, stray full stops. He also wants to fill empty
+space with pictures, move headings and sections, and fix wrapping. The core is built; page fixers
+wire their own pages as below. Nothing here changes a page at its defaults.
+
+## Core (built; do not edit)
+- **Length guardrails** (admin only, nothing per page): every text block and list text field shows
+  "N of about M" (M = the original wording's length), an amber note past about 1.5x, and cannot be
+  saved past about 3x (paragraphs, floor 280) or 2x (lines, floor 40). Short labels (buttons, links,
+  tags, numbers, eyebrows, or 24 characters or fewer originally) get a strict limit of about 1.5x
+  (floor 24). One function, `lengthRule` in `src/lib/blocks.ts`. Override per block in cms.ts with
+  `maxLength` (hard limit in characters) or `lock: true/false` on the BlockDef, or on a ListField.
+  Fields named or labelled as a web address (`href`, `url`, "web address") get no limit.
+- **Paste cleaner** (admin only): markdown markers, doubled spaces, a space before punctuation and
+  ".." are cleaned on paste; line blocks are cleaned again on save. A web address typed into a
+  line field shows a warning.
+- **Manual line breaks**: line blocks may hold up to 3 lines (Shift+Enter), stored as "\n".
+  `[data-cms-block] { white-space: pre-line }` (end of index.css) shows them. `splitParagraphs` now
+  keeps a single "\n" inside a paragraph. So: a block's text must render inside the element that
+  carries its `data-cms-block` tag, or the break shows as a space. Do not tag an element whose own
+  text has hard-coded newlines in its source.
+- **Align, width, size per text block**: chosen in the admin, stored on the block value
+  (`align`, `width`, `size`), applied by `<CmsStyles />` (mounted once in Layout) as CSS on
+  `[data-cms-block="<key>"]` for the current route's page plus `site`. **Needs nothing per page as
+  long as the data-cms-block tag is on the element that holds the text** (a block-level element:
+  p, h1 to h6, li, div, figcaption; an inline span cannot be centred or narrowed). Width "Narrow" caps
+  the element at 24ch (short text) or 46ch; "Wide" removes its max-width; size is one step of
+  `zoom`. A new route needs its prefix in `pageForPath` (`src/lib/pages.ts`).
+- **Live fit check** in the editor preview (admin only): the draft is pushed into the tagged
+  element as it is typed, and the card says whether it fits at the preview size.
+
+## Per page (page fixers)
+1. **Picture spots** replace accent drawings that fill empty space (not ArtBackdrops, not drawings
+   inside a diagram). In cms.ts: `spot(page, "<section>", "spot.<place>", "<plain label>", "<drawing>")`
+   from `@/lib/blockdefs`. In the page, swap
+   `<LineArt name="robin" className="w-40 ..." reveal tone=... opacity=... />` for
+   `<ArtSpot page="<page>" k="spot.<place>" art="robin" className="w-40 ..." reveal tone=... opacity=... />`
+   from `@/components/ArtSpot`. Same className: the box keeps the drawing's shape (or pass
+   `ratio`), and an uploaded picture fills it with rounded corners. Pass `sizes` if the box is
+   wider than about 420px on desktop. ArtSpot tags itself and handles "Hide on the site". Do not
+   put a spot where it is `aria-hidden` content inside a link or under small text. A drawing that
+   is `hidden lg:block` keeps those classes on ArtSpot.
+2. **Section order**: render the page's top-level sections through
+   `<PageSections page="<page>" sections={[{ id: "Top of the page", node: <...>, pinned: true }, { id: "<section>", node: <...> }, ...]} />`
+   from `@/components/PageSections`. `id` is the exact registry section name (the string passed to
+   `useSectionHidden`). The hero is `pinned: true`; so is anything that must stay put (a closing
+   line that reads as the end). Each node keeps its own `useSectionHidden` check, and the CmsSlot that
+   follows a section goes inside that section's node so it moves with it. Then export from the
+   page's cms.ts:
+   `export const ORDERABLE: Orderable = { sections: [<the same ids, same order>], pinned: ["Top of the page"] };`
+   (`Orderable` from `@/lib/blockdefs`). The admin's "Everything on this page" then shows drag
+   handles, arrows, "Save order" and "Put the original order back" for those sections. Without
+   ORDERABLE the page shows no reorder controls. Only sections that are direct siblings in normal
+   flow may be orderable: not grid areas placed by CSS, not sections inside a sticky or deep band.
+3. **Tags**: keep every `data-cms-block` on the element that holds the text (see above). That is
+   all align, width, size, line breaks and the fit check need.
+4. Defaults unchanged, no em or en dashes, typecheck with `.parallel/portal/tsc.sh`.

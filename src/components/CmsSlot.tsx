@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useList, splitParagraphs } from "@/lib/content";
 import { parseGallery } from "@/lib/blockdefs";
 import { Container, Section } from "@/components/ui";
+import { sized, sizedSet } from "@/lib/img";
 
 /* ============================================================================
    A spot where the editor adds their own sections from the admin: words, a
@@ -32,8 +33,27 @@ function Words({ heading, body }: { heading?: string; body?: string }) {
   );
 }
 
-function Picture({ url, alt, className = "" }: { className?: string; alt: string; url: string }) {
-  return <img src={url} alt={alt} loading="lazy" decoding="async" className={`block h-auto w-full ${className}`} />;
+/* Uploaded pictures arrive at full size; ask storage for the size shown.
+   `sizes` matches the column each layout gives the picture. */
+const SIZES = {
+  full: "(min-width: 1280px) 1120px, 92vw",
+  half: "(min-width: 1024px) 600px, 92vw",
+  third: "(min-width: 1024px) 400px, (min-width: 640px) 46vw, 92vw",
+};
+
+function Picture({ url, alt, className = "", fit = "full", zoom = false }: { alt: string; url: string; zoom?: boolean; fit?: keyof typeof SIZES; className?: string }) {
+  const img = (
+    <img
+      src={sized(url, fit === "full" ? 1280 : 800)}
+      srcSet={sizedSet(url, fit === "third" ? [400, 640, 960] : [480, 800, 1280, 1920])}
+      sizes={SIZES[fit]}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      className={`block h-auto w-full ${zoom ? "scroll-zoom" : ""} ${className}`}
+    />
+  );
+  return zoom ? <div className="overflow-hidden">{img}</div> : img;
 }
 
 function Caption({ text }: { text?: string }) {
@@ -46,7 +66,7 @@ function Part({ it }: { it: Item }) {
     return (
       <Container>
         <figure>
-          <Picture url={it.image} alt={it.alt ?? ""} />
+          <Picture url={it.image} alt={it.alt ?? ""} zoom />
           <Caption text={it.caption} />
         </figure>
       </Container>
@@ -56,11 +76,11 @@ function Part({ it }: { it: Item }) {
     return (
       <Container width="wide">
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-          <figure className="min-w-0">
-            <Picture url={it.image} alt={it.alt ?? ""} />
+          <figure className="scroll-rise min-w-0">
+            <Picture url={it.image} alt={it.alt ?? ""} fit="half" zoom />
             <Caption text={it.caption} />
           </figure>
-          <div className="min-w-0">
+          <div className="scroll-rise min-w-0 break-words">
             <Words heading={it.heading} body={it.body} />
           </div>
         </div>
@@ -72,22 +92,27 @@ function Part({ it }: { it: Item }) {
     if (!pics.length) return null;
     return (
       <Container width="wide">
-        {it.heading && <h2 className="t-h2 mb-8 font-display text-ink">{it.heading}</h2>}
+        {it.heading && <h2 className="t-h2 mb-8 break-words text-center font-display text-ink">{it.heading}</h2>}
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {pics.map((p, i) => (
-            <li key={i}>
-              <Picture url={p.url} alt={p.alt} className="aspect-[4/3] object-cover" />
+            <li key={i} className="scroll-rise min-w-0">
+              <Picture url={p.url} alt={p.alt} fit="third" className="aspect-[4/3] object-cover" />
             </li>
           ))}
         </ul>
-        {it.caption && <p className="t-sm mt-3 text-muted">{it.caption}</p>}
+        {it.caption && <p className="t-sm mt-3 text-center text-muted">{it.caption}</p>}
       </Container>
     );
   }
   if (!it.heading && !it.body) return null;
+  /* A heading with a line or two under it reads as a statement: centre it.
+     Longer writing stays left-aligned in its column for reading. */
+  const short = !it.body || (splitParagraphs(it.body).length === 1 && it.body.length <= 220);
   return (
     <Container width="text">
-      <Words heading={it.heading} body={it.body} />
+      <div className={`scroll-rise min-w-0 break-words ${short ? "text-center [&_p]:mx-auto" : ""}`}>
+        <Words heading={it.heading} body={it.body} />
+      </div>
     </Container>
   );
 }

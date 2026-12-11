@@ -42,7 +42,7 @@ export function RealDogs({ headingId }: { headingId: string }) {
       <DrawnRule v={2} className="mb-10 lg:mb-14" />
       {heading && (
         <Settle>
-          <h2 id={headingId} className="t-h2" data-cms-block="dogs.heading">
+          <h2 id={headingId} className="t-h2 text-center" data-cms-block="dogs.heading">
             {heading}
           </h2>
         </Settle>
@@ -70,7 +70,9 @@ export function RealDogs({ headingId }: { headingId: string }) {
                   <li key={a} className="dogs__shot" style={{ "--ratio": width / height } as CSSProperties}>
                     <div className="letter-print" data-cms-block={a}>
                       <DrawnBox v={r * 4 + i} />
-                      <Figure asset={a} override={swaps[a]} rounded="rounded-none" sizes="(min-width: 760px) 25vw, 46vw" />
+                      <div className="overflow-hidden">
+                        <Figure rounded="rounded-none" asset={a} override={swaps[a]} className="scroll-zoom" sizes="(min-width: 760px) 25vw, 46vw" />
+                      </div>
                     </div>
                   </li>
                 );

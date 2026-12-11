@@ -1,4 +1,6 @@
 import { Figure } from "@/components/Figure";
+import { ASSETS } from "@/lib/brand";
+import { sized, sizedSet } from "@/lib/img";
 import { type Episode, COMING_SOON } from "@/lib/episodes";
 import { DrawnCorner } from "@/components/draw/kit";
 import { useBlock } from "@/lib/content";
@@ -32,6 +34,9 @@ export type { Episode };
    has decided not to use for structure. The kit's corner is the same mark in
    the hand that draws everything else. See components/draw/kit.tsx. */
 
+const SLATE_SIZES = "(min-width: 1024px) 480px, (min-width: 640px) 54vw, 78vw";
+const HOVER = "transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.025]";
+
 export function EpisodeSlate({ ep }: { ep: Episode }) {
   /* AN UNRELEASED EPISODE IS NOT A LINK. There is nowhere to go, so it is a
      div: a disabled anchor is still in the tab order and still announces
@@ -61,13 +66,25 @@ export function EpisodeSlate({ ep }: { ep: Episode }) {
         <DrawnCorner at="tl" /><DrawnCorner at="tr" /><DrawnCorner at="bl" /><DrawnCorner at="br" />
 
         <div className="relative overflow-hidden rounded-[var(--radius-md)]">
-          <Figure
-            asset={ep.asset}
-            override={ep.photo}
-            rounded="rounded-none"
-            sizes="(min-width: 768px) 46vw, 92vw"
-            className="transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.025]"
-          />
+          {/* An uploaded thumbnail is a 2 to 3 MB PNG as stored; it is
+              fetched at the slate's real width instead (lib/img.ts). The
+              slate is 78vw on a phone, 54vw on a tablet and 30rem wide. */}
+          {ep.photo ? (
+            <img
+              src={sized(ep.photo.url, 480)}
+              srcSet={sizedSet(ep.photo.url, [320, 480, 720, 960])}
+              sizes={SLATE_SIZES}
+              alt={ep.photo.alt}
+              width={ASSETS[ep.asset].width}
+              height={ASSETS[ep.asset].height}
+              loading="lazy"
+              decoding="async"
+              style={{ aspectRatio: `${ASSETS[ep.asset].width} / ${ASSETS[ep.asset].height}` }}
+              className={`h-auto w-full object-cover ${HOVER}`}
+            />
+          ) : (
+            <Figure asset={ep.asset} rounded="rounded-none" sizes={SLATE_SIZES} className={HOVER} />
+          )}
 
           {/* The slate strip, across the foot of the frame. */}
           <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 bg-[rgba(26,22,20,0.82)] px-3 py-2 backdrop-blur-[2px]">

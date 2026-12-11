@@ -50,7 +50,7 @@ export function DocumentsShelf({ current }: { current: DocumentId }) {
       <Container width="wide">
         <div className="hairline pt-12 sm:pt-14">
           {t["doc.shelf.heading"] && (
-            <h2 id="shelf-h" className="t-h2 max-w-[20ch]">
+            <h2 id="shelf-h" className="t-h2 mx-auto max-w-[20ch] break-words text-center">
               {t["doc.shelf.heading"]}
             </h2>
           )}
@@ -100,7 +100,7 @@ export function DocumentsShelf({ current }: { current: DocumentId }) {
           </Settle>
 
           {(t["doc.shelf.closing"] || t["doc.shelf.link"]) && (
-            <p className="t-body mt-9 max-w-[58ch] text-body">
+            <p className="t-body scroll-rise mx-auto mt-9 max-w-[58ch] break-words text-center text-body">
               {t["doc.shelf.closing"]}
               {t["doc.shelf.closing"] && t["doc.shelf.link"] && " "}
               {t["doc.shelf.link"] && <TextLink to="/contact">{t["doc.shelf.link"]}</TextLink>}

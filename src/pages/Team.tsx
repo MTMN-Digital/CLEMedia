@@ -1,7 +1,8 @@
 import { Seo } from "@/components/Seo";
 import { Settle } from "@/components/Settle";
 import { Container, Section, TextLink } from "@/components/ui";
-import { Watermark } from "@/components/draw/Mark";
+import { ArtBackdrop, LineArt } from "@/components/LineArt";
+import { sized, sizedSet } from "@/lib/img";
 import { PHASES } from "@/components/team/people";
 import { useTeam } from "@/components/team/useTeam";
 import { useSectionHidden, useBlock } from "@/lib/content";
@@ -104,13 +105,25 @@ export default function Team() {
           second row's roles, and 88 is the nearest step the spacing contract
           has. */}
       {!hTop && (showTitle || showFaces) && (
-        <Section className="bench grove mk-host" pad={["open", "normal"]} labelledBy={showTitle ? "team-h" : undefined}>
-          <Watermark shape="sun" at="right" />
+        <Section className="bench grove relative isolate overflow-hidden" pad={["open", "normal"]} labelledBy={showTitle ? "team-h" : undefined}>
+          {/* Design round 1 (2026-12-10): the show's drawings in cream at
+              backdrop strength on the grove, out at the edges and behind the
+              portraits rather than under the names. */}
+          <ArtBackdrop
+            tone="var(--color-raised)"
+            opacity={0.1}
+            items={[
+              { name: "pugs-feather", top: "2%", right: "-2%", width: "clamp(9rem, 20vw, 20rem)", drift: "slow" },
+              { name: "bird-branch", top: "40%", left: "-5%", width: "clamp(8rem, 16vw, 16rem)", drift: "fast", flip: true },
+              { name: "fuchsia", top: "78%", right: "-3%", width: "clamp(7rem, 14vw, 14rem)", drift: "up" },
+            ]}
+          />
           <Container width="wide">
-            {/* The masthead line: the label alone, the h1 in Calistoga. */}
+            {/* The masthead line: the label alone, the h1 in Calistoga,
+                centred over the faces. */}
             {showTitle && (
               <Settle>
-                <h1 id="team-h" className="t-h1 max-w-[24ch] break-words" data-cms-block="hero.title">
+                <h1 id="team-h" className="t-h1 mx-auto max-w-[24ch] text-balance break-words text-center" data-cms-block="hero.title">
                   {heroTitle}
                 </h1>
               </Settle>
@@ -134,13 +147,26 @@ export default function Team() {
           sections can sit between them; `flow-root` keeps each section's inner
           margins inside its own paper. ═══ */}
       {!hPeople && (
-        <Section className="bg-paper-2 flow-root" pad={footPeople ? ["none", "normal"] : "none"} labelledBy={registerHeading ? "register-h" : undefined}>
+        <Section className="relative isolate flow-root overflow-hidden bg-paper-2" pad={footPeople ? ["none", "normal"] : "none"} labelledBy={registerHeading ? "register-h" : undefined}>
+          {/* Garden drawings down the far edges of the register, clear of
+              the biography column. */}
+          <ArtBackdrop
+            opacity={0.11}
+            items={[
+              { name: "flowers", top: "8%", right: "-6%", width: "clamp(8rem, 15vw, 15rem)", drift: "slow" },
+              { name: "robin", top: "46%", left: "-7%", width: "clamp(7rem, 12vw, 12rem)", drift: "fast" },
+              { name: "daisies", top: "80%", right: "-5%", width: "clamp(8rem, 14vw, 14rem)", drift: "up" },
+            ]}
+          />
           <Container width="wide">
             {(registerHeading || showKey) && (
-              <Settle className="pt-18">
-                {/* A label on a list, not a second headline, so `.t-h3`. */}
+              <Settle className="pt-18 text-center">
+                {/* The two pugs drawn in above the register's label. */}
+                <LineArt name="pug-flower" tone="var(--color-muted)" opacity={0.55} reveal className="mx-auto mb-6 block w-28 sm:w-36" />
+                {/* The register's label, centred at section size so the paper
+                    band opens on a heading rather than a run of small type. */}
                 {registerHeading && (
-                  <h2 id="register-h" className="t-h3 max-w-[40ch] break-words" data-cms-block="register.heading">
+                  <h2 id="register-h" className="t-h2 mx-auto max-w-[30ch] text-balance break-words" data-cms-block="register.heading">
                     {registerHeading}
                   </h2>
                 )}
@@ -148,7 +174,7 @@ export default function Team() {
                     sentence in the company's words, then where the full account
                     is. Middle dots between the names, never a dash. */}
                 {showKey && (
-                  <p className="t-body mt-5 max-w-[78ch] break-words">
+                  <p className="t-body mx-auto mt-5 max-w-[66ch] text-pretty break-words">
                     {phasesLabel && (
                       <>
                         <strong className="font-bold" data-cms-block="register.phases">{phasesLabel}</strong>{" "}
@@ -187,7 +213,7 @@ export default function Team() {
               </Settle>
             )}
 
-            <div className={registerHeading || showKey ? "mt-10 lg:mt-12" : "pt-18"}>
+            <div className={registerHeading || showKey ? "mt-12 lg:mt-16" : "pt-18"}>
               <Register people={team} phases={PHASES} />
             </div>
           </Container>
@@ -202,8 +228,12 @@ export default function Team() {
         <Section as="div" className="bg-paper-2 flow-root" pad={footAdviser ? ["none", "normal"] : "none"}>
           <Container width="wide">
             <div className="hairline mt-16 pt-10 lg:mt-20 lg:pt-14">
-              {adviserHeading && <h2 className="t-h3 max-w-[40ch] break-words" data-cms-block="adviser.heading">{adviserHeading}</h2>}
-              {adviserLead && <p className="t-body mt-3 max-w-[62ch] break-words" data-cms-block="adviser.lead">{adviserLead}</p>}
+              {(adviserHeading || adviserLead) && (
+                <div className="scroll-rise text-center">
+                  {adviserHeading && <h2 className="t-h3 mx-auto max-w-[40ch] text-balance break-words" data-cms-block="adviser.heading">{adviserHeading}</h2>}
+                  {adviserLead && <p className="t-body mx-auto mt-3 max-w-[62ch] text-pretty break-words" data-cms-block="adviser.lead">{adviserLead}</p>}
+                </div>
+              )}
               <div className="mt-10">
                 <Register people={advisors} phases={PHASES} />
               </div>
@@ -221,10 +251,14 @@ export default function Team() {
         <Section as="div" className="bg-paper-2 flow-root" pad={showClosing ? "none" : ["none", "normal"]}>
           <Container width="wide">
             <div id="experts" className="hairline mt-16 scroll-mt-28 pt-10 lg:mt-20 lg:pt-14">
-              {expertsHeading && <h2 className="t-h3 max-w-[40ch] break-words" data-cms-block="experts.heading">{expertsHeading}</h2>}
-              {expertsLead && <p className="t-body mt-3 max-w-[62ch] break-words" data-cms-block="experts.lead">{expertsLead}</p>}
+              {(expertsHeading || expertsLead) && (
+                <div className="scroll-rise text-center">
+                  {expertsHeading && <h2 className="t-h3 mx-auto max-w-[40ch] text-balance break-words" data-cms-block="experts.heading">{expertsHeading}</h2>}
+                  {expertsLead && <p className="t-body mx-auto mt-3 max-w-[62ch] text-pretty break-words" data-cms-block="experts.lead">{expertsLead}</p>}
+                </div>
+              )}
               {experts.length === 0 && expertsEmpty && (
-                <p className="t-body mt-10 max-w-[62ch] text-muted" data-cms-block="experts.empty">{expertsEmpty}</p>
+                <p className="t-body mx-auto mt-10 max-w-[62ch] text-center text-muted" data-cms-block="experts.empty">{expertsEmpty}</p>
               )}
               {experts.length > 0 && (
               /* Three across only from xl: at 1024 a third of the container
@@ -235,11 +269,14 @@ export default function Team() {
                   <li key={m.name} className="hairline flex min-w-0 gap-4 pt-6">
                     {m.photo && (
                       <img
-                        src={m.photo.url}
+                        src={sized(m.photo.url, 128)}
+                        srcSet={sizedSet(m.photo.url, [64, 128, 192])}
+                        sizes="64px"
                         alt={m.photo.alt}
                         width={64}
                         height={64}
                         loading="lazy"
+                        decoding="async"
                         className="size-16 shrink-0 rounded-full bg-paper-1 object-cover"
                       />
                     )}
@@ -279,8 +316,9 @@ export default function Team() {
       {showClosing && (
         <Section as="div" className="bg-paper-2 flow-root" pad={["none", "normal"]}>
           <Container width="wide">
-            <div className="mt-18">
-              {closeLead && <p className="t-lead max-w-[56ch] break-words text-ink" data-cms-block="close.lead">{closeLead}</p>}
+            <div className="scroll-rise mt-20 text-center lg:mt-24">
+              <LineArt name="snail" tone="var(--color-muted)" opacity={0.55} reveal className="mx-auto mb-6 block w-24 sm:w-28" />
+              {closeLead && <p className="t-lead mx-auto max-w-[52ch] text-balance break-words text-ink" data-cms-block="close.lead">{closeLead}</p>}
               {closeLink && (
                 <p className="mt-3" data-cms-block="close.link">
                   <TextLink to="/ethical-ai">

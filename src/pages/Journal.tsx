@@ -6,6 +6,7 @@ import { Container, Section } from "@/components/ui";
 import { TLink } from "@/components/shop/bits";
 import { CmsSlot } from "@/components/CmsSlot";
 import { Watermark } from "@/components/draw/Mark";
+import { ArtBackdrop, LineArt } from "@/components/LineArt";
 import { IconArrow } from "@/components/icons";
 import { Contents, type ContentsRow } from "@/components/journal/Contents";
 import { formatDate, useJournal, resolveStrands } from "@/components/journal/data";
@@ -297,7 +298,14 @@ export default function Journal() {
           ruled rows: no leaders here, no ground, no buttons, no drawing. The
           last thing on the page before the footer. ═══ */}
       {showRules && (
-      <Section pad={["none", "normal"]} labelledBy="rules-h" className={hideStrands ? "mt-16 lg:mt-24" : "mt-12 lg:mt-16"}>
+      <Section pad={["none", "normal"]} labelledBy="rules-h" className={`relative isolate overflow-hidden ${hideStrands ? "mt-16 lg:mt-24" : "mt-12 lg:mt-16"}`}>
+        <ArtBackdrop
+          className="hidden lg:block"
+          items={[
+            { name: "daisies", top: "60%", left: "24%", width: "clamp(140px, 11vw, 200px)", drift: "slow" },
+            { name: "moth", top: "8%", left: "30%", width: "clamp(90px, 8vw, 150px)", drift: "fast", rotate: -14 },
+          ]}
+        />
         <Container width="wide">
           {/* The contents list closes on its own rule, so the colophon opens on
               that one rather than drawing a second rule a gap below it. */}
@@ -311,6 +319,11 @@ export default function Journal() {
                 )}
                 {rulesWhy && <p data-cms-block="rules.why" className={`t-body ${rulesTitle ? "mt-5 " : ""}max-w-[40ch] text-body`}>{rulesWhy}</p>}
                 {rulesHeading && <p data-cms-block="rules.heading" className={`t-body ${rulesTitle || rulesWhy ? "mt-5 " : ""}max-w-[40ch] text-muted`}>{rulesHeading}</p>}
+                {/* The robin under the reason, desktop only: the rules beside
+                    it run longer, and the column would otherwise stop short. */}
+                <div className="mt-12 hidden w-full max-w-[220px] lg:block">
+                  <LineArt name="robin" reveal tone="var(--color-muted)" opacity={0.6} className="w-full" />
+                </div>
               </div>
             )}
 

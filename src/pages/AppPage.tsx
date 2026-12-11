@@ -4,6 +4,7 @@ import { NotifyForm } from "@/components/NotifyForm";
 import { Seo } from "@/components/Seo";
 import { StatusRows } from "@/components/app/StatusRows";
 import { CmsSlot } from "@/components/CmsSlot";
+import { ArtBackdrop, LineArt } from "@/components/LineArt";
 import { PupsMark } from "@/components/app/PupsMark";
 import { EpisodeSlates } from "@/components/app/EpisodeSlates";
 import { LearnMaterial, PAGE_CAPTIONS, COVERS_CAPTION } from "@/components/app/LearnMaterial";
@@ -160,7 +161,10 @@ function StageLabel({ stage, items }: { items: AppFeature[]; stage: (typeof STAG
    scroller is 800px of max-content on a 350px phone. minmax(0, 1fr) holds. */
 const launchedSeoKey = (launched: boolean) => (launched ? "seo.title_live" : "seo.title");
 
-const ROW = "grid grid-cols-1 gap-10 border-t-[1.5px] border-rule py-12 lg:py-16 xl:grid-cols-[minmax(0,0.34fr)_minmax(0,1fr)] xl:gap-16";
+/* Drawings beside text: the show's line art in the page's muted brown. */
+const ART = "var(--color-muted)";
+
+const ROW = "scroll-rise grid grid-cols-1 gap-10 border-t-[1.5px] border-rule py-12 lg:py-16 xl:grid-cols-[minmax(0,0.34fr)_minmax(0,1fr)] xl:gap-16";
 const LABEL = "font-mono text-[14px] uppercase leading-[1.7] tracking-[0.16em] text-body";
 
 export default function AppPage() {
@@ -258,14 +262,23 @@ export default function AppPage() {
           title block, then the device, then the tabs. Under all of it the
           status rows, plain ruled, no leaders. ═══ */}
       {!hideTop && (
-        <div className="pt-10 sm:pt-14">
+        <div className="relative isolate overflow-hidden pt-10 sm:pt-14">
+          {/* Garden things drifting at the right edge, behind the empty side
+              of the title block and the device, never behind the status rows. */}
+          <ArtBackdrop
+            items={[
+              { name: "bird-flying", top: "3%", right: "4%", width: "clamp(110px, 12vw, 210px)", drift: "slow" },
+              { name: "daisies", top: "38%", right: "-4%", width: "clamp(160px, 18vw, 320px)", drift: "fast", rotate: -8 },
+            ]}
+          />
           <Container width="wide">
             <PupsPlayerWalkthrough
               episodes={episodes}
               capture={captureHidden ? null : capture}
               stages={stages}
               lead={
-                <div>
+                <div className="grid grid-cols-1 items-center gap-x-16 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.5fr)]">
+                <div className="min-w-0">
                   <PupsMark className="h-11 w-11 text-navy lg:h-14 lg:w-14" />
                   {name && (
                     <h1 data-cms-block="device.name" className="t-h1 mt-5 max-w-[22ch] text-balance text-ink">
@@ -280,6 +293,12 @@ export default function AppPage() {
                       {citeShow(lead, true)}
                     </p>
                   )}
+                </div>
+                {/* Finn and Fia sitting still, filling the half of the
+                    screen the descriptor leaves empty on a desktop. */}
+                <div className="hidden w-full max-w-[440px] justify-self-center xl:block">
+                  <LineArt name="pugs-calm" reveal tone={ART} opacity={0.6} className="w-full" />
+                </div>
                 </div>
               }
               credit={
@@ -361,10 +380,17 @@ export default function AppPage() {
           table, each opened by a rule: the stage and its commitments in the
           label column, the real material beside it. ═══ */}
       {!hideContents && (
-        <Section labelledBy="contents-h" pad={["normal", "none"]}>
+        <Section labelledBy="contents-h" pad={["normal", "none"]} className="relative isolate overflow-hidden">
+          <ArtBackdrop
+            items={[
+              { name: "bee", top: "1%", left: "6%", width: "clamp(70px, 8vw, 140px)", drift: "fast", rotate: -12 },
+              { name: "flowers", top: "0%", right: "5%", width: "clamp(120px, 14vw, 240px)", drift: "slow" },
+            ]}
+          />
           <Container width="wide">
+            {/* The section's one-line title, centred over the table it opens. */}
             {contentsHeading && (
-              <h2 id="contents-h" data-cms-block="contents.heading" className="t-h2 max-w-[16ch]">
+              <h2 id="contents-h" data-cms-block="contents.heading" className="scroll-rise t-h2 mx-auto max-w-[20ch] text-balance text-center">
                 {contentsHeading}
               </h2>
             )}
@@ -402,6 +428,11 @@ export default function AppPage() {
                       ))}
                     </ul>
                   )}
+                  {/* The games list is short beside a long stage text: a frog
+                      mid-leap fills the space under it instead of bare paper. */}
+                  <div className="mt-10 flex justify-center xl:mt-16">
+                    <LineArt name="frog-leap" reveal tone={ART} opacity={0.55} className="w-40 sm:w-56 xl:w-72" />
+                  </div>
                 </div>
               </div>
 
@@ -418,22 +449,34 @@ export default function AppPage() {
 
       {/* ═══ 3. WHAT IT WILL NOT DO, and 4. WHO CHECKS IT in one sentence. ═══ */}
       {(showWalls || showCheck) && (
-        <Section labelledBy="walls-h" pad="normal">
+        <Section labelledBy="walls-h" pad="normal" className="relative isolate overflow-hidden">
+          {/* A snail and a hedgehog either side of the centred title: the
+              slow, small creatures of the garden, for a page about a calm app. */}
+          <ArtBackdrop
+            items={[
+              { name: "snail", top: "4%", left: "2%", width: "clamp(110px, 13vw, 230px)", drift: "slow" },
+              { name: "hedgehog", top: "2%", right: "2%", width: "clamp(120px, 15vw, 260px)", drift: "fast", flip: true },
+            ]}
+          />
           <Container width="wide">
             {showWalls && (
               <>
-                {wallsHeading && (
-                  <h2 id="walls-h" data-cms-block="walls.heading" className="t-h2 max-w-[16ch]">
-                    {wallsHeading}
-                  </h2>
-                )}
-                {wallsLead && (
-                  <p data-cms-block="walls.lead" className="t-lead mt-6 max-w-[40ch] text-ink">
-                    {wallsLead}
-                  </p>
+                {(wallsHeading || wallsLead) && (
+                  <div className="scroll-rise mx-auto max-w-[44rem] text-center">
+                    {wallsHeading && (
+                      <h2 id="walls-h" data-cms-block="walls.heading" className="t-h2 mx-auto max-w-[20ch] text-balance">
+                        {wallsHeading}
+                      </h2>
+                    )}
+                    {wallsLead && (
+                      <p data-cms-block="walls.lead" className="t-lead mx-auto mt-6 max-w-[44ch] text-pretty text-ink">
+                        {wallsLead}
+                      </p>
+                    )}
+                  </div>
                 )}
                 {walls.length > 0 && (
-                  <dl data-cms-block="walls.items" className="mt-10 grid grid-cols-1 border-b-[1.5px] border-rule lg:grid-cols-2 lg:gap-x-16">
+                  <dl data-cms-block="walls.items" className="scroll-rise mt-10 grid grid-cols-1 border-b-[1.5px] border-rule lg:grid-cols-2 lg:gap-x-16">
                     {walls.map((w, i) => (
                       <div key={i} className="grid grid-cols-1 gap-x-6 gap-y-1 border-t-[1.5px] border-rule py-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
                         <dt className={LABEL}>{w.label}</dt>
@@ -445,22 +488,32 @@ export default function AppPage() {
               </>
             )}
 
+            {/* Who checks it: the sentence beside a drawing of the pugs with
+                the feather, centred under the table rather than hugging the
+                left edge with the right half empty. */}
             {showCheck && (
-              <>
-                {checkLine && (
-                  <p data-cms-block="check.line" className={`t-body ${showWalls ? "mt-12 " : ""}max-w-[60ch] text-body`}>
-                    {checkLine}
-                  </p>
-                )}
-                {checkLink && (
-                  <p className="mt-4">
-                    <TextLink to="/ethical-ai">
-                      <span data-cms-block="check.link">{checkLink}</span>
-                      <IconArrow size={15} />
-                    </TextLink>
-                  </p>
-                )}
-              </>
+              <div
+                className={`scroll-rise mx-auto grid max-w-[60rem] grid-cols-1 items-center gap-x-14 gap-y-6 sm:grid-cols-[minmax(0,0.42fr)_minmax(0,1fr)] ${
+                  showWalls ? "mt-14 lg:mt-20" : ""
+                }`}
+              >
+                <LineArt name="pugs-feather" reveal tone={ART} opacity={0.6} className="w-48 justify-self-center sm:w-full sm:max-w-[300px]" />
+                <div className="min-w-0">
+                  {checkLine && (
+                    <p data-cms-block="check.line" className="t-body max-w-[56ch] text-body">
+                      {checkLine}
+                    </p>
+                  )}
+                  {checkLink && (
+                    <p className={checkLine ? "mt-4" : ""}>
+                      <TextLink to="/ethical-ai">
+                        <span data-cms-block="check.link">{checkLink}</span>
+                        <IconArrow size={15} />
+                      </TextLink>
+                    </p>
+                  )}
+                </div>
+              </div>
             )}
           </Container>
         </Section>
@@ -473,7 +526,7 @@ export default function AppPage() {
         <Section labelledBy="next-h" pad={["none", "normal"]}>
           <Container width="wide">
             {showNotify && (
-              <div id="notify" className="sheet-notify grid gap-12 border-t-[1.5px] border-rule pt-12 scroll-mt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-20 lg:pt-16">
+              <div id="notify" className="sheet-notify scroll-rise grid gap-12 border-t-[1.5px] border-rule pt-12 scroll-mt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-20 lg:pt-16">
                 <div>
                   {nextHeading && (
                     <h2 id="next-h" data-cms-block="next.heading" className="t-h2 max-w-[16ch]">
@@ -500,14 +553,14 @@ export default function AppPage() {
             )}
 
             {showClose && (
-              <div className={`${showNotify ? "mt-16 lg:mt-20 " : ""}border-t-[1.5px] border-rule pt-8`}>
+              <div className={`${showNotify ? "mt-16 lg:mt-20 " : ""}scroll-rise border-t-[1.5px] border-rule pt-10 text-center lg:pt-12`}>
                 {closeLine && (
-                  <p data-cms-block="close.line" className="t-lead max-w-[56ch] text-ink">
+                  <p data-cms-block="close.line" className="t-lead mx-auto max-w-[48ch] text-balance text-ink">
                     {closeLine}
                   </p>
                 )}
                 {(closeShop || closeShow) && (
-                  <p className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+                  <p className="mt-4 flex flex-wrap justify-center gap-x-8 gap-y-2">
                     {closeShop && (
                       <Link to="/shop" className="link-draw inline-flex items-center gap-1.5 text-[15px] font-semibold text-red-deep">
                         <span data-cms-block="close.shop">{closeShop}</span>

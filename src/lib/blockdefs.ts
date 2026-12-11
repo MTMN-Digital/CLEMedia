@@ -1,4 +1,5 @@
 import type { AssetKey } from "@/lib/brand";
+import type { LineArtName } from "@/components/LineArt";
 
 /* ============================================================================
    Block types and the builders page registries use. Split out of blocks.ts
@@ -60,6 +61,15 @@ export interface BlockDef {
   /** A place where the editor adds their own sections (text, pictures,
    *  galleries). Built with slot(); rendered by <CmsSlot />. */
   slot?: boolean;
+  /** Text blocks: the hard limit in characters. By default it is worked out
+   *  from the original wording (lengthRule in blocks.ts); set it when a spot
+   *  is tighter or roomier than its original wording suggests. */
+  maxLength?: number;
+  /** Text blocks: a short label (button, tag, number, eyebrow) with a strict
+   *  limit. Worked out from the original wording unless set. */
+  lock?: boolean;
+  /** Picture spots (spot()): the drawing shown until a picture is uploaded. */
+  art?: LineArtName;
 }
 
 /** One field of a list item. `line` is one line, `paragraph` several,
@@ -75,6 +85,10 @@ export interface ListField {
   options?: { value: string; label: string }[];
   /** Only shown (and only required) when the item's `type` field is one of these. */
   when?: string[];
+  /** Text fields: hard limit in characters (default from the page's own items). */
+  maxLength?: number;
+  /** Text fields: a short label with a strict limit (default: worked out). */
+  lock?: boolean;
 }
 
 /** A gallery field's pictures. Never throws: bad data is an empty gallery. */
@@ -149,3 +163,32 @@ export const slot = (page: PageId, section: string, key: string, label: string):
   page, key, label, kind: "list", required: false, section, source: "src/components/CmsSlot.tsx",
   itemLabel: "section", fields: SLOT_FIELDS, items: [], min: 0, max: 8, slot: true,
 });
+
+/** A picture spot: one of the show's drawings until the editor uploads a
+ *  picture for it. Rendered by <ArtSpot page k art />. */
+export const spot = (page: PageId, section: string, key: string, label: string, art: LineArtName): BlockDef => ({
+  page, key, label, kind: "image", required: false, section, art, source: "src/components/ArtSpot.tsx",
+});
+
+/** How the admin names a drawing: "a drawing of a robin". */
+export function artLabel(art: LineArtName): string {
+  const names: Partial<Record<LineArtName, string>> = {
+    "bird-branch": "a bird on a branch",
+    "bird-flying": "a bird flying",
+    "frog-leap": "a frog leaping",
+    "pug-flower": "a pug with a flower",
+    "pugs-calm": "two pugs resting",
+    "pugs-feather": "two pugs with a feather",
+    daisies: "daisies",
+    flowers: "flowers",
+  };
+  return `a drawing of ${names[art] ?? `a ${art}`}`;
+}
+
+/** A page whose sections the editor may reorder (<PageSections>). Export it
+ *  from the page's cms.ts as ORDERABLE. `sections`: the ids passed to
+ *  PageSections, in their designed order. `pinned`: ids that never move. */
+export interface Orderable {
+  sections: string[];
+  pinned?: string[];
+}

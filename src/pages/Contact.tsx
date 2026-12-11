@@ -7,6 +7,7 @@ import { Container, Section } from "@/components/ui";
 import { Btn, TLink } from "@/components/shop/bits";
 import { CmsSlot } from "@/components/CmsSlot";
 import { Watermark } from "@/components/draw/Mark";
+import { ArtBackdrop, LineArt } from "@/components/LineArt";
 import { IconExternal, IconArrow, IconMail } from "@/components/icons";
 import { type Draft, type RouteId, Receipt, subjectFor } from "@/components/contact/Receipt";
 import { COMPANY_DEFAULT, SITE, LINKS_DEFAULT } from "@/lib/site";
@@ -428,7 +429,12 @@ export default function Contact() {
                   the content cap the column runs to 800px. ═══ */}
               {showReaders && (
               <div className="lg:sticky lg:top-28 lg:max-w-[36rem] lg:self-start">
-                {readersHeading && <h2 data-cms-block="readers.heading" className="t-h3 max-w-[16ch]">{readersHeading}</h2>}
+                {readersHeading && (
+                  <div className="flex items-end justify-between gap-6">
+                    <h2 data-cms-block="readers.heading" className="t-h3 min-w-0 max-w-[16ch] break-words">{readersHeading}</h2>
+                    <LineArt name="bluebird" reveal tone="var(--color-muted)" opacity={0.55} className="mb-1 block w-24 shrink-0 sm:w-28" />
+                  </div>
+                )}
                 <ul className={readersHeading ? "mt-6" : ""}>
                   {readers.map((m) => (
                     <li
@@ -477,13 +483,21 @@ export default function Contact() {
           scanning for their own description wants. The page ends on this
           list; the footer is its closing. ═══ */}
       {showElse && (
-      <Section pad={["none", "normal"]} labelledBy="else-h">
+      <Section pad={["none", "normal"]} labelledBy="else-h" className="relative isolate">
+        <ArtBackdrop
+          opacity={0.1}
+          items={[
+            { name: "squirrel", top: "6%", left: "4%", width: "clamp(6rem,10vw,12rem)", drift: "slow" },
+            { name: "bird-branch", top: "10%", right: "-1%", width: "clamp(8rem,13vw,15rem)", drift: "fast", flip: true },
+            { name: "snail", top: "82%", right: "8%", width: "clamp(5rem,7vw,8rem)", drift: "up" },
+          ]}
+        />
         <Container width="wide">
           <div className="hairline pt-14 sm:pt-16">
             {(elseHeading || elseLine) && (
-              <Settle className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
-                {elseHeading && <h2 id="else-h" data-cms-block="else.heading" className="t-h3">{elseHeading}</h2>}
-                {elseLine && <p data-cms-block="else.line" className="t-sm text-body">{elseLine}</p>}
+              <Settle className="flex flex-col items-center gap-y-2 text-center">
+                {elseHeading && <h2 id="else-h" data-cms-block="else.heading" className="t-h3 max-w-[24ch] break-words">{elseHeading}</h2>}
+                {elseLine && <p data-cms-block="else.line" className="t-sm max-w-[52ch] break-words text-body">{elseLine}</p>}
               </Settle>
             )}
 

@@ -12,6 +12,8 @@ import { QUESTION_ITEMS, PHASE_ITEMS, COMMITMENT_ITEMS, REFUSAL_ITEMS } from "@/
 import { Clause, Status, SubClause } from "@/components/ethical-ai/Clause";
 import { FOR_ITEMS } from "@/components/ethical-ai/lists";
 import { CmsSlot } from "@/components/CmsSlot";
+import { ArtBackdrop, LineArt } from "@/components/LineArt";
+import { Margin, firstSentence, PullQuote } from "@/components/ethical-ai/Margin";
 import {
   DocFoot,
   useActiveSection,
@@ -253,6 +255,16 @@ export default function EthicalAi() {
   const commitments = useList("ethical-ai", "commitments.items", COMMITMENT_ITEMS);
   const questions = useList("ethical-ai", "questions.items", QUESTION_ITEMS);
 
+  /* The two pull-quotes repeat the page's own words, nothing new: the first
+     commitment's title beside clause 1, and the shortest opening sentence of
+     the refusals beside clause 4. Both follow whatever the editor saved, and
+     go when their list is hidden or empty. */
+  const pullFirst = commitments[0]?.title ?? "";
+  const pullNever = refusals
+    .map((r) => firstSentence(r.text))
+    .filter(Boolean)
+    .sort((x, y) => x.length - y.length)[0] ?? "";
+
   /* Hidden sections: the editor's "Hide on the site" for a whole part. */
   const hideTitle = useSectionHidden("ethical-ai", "Title block");
   const hideContents = useSectionHidden("ethical-ai", "Contents list") || !contentsSummary;
@@ -284,7 +296,17 @@ export default function EthicalAi() {
           the three legal policies, and the shelf at the foot does the
           cross-referencing. 86rem, centred, the width Figure 1 was tuned
           for. ═══ */}
-      <Section pad={["close", "normal"]}>
+      <Section pad={["close", "normal"]} className="relative isolate">
+        {/* Drawings on the paper around the sheet: seen in the margins on a
+            wide screen and above the tab, never under the document's text. */}
+        <ArtBackdrop
+          opacity={0.13}
+          items={[
+            { name: "fuchsia", top: "2%", left: "-3%", width: "15rem", rotate: -8 },
+            { name: "daisies", top: "34%", right: "-4%", width: "17rem", drift: "fast" },
+            { name: "bird-flying", top: "68%", left: "-2%", width: "14rem", drift: "up", flip: true },
+          ]}
+        />
         <Container width="wide">
           <div className="pt-4 sm:pt-6">
             <DocSheet tabs={[{ label: tabLabel, current: true }]} width="wide">
@@ -295,11 +317,16 @@ export default function EthicalAi() {
                 {/* ── Title block: what the document is, when its wording
                     was last set, what it covers. ── */}
                 {!hideTitle && (
-                  <div className="grid gap-x-20 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end">
+                  <div className="relative grid gap-x-20 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end">
+                    {/* The pugs, small, in the air between the title and the
+                        facts: a mark of whose company this is, not a subject. */}
+                    <div aria-hidden="true" className="pointer-events-none absolute right-[24rem] top-2 hidden w-44 xl:block 2xl:w-52">
+                      <LineArt name="pugs-calm" reveal tone="var(--color-muted)" opacity={0.5} className="w-full" />
+                    </div>
                     <div className="min-w-0">
                       {publisher && <DocPublisher><span data-cms-block="doc.publisher">{publisher}</span></DocPublisher>}
                       {title && (
-                        <h1 data-cms-block="title" className="t-h1 mt-5 text-ink">
+                        <h1 data-cms-block="title" className="t-h1 mt-5 text-ink xl:max-w-[16ch]">
                           {title}
                         </h1>
                       )}
@@ -342,7 +369,15 @@ export default function EthicalAi() {
                     <DocContents items={contents} active={active} summary={contentsSummary} id="pos-contents" />
                   )}
 
-                  <div ref={body} className="min-w-0 max-w-[68ch]">
+                  {/* At `xl` the body takes a margin column on its right: drawings and
+                      pull-quotes set beside the clause they belong to, so the
+                      reading column never leaves half the sheet empty. Below
+                      `xl` the pull-quotes and two drawings sit between clauses,
+                      centred, and break the run of text instead. */}
+                  <div
+                    ref={body}
+                    className="min-w-0 max-w-[68ch] xl:grid xl:max-w-none xl:grid-cols-[minmax(0,62ch)_minmax(0,1fr)] xl:gap-x-12 2xl:grid-cols-[minmax(0,68ch)_minmax(0,1fr)] 2xl:gap-x-14 xl:[&>*]:col-start-1"
+                  >
                     {/* 1 Position. */}
                     {!hide1 && (
                       <Clause id="position" n="1" title={h1} titleKey="clause.1.heading" className="!pt-0">
@@ -350,6 +385,12 @@ export default function EthicalAi() {
                         {positionSecond && <p data-cms-block="position.second">{positionSecond}</p>}
                         {positionThird && <p data-cms-block="position.third">{positionThird}</p>}
                       </Clause>
+                    )}
+                    {!hide1 && (
+                      <Margin first>
+                        <LineArt name="robin" reveal tone="var(--color-muted)" opacity={0.55} className="w-40 xl:w-48" />
+                        {pullFirst && !hide5 && <PullQuote className="mt-6">{pullFirst}</PullQuote>}
+                      </Margin>
                     )}
 
                     {/* 2 How an episode is made. */}
@@ -402,6 +443,11 @@ export default function EthicalAi() {
                         </div>
                       </Clause>
                     )}
+                    {!hide2 && (
+                      <Margin>
+                        <LineArt name="bird-branch" reveal tone="var(--color-muted)" opacity={0.5} className="w-36 xl:w-56" />
+                      </Margin>
+                    )}
                     <div className="-mx-5 sm:-mx-8">
                       <CmsSlot page="ethical-ai" k="slot.after-made" />
                     </div>
@@ -418,6 +464,11 @@ export default function EthicalAi() {
                           </p>
                         )}
                       </Clause>
+                    )}
+                    {!hide3 && (
+                      <Margin wideOnly>
+                        <LineArt name="bee" reveal tone="var(--color-muted)" opacity={0.5} className="w-40" />
+                      </Margin>
                     )}
 
                     {/* 4 What a tool is never used for. */}
@@ -440,6 +491,12 @@ export default function EthicalAi() {
                         )}
                       </Clause>
                     )}
+                    {!hide4 && pullNever && (
+                      <Margin>
+                        <PullQuote>{pullNever}</PullQuote>
+                        <LineArt name="snail" reveal tone="var(--color-muted)" opacity={0.55} className="mt-6 w-32 xl:w-40" />
+                      </Margin>
+                    )}
                     <div className="-mx-5 sm:-mx-8">
                       <CmsSlot page="ethical-ai" k="slot.after-never" />
                     </div>
@@ -457,6 +514,11 @@ export default function EthicalAi() {
                           </div>
                         )}
                       </Clause>
+                    )}
+                    {!hide5 && (
+                      <Margin>
+                        <LineArt name="flower" reveal tone="var(--color-muted)" opacity={0.5} className="w-28 xl:w-44" />
+                      </Margin>
                     )}
                     <div className="-mx-5 sm:-mx-8">
                       <CmsSlot page="ethical-ai" k="slot.after-commitments" />
@@ -483,6 +545,11 @@ export default function EthicalAi() {
                         )}
                         <DocFoot title={title || COPY.title} revised={revised} />
                       </Clause>
+                    )}
+                    {!hide6 && (
+                      <Margin wideOnly>
+                        <LineArt name="bird-flying" reveal flip tone="var(--color-muted)" opacity={0.5} className="w-48" />
+                      </Margin>
                     )}
 
                     {/* Appendix A. */}

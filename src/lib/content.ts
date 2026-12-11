@@ -110,7 +110,9 @@ export function invalidateBlocks(page?: string) {
   else cache.clear();
 }
 
-function usePageValues(page: string): Blocks {
+/** Every saved block of a page, raw (hidden, align, width and size
+ *  included). Same first-render rule as useBlock, so it hydrates cleanly. */
+export function usePageValues(page: string): Blocks {
   const [blocks, setBlocks] = useState<Blocks>(() => cache.get(page) ?? seed.blocks[page] ?? {});
 
   useEffect(() => {
@@ -241,11 +243,14 @@ export function emphasis(text: string, wrap?: (clause: string, i: number) => Rea
 }
 
 /** A multi-paragraph block: paragraphs are separated by a blank line. The
- *  default for such a block is the source paragraphs joined with "\n\n". */
+ *  default for such a block is the source paragraphs joined with "\n\n".
+ *  A single line break inside a paragraph is kept: tagged elements show it
+ *  (white-space: pre-line on [data-cms-block]), anything else reads it as a
+ *  space, as before. */
 export function splitParagraphs(text: string): string[] {
   return text
     .split(/\n\s*\n/)
-    .map((p) => p.replace(/\s*\n\s*/g, " ").trim())
+    .map((p) => p.replace(/[ \t]*\n[ \t]*/g, "\n").trim())
     .filter(Boolean);
 }
 

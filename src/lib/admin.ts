@@ -1,19 +1,20 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import type {
-  LinksSetting,
   Person,
-  ContentBlock,
   Enquiry,
-  AppSetting,
-  ProductCategory,
-  Product,
   Order,
-  Category,
+  BlockLook,
+  Product,
   MediaItem,
-  SettingsMap,
-  EnquiryRoute,
   Post,
+  SettingsMap,
+  Category,
+  ProductCategory,
+  LinksSetting,
+  ContentBlock,
+  EnquiryRoute,
+  AppSetting,
 } from "@/lib/types";
 
 /* ============================================================================
@@ -233,7 +234,7 @@ export async function saveBlock(
   page: string,
   key: string,
   type: "text" | "image",
-  value: ({ text: string } | { url: string; alt: string } | { items: Record<string, string>[] } | { hidden: true }) & { hidden?: boolean },
+  value: ({ text: string } | { url: string; alt: string } | { items: Record<string, string>[] } | { hidden: true }) & { hidden?: boolean } & BlockLook,
 ): Promise<Result<ContentBlock>> {
   const r = await run<ContentBlock>(() =>
     sb()

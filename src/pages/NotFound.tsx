@@ -8,6 +8,7 @@ import { IconExternal, IconArrow } from "@/components/icons";
 import { SITE } from "@/lib/site";
 import { useSectionHidden, useList, useBlock } from "@/lib/content";
 import { CmsSlot } from "@/components/CmsSlot";
+import { ArtBackdrop, LineArt } from "@/components/LineArt";
 import { ROUTE_ITEMS } from "@/components/notfound/lists";
 import "@/components/legal/notfound.css";
 
@@ -175,7 +176,17 @@ export default function NotFound() {
       {/* Header, then 96px of paper at a desk and 40px on a phone, then the
           notice. The grid's three children are the title block, the reel and
           the routes, in that DOM order; the columns are in notfound.css. */}
-      <Section pad={["none", "normal"]}>
+      <Section pad={["none", "normal"]} className="relative isolate">
+        {/* In the gutter between the notice and the routes, so desk only:
+            on a phone the column is all text. */}
+        <ArtBackdrop
+          opacity={0.12}
+          className="hidden lg:block"
+          items={[
+            { name: "moth", top: "4%", left: "38%", width: "clamp(5rem,8vw,9rem)", drift: "up", rotate: -14 },
+            { name: "mouse", top: "34%", left: "31%", width: "clamp(6rem,9vw,10rem)", drift: "slow", flip: true },
+          ]}
+        />
         <div className="filmstrip-root doc404-grid pt-10 lg:pt-24">
           {/* ═══ 1. THE NOTICE.
               The status line is the one mono label the page is allowed,
@@ -196,6 +207,8 @@ export default function NotFound() {
                 {routesHeading && <span data-cms-block="routes.heading">{routesHeading}</span>}{routesHeading && heroAside ? " " : ""}{heroAside && <span data-cms-block="hero.aside">{heroAside}</span>}
               </p>
             )}
+            {/* The snail that wandered off, trailing out of the notice. */}
+            <LineArt name="snail" reveal tone="var(--color-muted)" opacity={0.55} className="mt-8 hidden w-32 lg:block" />
           </Settle>
           )}
 

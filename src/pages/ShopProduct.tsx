@@ -5,6 +5,7 @@ import { Container, Section } from "@/components/ui";
 import { TLink, Btn, Kick, Lede } from "@/components/shop/bits";
 import { IconDownload, IconArrow } from "@/components/icons";
 import { Settle } from "@/components/Settle";
+import { ArtBackdrop, LineArt } from "@/components/LineArt";
 import { type DocketRow, Docket } from "@/components/shop/Docket";
 import { Cover, coverPicture } from "@/components/shop/Cover";
 import { samplesFor, packFor } from "@/components/shop/samples";
@@ -292,7 +293,17 @@ export default function ShopProduct() {
         path={`/shop/${p.slug}`}
       />
 
-      <Section labelledBy="product-h" pad={["normal", "tight"]}>
+      <Section labelledBy="product-h" pad={["normal", "tight"]} className="relative isolate">
+        {/* The backdrop clips itself, so the section keeps no overflow rule
+            and the cover stays sticky. */}
+        <ArtBackdrop
+          opacity={0.12}
+          className="hidden lg:block"
+          items={[
+            { name: "bee", top: "4%", right: "3%", width: "clamp(5rem,8vw,9rem)", drift: "fast", rotate: 12 },
+            { name: "flower", top: "74%", left: "-3%", width: "clamp(8rem,12vw,14rem)", drift: "slow" },
+          ]}
+        />
         <Container width="wide">
           <p className="font-mono text-[14.5px] uppercase leading-[1.6] tracking-[0.14em] text-muted">
             {c.crumb && <TLink to="/shop" block="product.crumb">{c.crumb}</TLink>}
@@ -457,11 +468,19 @@ export default function ShopProduct() {
           at the files' own proportions, each captioned. A scroll-snap row on
           a phone, which the reader moves; nothing advances on its own. ═══ */}
       {samples && (
-        <Section labelledBy="samples-h" pad="normal">
+        <Section labelledBy="samples-h" pad="normal" className="relative isolate">
+          <ArtBackdrop
+            opacity={0.12}
+            className="hidden md:block"
+            items={[
+              { name: "bird-flying", top: "2%", left: "2%", width: "clamp(7rem,11vw,13rem)", drift: "up" },
+              { name: "daisies", top: "6%", right: "1%", width: "clamp(7rem,11vw,13rem)", drift: "slow", flip: true },
+            ]}
+          />
           <Container width="wide">
-            {c.samplesHeading && <h2 id="samples-h" data-cms-block="product.samples.heading" className="t-h2 max-w-[24ch]">{c.samplesHeading}</h2>}
+            {c.samplesHeading && <h2 id="samples-h" data-cms-block="product.samples.heading" className="t-h2 mx-auto max-w-[24ch] break-words text-center">{c.samplesHeading}</h2>}
             {c.swipe && (
-              <p data-cms-block="product.samples.swipe" className="mt-4 font-mono text-[13px] uppercase tracking-[0.12em] text-body sm:hidden">
+              <p data-cms-block="product.samples.swipe" className="mt-4 text-center font-mono text-[13px] uppercase tracking-[0.12em] text-body sm:hidden">
                 {c.swipe}
               </p>
             )}
@@ -489,7 +508,7 @@ export default function ShopProduct() {
                 </li>
               ))}
             </Settle>
-            {c.samplesCredit && <p data-cms-block="product.samples.credit" className="mt-7 font-mono text-[13px] leading-[1.6] text-body">{c.samplesCredit}</p>}
+            {c.samplesCredit && <p data-cms-block="product.samples.credit" className="mt-7 text-center font-mono text-[13px] leading-[1.6] text-body">{c.samplesCredit}</p>}
           </Container>
         </Section>
       )}
@@ -502,7 +521,8 @@ export default function ShopProduct() {
         <Section labelledBy="terms-h" pad="tight" className="wall">
           <Container>
             <div className="mx-auto grid max-w-[62ch] gap-10 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-20">
-              <div>
+              <div className="scroll-rise min-w-0 break-words">
+                <LineArt name="pugs-feather" reveal tone="var(--color-muted)" opacity={0.6} className="mb-6 block w-44 sm:w-56" />
                 {c.freeLine && <p id="terms-h" data-cms-block="product.free.line" className="t-body max-w-[44ch] text-body">{c.freeLine}</p>}
                 {c.shelfLink && (
                   <p className={c.freeLine ? "mt-5" : ""}>

@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Segmented } from "@/components/admin/kit";
+import { lookCss } from "@/lib/pages";
+import type { BlockValue } from "@/lib/types";
 
 /* ============================================================================
    The real page, live, inside the editor. Click any word or picture you can
@@ -29,6 +31,20 @@ export interface PreviewTarget {
   srcs: string[];
 }
 
+/** Unsaved wording pushed into the page while it is edited. */
+export interface LiveText {
+  text: string;
+  /** Paragraph blocks: blank lines start a new paragraph. */
+  multi: boolean;
+}
+
+/** How the selected block sits on the page at the current preview size. */
+export interface Fit {
+  device: "desk" | "phone";
+  /** Plain-words problems; empty when it fits. */
+  problems: string[];
+}
+
 /** Something on the page that is edited in another section of the admin. */
 export interface PreviewSource {
   texts: string[];
@@ -55,6 +71,74 @@ body[data-cms-hover] [data-cms-src]{outline:2px dotted rgba(245,177,61,.75)}
 
 const SIZE = { desk: { w: 1440, h: 900 }, phone: { w: 390, h: 844 } } as const;
 
+/* ─── Live wording: the page's own nodes are set aside, not destroyed, and
+   put back as they were on Undo, so React's references stay valid. ─── */
+
+function inline(d: Document, text: string): Node[] {
+  return text.split(/\*([^*]+)\*/g).map((part, i) => {
+    if (i % 2 === 0) return d.createTextNode(part);
+    const em = d.createElement("em");
+    em.textContent = part;
+    return em;
+  });
+}
+
+function writeLive(el: Element, v: LiveText, original: Node[]) {
+  const d = el.ownerDocument;
+  const paras = v.multi ? v.text.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean) : [v.text];
+  const block = original.find((n): n is Element => n.nodeType === 1 && /^(P|DIV|LI)$/.test((n as Element).tagName));
+  if (v.multi && block && !/^(P|H[1-6])$/.test(el.tagName)) {
+    el.replaceChildren(
+      ...paras.map((p) => {
+        const c = block.cloneNode(false) as Element;
+        c.replaceChildren(...inline(d, p));
+        return c;
+      }),
+    );
+  } else {
+    el.replaceChildren(...inline(d, paras.join("\n\n")));
+  }
+}
+
+/** A word the page had to split over two lines (break-words on a long word). */
+function splitWord(el: Element): boolean {
+  const walk = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const r = el.ownerDocument.createRange();
+  let n = 0;
+  for (let t = walk.nextNode() as Text | null; t && n < 400; t = walk.nextNode() as Text | null) {
+    for (const m of t.data.matchAll(/\S{6,}/g)) {
+      if (++n > 400) break;
+      r.setStart(t, m.index ?? 0);
+      r.setEnd(t, (m.index ?? 0) + m[0].length);
+      const rects = [...r.getClientRects()].filter((x) => x.width > 0);
+      if (rects.length > 1 && rects[1].top > rects[0].top + 2) return true;
+    }
+  }
+  return false;
+}
+
+/** The last word of a large heading sitting alone on its own line. */
+function lonelyLastWord(el: Element): boolean {
+  const win = el.ownerDocument.defaultView;
+  if (!win) return false;
+  if (!/^H[1-6]$/.test(el.tagName) && parseFloat(win.getComputedStyle(el).fontSize) < 24) return false;
+  const words: { node: Text; start: number; end: number }[] = [];
+  const walk = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode() as Text | null; n; n = walk.nextNode() as Text | null) {
+    for (const m of n.data.matchAll(/\S+/g)) words.push({ node: n, start: m.index ?? 0, end: (m.index ?? 0) + m[0].length });
+  }
+  if (words.length < 3) return false;
+  const rect = (w: { node: Text; start: number; end: number }) => {
+    const r = el.ownerDocument.createRange();
+    r.setStart(w.node, w.start);
+    r.setEnd(w.node, w.end);
+    return r.getBoundingClientRect();
+  };
+  const last = rect(words[words.length - 1]);
+  const prev = rect(words[words.length - 2]);
+  return last.height > 0 && last.top >= prev.bottom - 2;
+}
+
 export function PagePreview({
   path,
   targets,
@@ -63,7 +147,19 @@ export function PagePreview({
   onPick,
   onPickSource,
   reloadKey,
+  page,
+  live = {},
+  looks = {},
+  onFit,
 }: {
+  /** The page id being edited: its saved align/width/size rules are switched off in favour of `looks`. */
+  page?: string;
+  /** Unsaved wording, by block key, shown in the page while it is edited. */
+  live?: Record<string, LiveText>;
+  /** Align, width and size choices (saved or not) for every block of the page. */
+  looks?: Record<string, BlockValue>;
+  /** Reports whether the selected block fits, after each change. */
+  onFit?: (key: string, fit: Fit | null) => void;
   path: string;
   targets: PreviewTarget[];
   sources: PreviewSource[];
@@ -85,8 +181,14 @@ export function PagePreview({
   sourcesRef.current = sources;
   const pickRef = useRef({ onPick, onPickSource });
   pickRef.current = { onPick, onPickSource };
+  const liveRef = useRef({ page, live, looks, onFit, selected, device: "desk" as "desk" | "phone" });
+  /* Elements showing unsaved wording: their own nodes, kept to put back. */
+  const stash = useRef(new Map<Element, { key: string; nodes: Node[] }>());
+  /* Whether the page already scrolled sideways before any edit. */
+  const baseOverflow = useRef(false);
 
   const { w, h } = SIZE[device];
+  liveRef.current = { page, live, looks, onFit, selected, device };
 
   /* Fit the window into the box: by width on desktop, by height for a phone. */
   useEffect(() => {
@@ -135,6 +237,12 @@ export function PagePreview({
       el.setAttribute("data-cms-key", k);
       tagged.add(k);
     });
+    /* Showing unsaved wording: text matching would no longer find it. */
+    stash.current.forEach(({ key }, el) => {
+      if (!el.isConnected) return;
+      el.setAttribute("data-cms-key", key);
+      tagged.add(key);
+    });
     for (const t of targetsRef.current) {
       if (tagged.has(t.key)) {
         hits++;
@@ -172,9 +280,56 @@ export function PagePreview({
     setFound(hits);
   }, []);
 
+  /* Puts the unsaved wording and look choices into the page. */
+  const applyLive = useCallback(() => {
+    const d = doc();
+    if (!d?.body) return;
+    const { page: pg, live: want, looks: lk } = liveRef.current;
+    d.querySelectorAll("style[data-cms-styles]").forEach((st) => st.setAttribute("media", st.getAttribute("data-cms-styles") === pg ? "not all" : "all"));
+    let st = d.getElementById("cms-live-look");
+    if (!st) {
+      st = d.createElement("style");
+      st.id = "cms-live-look";
+      d.body.appendChild(st);
+    }
+    st.textContent = lookCss(lk);
+    for (const [el, { key, nodes }] of [...stash.current]) {
+      if (key in want && el.isConnected) continue;
+      el.replaceChildren(...nodes);
+      stash.current.delete(el);
+    }
+    for (const [key, v] of Object.entries(want)) {
+      d.querySelectorAll(`[data-cms-key="${CSS.escape(key)}"]`).forEach((el) => {
+        if (!stash.current.has(el)) stash.current.set(el, { key, nodes: [...el.childNodes] });
+        writeLive(el, v, stash.current.get(el)!.nodes);
+      });
+    }
+  }, []);
+
+  /* Does the selected block still fit, at this preview size? */
+  const checkFit = useCallback(() => {
+    const d = doc();
+    const win = frame.current?.contentWindow;
+    const { selected: key, onFit: report, device: dev } = liveRef.current;
+    if (!d || !win || !key || !report) return;
+    const els = [...d.querySelectorAll(`[data-cms-key="${CSS.escape(key)}"]`)].filter((el) => (el as HTMLElement).offsetParent !== null || el.getClientRects().length > 0);
+    if (!els.length) return report(key, null);
+    const problems = new Set<string>();
+    for (const el of els) {
+      if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2) problems.add("Runs past its box");
+      const cs = win.getComputedStyle(el);
+      if (cs.overflowY !== "visible" && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 2) problems.add("Gets cut off at the bottom");
+      if (lonelyLastWord(el)) problems.add("Leaves one word alone on its last line");
+      if (splitWord(el)) problems.add("Splits a long word over two lines");
+    }
+    if (!baseOverflow.current && d.documentElement.scrollWidth > win.innerWidth + 1) problems.add("Makes the page scroll sideways");
+    report(key, { device: dev, problems: [...problems] });
+  }, []);
+
   const onLoad = useCallback(() => {
     const d = doc();
     if (!d) return;
+    stash.current = new Map();
     const st = d.createElement("style");
     st.textContent = STYLE;
     d.head.appendChild(st);
@@ -196,19 +351,35 @@ export function PagePreview({
     );
     map();
     const win = frame.current?.contentWindow;
+    if (win) baseOverflow.current = d.documentElement.scrollWidth > win.innerWidth + 1;
     win?.setTimeout(map, 900);
     win?.setTimeout(map, 2500);
+    /* After the page's own saved wording has arrived. */
+    win?.setTimeout(() => {
+      applyLive();
+      win.requestAnimationFrame(checkFit);
+    }, 1100);
     let t = 0;
     const mo = new MutationObserver(() => {
       win?.clearTimeout(t);
       t = win?.setTimeout(map, 400) ?? 0;
     });
     mo.observe(d.body, { childList: true, subtree: true });
-  }, [map]);
+  }, [map, applyLive, checkFit]);
 
   useEffect(() => {
     map();
   }, [targets, sources, map]);
+
+  /* Throttled: a burst of typing applies once it pauses for 150ms. */
+  const liveKey = JSON.stringify(live) + JSON.stringify(looks);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      applyLive();
+      requestAnimationFrame(checkFit);
+    }, 150);
+    return () => window.clearTimeout(t);
+  }, [liveKey, selected, applyLive, checkFit]);
 
   useEffect(() => {
     const d = doc();

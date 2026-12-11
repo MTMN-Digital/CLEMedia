@@ -1,4 +1,5 @@
 import { Settle } from "@/components/Settle";
+import { LineArt, type LineArtName } from "@/components/LineArt";
 import type { Strand } from "@/components/journal/data";
 import "./journal.css";
 
@@ -28,10 +29,16 @@ export interface ContentsRow extends Strand {
   count: number;
 }
 
+/* One drawing per strand, by position, cycled if the CMS adds strands: a bee
+   for the research, a caterpillar for the making, a hen for parents helping
+   parents, a squirrel for building the company. They sit at the right under
+   the leader, where the row was empty paper. */
+const STRAND_ART: LineArtName[] = ["bee", "caterpillar", "hen", "squirrel"];
+
 export function Contents({ rows, preparing = "In preparation" }: { rows: ContentsRow[]; preparing?: string }) {
   return (
     <Settle as="ol" className="border-t-[1.5px] border-rule">
-      {rows.map((row) => {
+      {rows.map((row, i) => {
         const status =
           row.count > 0 ? `${row.count} ${row.count === 1 ? "piece" : "pieces"}` : preparing;
         return (
@@ -45,7 +52,17 @@ export function Contents({ rows, preparing = "In preparation" }: { rows: Content
                 </p>
               )}
             </div>
-            {row.blurb && <p className="t-body mt-3 max-w-[54ch] text-body">{row.blurb}</p>}
+            <div className="mt-3 flex items-start justify-between gap-6 sm:gap-10">
+              {row.blurb ? <p className="t-body min-w-0 max-w-[54ch] text-body">{row.blurb}</p> : <span />}
+              <LineArt
+                name={STRAND_ART[i % STRAND_ART.length]}
+                reveal
+                tone="var(--color-muted)"
+                opacity={0.6}
+                flip={i % 2 === 1}
+                className="mt-1 w-16 shrink-0 sm:w-24 lg:mr-[8%] lg:w-32"
+              />
+            </div>
           </li>
         );
       })}

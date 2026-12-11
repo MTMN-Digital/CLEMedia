@@ -32,7 +32,7 @@ export function CallSheet({ headingId }: { headingId: string }) {
     <div>
       {heading && (
         <Settle>
-          <h2 id={headingId} className="t-h2" data-cms-block="callsheet.heading">
+          <h2 id={headingId} className="t-h2 mx-auto break-words text-center [text-wrap:balance]" data-cms-block="callsheet.heading">
             {heading}
           </h2>
         </Settle>
@@ -41,7 +41,7 @@ export function CallSheet({ headingId }: { headingId: string }) {
       <PhaseStrip />
 
       {linkText && (
-        <Settle className="mt-10">
+        <Settle className="mt-10 text-center">
           <Link to="/team" className="link-draw inline-flex items-center gap-1.5 text-[15px] font-semibold text-red-deep " data-cms-block="callsheet.link">
             {linkText}
             <IconArrow size={15} />

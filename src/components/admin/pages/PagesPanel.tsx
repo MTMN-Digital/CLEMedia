@@ -1,4 +1,4 @@
-import { type DragEvent, useEffect, useState, useMemo } from "react";
+import { useState, type ClipboardEvent, type DragEvent, useMemo, useEffect } from "react";
 import { useNavigate, Routes, Route, useSearchParams, useParams, Link } from "react-router-dom";
 import {
   StatusPill,
@@ -17,14 +17,34 @@ import {
   ImageUpload,
   SaveBar,
 } from "@/components/admin/kit";
-import { type PreviewTarget, PagePreview, type PreviewSource } from "./PagePreview";
+import { type LiveText, type PreviewSource, type Fit, type PreviewTarget, PagePreview } from "./PagePreview";
 import { getSetting, useLoad, type ContentBlock, listBlocks, type Result, listRows, resetBlock, IMAGE_RULES, saveBlock } from "@/lib/admin";
 import { TEAM, ADVISORS } from "@/components/team/people";
 import { EPISODES } from "@/lib/episodes";
 import { LINKS_DEFAULT, COMPANY_DEFAULT } from "@/lib/site";
-import { PAGES, type BlockDef, loadDefaults, type PageDef, type ListItem, blockValueError, blocksFor, type PageId, findBlock, sectionsFor } from "@/lib/blocks";
+import {
+  blocksFor,
+  type ListItem,
+  looksLikeUrl,
+  orderFor,
+  type PageDef,
+  blockLengthRule,
+  type PageId,
+  findBlock,
+  visibleLength,
+  type LengthRule,
+  blockValueError,
+  type BlockDef,
+  sectionsFor,
+  cleanText,
+  PAGES,
+  fieldLengthRule,
+  loadDefaults,
+} from "@/lib/blocks";
 import { ASSETS } from "@/lib/brand";
-import { parseGallery, type ListField } from "@/lib/blockdefs";
+import { type ListField, parseGallery, artLabel } from "@/lib/blockdefs";
+import { resolveOrder } from "@/lib/pages";
+import type { BlockLook, BlockValue } from "@/lib/types";
 import "./pages.css";
 
 /* ============================================================================
@@ -147,7 +167,23 @@ function same(a: Draft, b: Draft): boolean {
   return a.url === b.url && a.alt === b.alt;
 }
 
+const isText = (def: BlockDef) => def.kind === "line" || def.kind === "paragraph";
+
+/** The align, width and size an editor chose, without unset keys. */
+function lookFrom(v: BlockValue | undefined): BlockLook {
+  const out: BlockLook = {};
+  if (v?.align) out.align = v.align;
+  if (v?.width) out.width = v.width;
+  if (v?.size) out.size = v.size;
+  return out;
+}
+const sameLook = (a: BlockLook, b: BlockLook) => a.align === b.align && a.width === b.width && a.size === b.size;
+
 function originalImage(def: BlockDef): { src: string; label: string; alt: string } | null {
+  if (def.art) {
+    const name = artLabel(def.art);
+    return { src: `/art/line/${def.art}.webp`, alt: name, label: `${name[0].toUpperCase()}${name.slice(1)}` };
+  }
   const a = def.asset ? ASSETS[def.asset] : null;
   if (!a) return null;
   return { src: a.base ? `${a.base}.${a.fallback ?? "jpg"}` : "", alt: a.alt, label: a.label };
@@ -188,6 +224,12 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   /* "Hide on the site", per block, as edited (saved value is rows[key].value.hidden). */
   const [hid, setHid] = useState<Record<string, boolean>>({});
+  /* Align, width and size, per text block, as edited (saved: rows[key].value). */
+  const [looks, setLooks] = useState<Record<string, BlockLook>>({});
+  /* Whether the open block fits in the preview, as last measured. */
+  const [fits, setFits] = useState<Record<string, Fit | null>>({});
+  /* Section order as dragged, before "Save order". Null: as saved. */
+  const [orderDraft, setOrderDraft] = useState<string[] | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   useEffect(() => {
@@ -198,6 +240,8 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
     for (const def of blocks) next[def.key] = liveValue(def, loaded.data.rows[def.key], loaded.data.defaults);
     setDrafts(next);
     setHid({});
+    setLooks({});
+    setOrderDraft(null);
     save.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded.data, blocks]);
@@ -206,14 +250,25 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
   const draftOf = (def: BlockDef): Draft => (def.key in drafts ? drafts[def.key] : live(def));
   const savedHidden = (def: BlockDef) => Boolean(rows[def.key]?.value.hidden);
   const hiddenOf = (def: BlockDef) => (def.key in hid ? hid[def.key] : savedHidden(def));
-  const isDirty = (def: BlockDef) => !same(draftOf(def), live(def)) || hiddenOf(def) !== savedHidden(def);
+  const savedLook = (def: BlockDef) => lookFrom(rows[def.key]?.value);
+  const lookOf = (def: BlockDef) => (def.key in looks ? looks[def.key] : savedLook(def));
+  const isDirty = (def: BlockDef) => !same(draftOf(def), live(def)) || hiddenOf(def) !== savedHidden(def) || !sameLook(lookOf(def), savedLook(def));
   /** A removed picture on a changed block is a reset, not a save. */
   const isRemoval = (def: BlockDef) => def.kind === "image" && draftOf(def) === null && Boolean(rows[def.key]) && !hiddenOf(def);
   const fieldError = (def: BlockDef): string | null => {
     if (!isDirty(def) || isRemoval(def) || hiddenOf(def)) return null;
     const d = draftOf(def);
     if (def.kind === "list") return blockValueError(def, (d as ListItem[] | null) ?? []);
-    return blockValueError(def, def.kind === "image" ? (d as ImageValue | null) ?? { url: "", alt: "" } : String(d ?? ""));
+    return blockValueError(def, def.kind === "image" ? (d as ImageValue | null) ?? { url: "", alt: "" } : String(d ?? ""), defaults[def.key]);
+  };
+  const forget = (key: string) => {
+    const drop = <T,>(m: Record<string, T>) => {
+      const n = { ...m };
+      delete n[key];
+      return n;
+    };
+    setHid(drop);
+    setLooks(drop);
   };
 
   const dirtyDefs = blocks.filter(isDirty);
@@ -278,15 +333,15 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
         ? await saveBlock(page, def.key, "image", { url: (d as ImageValue | null)?.url ?? "", alt: ((d as ImageValue | null)?.alt ?? "").trim(), ...hidden })
         : def.kind === "list"
           ? await saveBlock(page, def.key, "text", { items: cleanItems(def, (d as ListItem[] | null) ?? []), ...hidden })
-          : await saveBlock(page, def.key, "text", { text: String(d ?? "").trim(), ...hidden });
+          : await saveBlock(page, def.key, "text", {
+              text: def.kind === "line" ? cleanText(String(d ?? ""), { kind: "line" }) : String(d ?? "").trim(),
+              ...hidden,
+              ...lookOf(def),
+            });
     if (r.error !== null) return { error: r.error };
     setRows((s) => ({ ...s, [def.key]: r.data }));
     setDraft(def.key, liveValue(def, r.data, defaults));
-    setHid((h) => {
-      const n = { ...h };
-      delete n[def.key];
-      return n;
-    });
+    forget(def.key);
     return "Saved";
   }
 
@@ -299,12 +354,8 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
       return next;
     });
     setDraft(def.key, liveValue(def, undefined, defaults));
-    setHid((h) => {
-      const n = { ...h };
-      delete n[def.key];
-      return n;
-    });
-    return def.kind === "image" ? "Original picture put back" : def.kind === "list" ? "Original list put back" : "Reset to the original wording";
+    forget(def.key);
+    return def.kind === "image" ? (def.art ? "Drawing put back" : "Original picture put back") : def.kind === "list" ? "Original list put back" : "Reset to the original wording";
   }
 
   async function resetOne(def: BlockDef) {
@@ -312,7 +363,9 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
       title: `Put "${def.label}" back to the original?`,
       body:
         def.kind === "image"
-          ? "The picture you uploaded will stop showing on the site and the original picture shows instead."
+          ? def.art
+            ? "The picture you uploaded will stop showing on the site and the drawing shows instead."
+            : "The picture you uploaded will stop showing on the site and the original picture shows instead."
           : def.kind === "list"
           ? "Your saved list will be removed and the page shows its original items again."
           : "The wording you saved will be removed and the page shows the original wording again.",
@@ -384,6 +437,63 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
     setBusyKey(null);
   }
 
+  /* Section order: pages that render through <PageSections> (ORDERABLE in their cms.ts). */
+  const orderable = useMemo(() => orderFor(page), [page]);
+  const slots = useMemo(() => (orderable ? orderable.sections.map((id) => ({ id, pinned: orderable.pinned?.includes(id) })) : []), [orderable]);
+  const savedIds = (rows["layout.order"]?.value.items ?? []).map((it) => it.id);
+  const savedOrder = orderable ? resolveOrder(slots, savedIds) : [];
+  const order = orderDraft ?? savedOrder;
+  const orderDirty = orderDraft !== null && orderDraft.join("|") !== savedOrder.join("|");
+  const movable = order.filter((id) => !slots.find((x) => x.id === id)?.pinned);
+  const setMovable = (next: string[]) => setOrderDraft(resolveOrder(slots, next));
+  const dragSection = useDragOrder(movable, setMovable);
+  const moveSection = (id: string, dir: -1 | 1) => {
+    const i = movable.indexOf(id);
+    const next = [...movable];
+    [next[i], next[i + dir]] = [next[i + dir], next[i]];
+    setMovable(next);
+  };
+  async function saveOrder(original: boolean) {
+    if (original) {
+      const ok = await confirm({ title: "Put the sections back in their original order?", body: "The page shows its sections in the order they were designed in.", confirmLabel: "Put the original order back" });
+      if (!ok) return;
+    }
+    setBusyKey("layout.order");
+    await save.run(async () => {
+      if (original) {
+        const r = await resetBlock(page, "layout.order");
+        if (r.error !== null) return { error: r.error };
+        setRows((s) => {
+          const n = { ...s };
+          delete n["layout.order"];
+          return n;
+        });
+      } else {
+        const r = await saveBlock(page, "layout.order", "text", { items: order.map((id) => ({ id })) });
+        if (r.error !== null) return { error: r.error };
+        setRows((s) => ({ ...s, ["layout.order"]: r.data }));
+      }
+      setOrderDraft(null);
+      setTimeout(() => setReloadKey((k) => k + 1), 600);
+      return original ? "Original order put back" : "Order of sections saved";
+    });
+    setBusyKey(null);
+  }
+  /* The editor's list of sections: the orderable ones in their current order, then the rest. */
+  const listed = orderable
+    ? [...order.map((id) => sections.find((x) => x.section === id) ?? { section: id, blocks: [] as BlockDef[] }), ...sections.filter((x) => !order.includes(x.section))]
+    : sections;
+
+  /* What the preview shows before saving: unsaved wording and every look choice. */
+  const liveTexts: Record<string, LiveText> = {};
+  const lookValues: Record<string, BlockValue> = {};
+  for (const def of blocks) {
+    if (!isText(def)) continue;
+    const d = String(draftOf(def) ?? "");
+    if (!same(draftOf(def), live(def)) && d.trim()) liveTexts[def.key] = { text: d, multi: def.kind === "paragraph" };
+    lookValues[def.key] = { ...lookOf(def), text: d };
+  }
+
   const changed = Object.keys(rows).filter((k) => blocks.some((b) => b.key === k)).length;
   const sel = selected ? blocks.find((b) => b.key === selected) ?? null : null;
   const src = source ? SOURCES[source] : null;
@@ -405,14 +515,13 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
         onReset={() => resetOne(def)}
         onUndo={() => {
           setDraft(def.key, live(def));
-          setHid((h) => {
-            const n = { ...h };
-            delete n[def.key];
-            return n;
-          });
+          forget(def.key);
         }}
         hidden={hiddenOf(def)}
         onHidden={(v) => setHid((h) => ({ ...h, [def.key]: v }))}
+        look={lookOf(def)}
+        onLook={(v) => setLooks((m) => ({ ...m, [def.key]: v }))}
+        fit={fits[def.key] ?? null}
       />
     </div>
   );
@@ -433,7 +542,19 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
             <AdminButton variant="quiet" onClick={loaded.reload}>Try again</AdminButton>
           </div>
         )}
-        <PagePreview path={pageDef.path} targets={targets} sources={sources.data ?? []} selected={selected} onPick={pick} onPickSource={pickSource} reloadKey={reloadKey} />
+        <PagePreview
+          path={pageDef.path}
+          targets={targets}
+          sources={sources.data ?? []}
+          selected={selected}
+          onPick={pick}
+          onPickSource={pickSource}
+          reloadKey={reloadKey}
+          page={page}
+          live={liveTexts}
+          looks={lookValues}
+          onFit={(key, fit) => setFits((m) => (JSON.stringify(m[key] ?? null) === JSON.stringify(fit) ? m : { ...m, [key]: fit }))}
+        />
       </div>
 
       <aside className="pg-editor__side" aria-label="Editing">
@@ -480,12 +601,47 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
         <SiteMenu current={page} changed={changedBy} />
 
         {loaded.data && (
-          <details className="pg-all" open={sections.some((x) => sectionHidden(x.section)) || undefined}>
+          <details className="pg-all" open={sections.some((x) => sectionHidden(x.section)) || orderDirty || undefined}>
             <summary>Everything on this page <b>{blocks.length}</b></summary>
-            {sections.map((sec) => (
-              <div key={sec.section} className="pg-all__sec" data-hidden={sectionHidden(sec.section) || undefined}>
+            {orderable && (
+              <div className="pg-order">
+                <p className="adm-muted">Drag a section, or use the arrows, to change the order on the page.</p>
+                <div className="pg-order__act">
+                  <AdminButton size="sm" onClick={() => saveOrder(false)} disabled={!orderDirty || busyKey !== null} busy={busyKey === "layout.order" && orderDirty} busyLabel="Saving">
+                    Save order
+                  </AdminButton>
+                  {orderDirty && (
+                    <AdminButton variant="quiet" size="sm" onClick={() => setOrderDraft(null)}>
+                      Undo
+                    </AdminButton>
+                  )}
+                  {rows["layout.order"] && !orderDirty && (
+                    <AdminButton variant="danger" size="sm" onClick={() => saveOrder(true)} disabled={busyKey !== null}>
+                      Put the original order back
+                    </AdminButton>
+                  )}
+                </div>
+              </div>
+            )}
+            {listed.map((sec) => {
+              const inOrder = orderable ? order.includes(sec.section) : false;
+              const pinned = inOrder && Boolean(slots.find((x) => x.id === sec.section)?.pinned);
+              const mi = movable.indexOf(sec.section);
+              return (
+              <div key={sec.section} className="pg-all__sec" data-hidden={sectionHidden(sec.section) || undefined} {...(inOrder && !pinned ? dragSection(mi) : {})}>
                 <div className="pg-all__sechead">
+                  {inOrder &&
+                    (pinned ? (
+                      <span className="pg-order__pin" title="Stays at the top of the page" aria-label="Pinned, does not move">
+                        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4l-.6 4 2.6 2.4V10H4V8.4L6.6 6 6 2zM8 10v4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" /></svg>
+                      </span>
+                    ) : (
+                      <span className="pg-list__grip" aria-hidden="true" title="Drag to reorder">⋮⋮</span>
+                    ))}
                   <span>{sec.section}</span>
+                  {inOrder && !pinned && (
+                    <MoveButtons label={sec.section} first={mi === 0} last={mi === movable.length - 1} onUp={() => moveSection(sec.section, -1)} onDown={() => moveSection(sec.section, 1)} />
+                  )}
                   {sectionHidden(sec.section) && <i data-s="hidden">Hidden</i>}
                   <button type="button" className="adm-linkbtn" onClick={() => toggleSection(sec.section)} disabled={busyKey !== null}>
                     {sectionHidden(sec.section) ? "Show" : "Hide"}
@@ -502,7 +658,8 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
                   ))}
                 </ul>
               </div>
-            ))}
+              );
+            })}
           </details>
         )}
       </aside>
@@ -516,7 +673,130 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
 
 /** Trimmed fields, in the registry's field order, nothing else stored. */
 function cleanItems(def: BlockDef, items: ListItem[]): ListItem[] {
-  return items.map((it) => Object.fromEntries((def.fields ?? []).map((f) => [f.name, (it[f.name] ?? "").trim()])));
+  return items.map((it) =>
+    Object.fromEntries(
+      (def.fields ?? []).map((f) => {
+        const v = it[f.name] ?? "";
+        /* Line fields are tidied (stray spaces, markdown, ".."); web addresses are left alone. */
+        return [f.name, f.kind === "line" && fieldLengthRule(def, f) ? cleanText(v, { kind: "line" }) : v.trim()];
+      }),
+    ),
+  );
+}
+
+/** At most `n` lines: anything past the last becomes part of it. */
+function capLines(v: string, n: number): string {
+  const lines = v.split("\n");
+  return lines.length <= n ? v : [...lines.slice(0, n - 1), lines.slice(n - 1).join(" ")].join("\n");
+}
+
+/* ─── A text field with the length guardrails and the paste cleaner ─────── */
+
+function CmsText({
+  kind,
+  multiline = kind === "paragraph",
+  label,
+  value,
+  onChange,
+  rule,
+  hint,
+  error,
+  rows,
+  url = false,
+}: {
+  kind: "line" | "paragraph";
+  /** A box that takes line breaks (every paragraph, and line blocks). */
+  multiline?: boolean;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  rule: LengthRule | null;
+  hint?: string;
+  error?: string | null;
+  rows?: number;
+  /** A web-address field: no URL warning and no cleaning on paste. */
+  url?: boolean;
+}) {
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement | HTMLInputElement>) => {
+    if (url) return;
+    const raw = e.clipboardData.getData("text/plain");
+    if (!raw) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    const clean = cleanText(raw, { kind, paste: true });
+    const a = el.selectionStart ?? value.length;
+    const b = el.selectionEnd ?? value.length;
+    onChange(value.slice(0, a) + clean + value.slice(b));
+    requestAnimationFrame(() => el.setSelectionRange(a + clean.length, a + clean.length));
+  };
+  const n = visibleLength(value.trim());
+  const over = rule ? n > rule.max : false;
+  const long = rule ? !over && n > rule.warnAt : false;
+  const props = { label, value, onChange, hint, error, onPaste };
+  return (
+    <div className="pg-text">
+      {multiline ? <TextArea {...props} rows={rows} /> : <TextInput {...props} />}
+      {rule && (
+        <p className="pg-meter" data-tone={over ? "over" : long ? "long" : undefined}>
+          <span>
+            {n} of about {rule.designed}
+          </span>
+          {rule.locked && <span>Short label: keep it short</span>}
+        </p>
+      )}
+      {long && <p className="pg-note" data-tone="long">Longer than this spot was designed for. Check the preview.</p>}
+      {over && !error && <p className="pg-note" data-tone="over">Too long to save: this spot holds {rule!.max} characters at most.</p>}
+      {kind === "line" && !url && looksLikeUrl(value) && <p className="pg-note" data-tone="long">This looks like a web address. Use the title of the item here.</p>}
+    </div>
+  );
+}
+
+/* ─── Align, width and size of one text block ───────────────────────────── */
+
+function LookChoices({ look, onLook }: { look: BlockLook; onLook: (v: BlockLook) => void }) {
+  const set = <K extends keyof BlockLook>(k: K, v: string) => {
+    const next = { ...look };
+    if (v) next[k] = v as BlockLook[K];
+    else delete next[k];
+    onLook(next);
+  };
+  const any = Boolean(look.align || look.width || look.size);
+  return (
+    <details className="pg-look" open={any || undefined}>
+      <summary>Position and size{any ? " (changed)" : ""}</summary>
+      <Segmented
+        label="Line up"
+        value={look.align ?? ""}
+        onChange={(v) => set("align", v)}
+        options={[
+          { value: "", label: "As designed" },
+          { value: "left", label: "Left" },
+          { value: "center", label: "Centre" },
+          { value: "right", label: "Right" },
+        ]}
+      />
+      <Segmented
+        label="Width"
+        value={look.width ?? ""}
+        onChange={(v) => set("width", v)}
+        options={[
+          { value: "narrow", label: "Narrow" },
+          { value: "", label: "As designed" },
+          { value: "wide", label: "Wide" },
+        ]}
+      />
+      <Segmented
+        label="Size"
+        value={look.size ?? ""}
+        onChange={(v) => set("size", v)}
+        options={[
+          { value: "smaller", label: "Smaller" },
+          { value: "", label: "As designed" },
+          { value: "larger", label: "Larger" },
+        ]}
+      />
+    </details>
+  );
 }
 
 function sectionOf(sections: { blocks: BlockDef[]; section: string }[], key: string) {
@@ -541,9 +821,15 @@ function BlockCard({
   onUndo,
   hidden,
   onHidden,
+  look,
+  onLook,
+  fit,
 }: {
   hidden: boolean;
   onHidden: (v: boolean) => void;
+  look: BlockLook;
+  onLook: (v: BlockLook) => void;
+  fit: Fit | null;
   page: PageId;
   def: BlockDef;
   draft: Draft;
@@ -565,6 +851,7 @@ function BlockCard({
       ? undefined
       : [
           def.multi ? "Leave a blank line between paragraphs." : null,
+          def.kind === "line" ? "Shift+Enter starts a new line (3 at most)." : "Shift+Enter starts a new line.",
           def.emphasis ? "Put *stars* around the words to highlight." : null,
           original === undefined ? "The original wording is not available in this copy of the site yet." : null,
         ]
@@ -575,6 +862,7 @@ function BlockCard({
   const rows = Math.min(14, Math.max(3, Math.ceil(text.length / 70) + (text.match(/\n/g)?.length ?? 0) + 1));
   const showOriginal = def.kind !== "image" && def.kind !== "list" && (changed || dirty) && original !== undefined && original !== text;
   const asset = def.kind === "image" ? originalImage(def) : null;
+  const rule = blockLengthRule(def, original);
 
   let field;
   if (def.kind === "image") {
@@ -584,7 +872,7 @@ function BlockCard({
         value={draft as ImageValue | null}
         onChange={onChange}
         folder={`pages/${page}`}
-        hint={asset && !asset.src ? `${asset.label}. ${IMAGE_RULES.label}.` : undefined}
+        hint={def.art && asset ? `Original: ${asset.alt}. Upload a picture to show it here instead.` : asset && !asset.src ? `${asset.label}. ${IMAGE_RULES.label}.` : undefined}
         defaultPreview={asset?.src ? { src: asset.src, alt: asset.alt } : undefined}
         error={error}
       />
@@ -592,18 +880,21 @@ function BlockCard({
   } else if (def.kind === "list") {
     field = <ListEditor page={page} def={def} items={(draft as ListItem[] | null) ?? []} onChange={onChange} error={error} />;
   } else if (def.kind === "paragraph") {
-    field = <TextArea label={def.label} value={text} onChange={onChange} rows={rows} hint={hint} error={error} />;
+    field = <CmsText kind="paragraph" label={def.label} value={text} onChange={onChange} rows={rows} hint={hint} error={error} rule={rule} />;
   } else {
     /* A box that grows with the line, so a long headline is read whole
-       while it is edited. Still one line: a return becomes a space. */
+       while it is edited. Up to three lines the editor breaks by hand. */
     field = (
-      <TextArea
+      <CmsText
+        kind="line"
+        multiline
         label={def.label}
         value={text}
-        onChange={(v) => onChange(v.replace(/\s*\n+\s*/g, " "))}
-        rows={Math.min(4, Math.max(1, Math.ceil(text.length / 60)))}
+        onChange={(v) => onChange(capLines(v, 3))}
+        rows={Math.min(4, Math.max(1, Math.ceil(text.length / 60) + (text.match(/\n/g)?.length ?? 0)))}
         hint={hint}
         error={error}
+        rule={rule}
       />
     );
   }
@@ -612,7 +903,7 @@ function BlockCard({
   if (dirty) state = <StatusPill tone="alert">{removal ? "Picture removed, not saved yet" : "Not saved yet"}</StatusPill>;
   else if (hidden) state = <StatusPill tone="off">Hidden on the site</StatusPill>;
   else if (changed) state = <StatusPill tone="warn">Changed from the original</StatusPill>;
-  else state = <span className="adm-muted">{def.kind === "image" ? "The original picture" : def.kind === "list" ? "The original list" : "As originally written"}</span>;
+  else state = <span className="adm-muted">{def.kind === "image" ? (def.art ? "The drawing" : "The original picture") : def.kind === "list" ? "The original list" : "As originally written"}</span>;
 
   return (
     <div className="adm-card pg-block" data-hidden={hidden || undefined}>
@@ -629,10 +920,18 @@ function BlockCard({
           {original}
         </p>
       )}
+      {fit && !hidden && def.kind !== "image" && (
+        <p className="pg-fit" data-ok={fit.problems.length === 0 || undefined} role="status">
+          {fit.problems.length === 0
+            ? `Fits on ${fit.device === "desk" ? "desktop" : "a phone"}`
+            : `On ${fit.device === "desk" ? "desktop" : "a phone"}: ${fit.problems.join(". ")}.`}
+        </p>
+      )}
+      {isText(def) && <LookChoices look={look} onLook={onLook} />}
       {def.kind === "image" && changed && asset?.src && (
         <p className="pg-original">
-          <strong>Original picture</strong>
-          {asset.alt}
+          <strong>{def.art ? "Original" : "Original picture"}</strong>
+          {def.art ? `${asset.label}.` : asset.alt}
           <img className="pg-original__img" src={asset.src} alt="" />
         </p>
       )}
@@ -646,7 +945,7 @@ function BlockCard({
           )}
           {changed && !removal && (
             <AdminButton variant="danger" size="sm" onClick={onReset} busy={busy} busyLabel="Resetting" disabled={saving}>
-              {def.kind === "image" ? "Put the original picture back" : def.kind === "list" ? "Put the original list back" : "Reset to the original wording"}
+              {def.kind === "image" ? (def.art ? "Put the drawing back" : "Put the original picture back") : def.kind === "list" ? "Put the original list back" : "Reset to the original wording"}
             </AdminButton>
           )}
         </div>
@@ -725,7 +1024,7 @@ function GalleryField({ label, folder, value, onChange }: { label: string; value
   );
 }
 
-function ListField({ page, f, it, set }: { f: ListField; page: PageId; set: (patch: ListItem) => void; it: ListItem }) {
+function ListField({ page, f, it, set, rule }: { page: PageId; set: (patch: ListItem) => void; f: ListField; it: ListItem; rule: LengthRule | null }) {
   const v = it[f.name] ?? "";
   if (f.kind === "choice")
     return <Segmented label={f.label} value={v || f.options?.[0]?.value || ""} onChange={(x: string) => set({ [f.name]: x })} options={f.options ?? []} />;
@@ -740,8 +1039,18 @@ function ListField({ page, f, it, set }: { f: ListField; page: PageId; set: (pat
     );
   if (f.kind === "gallery") return <GalleryField label={f.label} folder={`pages/${page}`} value={v} onChange={(x) => set({ [f.name]: x })} />;
   if (f.kind === "paragraph")
-    return <TextArea label={f.label} value={v} onChange={(x) => set({ [f.name]: x })} rows={Math.min(8, Math.max(2, Math.ceil(v.length / 60)))} hint={f.optional ? "Optional." : undefined} />;
-  return <TextInput label={f.label} value={v} onChange={(x) => set({ [f.name]: x })} hint={f.optional ? "Optional." : undefined} />;
+    return (
+      <CmsText
+        kind="paragraph"
+        label={f.label}
+        value={v}
+        onChange={(x) => set({ [f.name]: x })}
+        rows={Math.min(8, Math.max(2, Math.ceil(v.length / 60)))}
+        hint={f.optional ? "Optional." : undefined}
+        rule={rule}
+      />
+    );
+  return <CmsText kind="line" label={f.label} value={v} onChange={(x) => set({ [f.name]: x })} hint={f.optional ? "Optional." : undefined} rule={rule} url={!rule} />;
 }
 
 function ListEditor({ page, def, items, onChange, error }: { items: ListItem[]; page: PageId; onChange: (v: ListItem[]) => void; error: string | null; def: BlockDef }) {
@@ -777,7 +1086,7 @@ function ListEditor({ page, def, items, onChange, error }: { items: ListItem[]; 
             {fields
               .filter((f) => !(f.when && !f.when.includes(it.type ?? "")) && !(hasImage && f.name === "alt"))
               .map((f) => (
-                <ListField key={f.name} page={page} f={f} it={it} set={(patch) => set(i, patch)} />
+                <ListField key={f.name} page={page} f={f} it={it} set={(patch) => set(i, patch)} rule={fieldLengthRule(def, f)} />
               ))}
             <div>
               <AdminButton variant="danger" size="sm" onClick={() => onChange(items.filter((_, j) => j !== i))} disabled={items.length <= min}>

@@ -9,6 +9,8 @@ import { PostBody } from "@/components/journal/PostBody";
 import { Contents, type ContentsRow } from "@/components/journal/Contents";
 import { formatDate, usePost, useJournal, resolveStrands } from "@/components/journal/data";
 import { SITE } from "@/lib/site";
+import { sized, sizedSet } from "@/lib/img";
+import { LineArt } from "@/components/LineArt";
 import type { Category, Post } from "@/lib/types";
 
 /* ============================================================================
@@ -54,7 +56,7 @@ export default function JournalPost() {
   if (state === "loading") {
     return (
       <Section>
-        <Container>
+        <Container className="mx-auto">
           <BackRail />
           <p className="mt-10 font-mono text-[14.5px] uppercase tracking-[0.16em] text-muted" aria-busy="true">
             Fetching this piece
@@ -163,7 +165,7 @@ function Article({
           exactly the fault the rest of this pass is fixing. The piece is a
           block of a fixed size, so it is centred as one. */}
       <Section pad={["normal", "none"]}>
-        <Container>
+        <Container className="mx-auto">
           <BackRail />
           <Settle className="mt-10 sm:mt-14">
             <Spread
@@ -195,15 +197,19 @@ function Article({
         <Section pad="none" as="div">
           <Wipe className="mt-12 sm:mt-16">
             <figure>
+              <div className="overflow-hidden">
               <img
-                src={post.hero_image}
+                src={sized(post.hero_image, 1600)}
+                srcSet={sizedSet(post.hero_image, [640, 1000, 1600, 2200, 2800])}
+                sizes="100vw"
                 alt={post.hero_alt ?? ""}
-                className="h-[clamp(240px,42vw,620px)] w-full object-cover"
+                className="scroll-zoom h-[clamp(240px,42vw,620px)] w-full object-cover"
                 loading="eager"
                 decoding="async"
               />
+              </div>
               {post.hero_alt && (
-                <Container>
+                <Container className="mx-auto">
                   <figcaption className="pt-4 font-mono text-[14.5px] leading-[1.65] text-muted">
                     {post.hero_alt}
                   </figcaption>
@@ -216,8 +222,19 @@ function Article({
 
       {/* ═══ THE PIECE. ═══ */}
       <Section pad={["tight", "normal"]}>
-        <Container>
-          <Spread margin={margin}>
+        <Container className="mx-auto">
+          <Spread
+            margin={
+              <>
+                {margin}
+                {/* A robin on the margin's foot, desktop only, so the sticky
+                    margin is not a short list over a long empty column. */}
+                <div className="mt-12 hidden w-full max-w-[180px] lg:block">
+                  <LineArt name="robin" reveal tone="var(--color-muted)" opacity={0.6} className="w-full" />
+                </div>
+              </>
+            }
+          >
             {post.body ? (
               <PostBody body={post.body} className="max-w-[67ch]" />
             ) : (
@@ -241,7 +258,7 @@ function Article({
           than no heading. ═══ */}
       {siblings.length > 0 && (
         <Section pad={["none", "normal"]} labelledBy="more-h">
-          <Container>
+          <Container className="mx-auto">
             <h2 id="more-h" className="t-h2">
               More in {strand ?? "the journal"}
             </h2>
@@ -302,9 +319,10 @@ function Missing({ slug }: { slug?: string }) {
         noIndex
       />
       <Section pad={["normal", "normal"]}>
-        <Container>
+        <Container className="mx-auto">
           <BackRail />
-          <Settle className="mt-10 sm:mt-14">
+          <Settle className="mt-10 grid grid-cols-1 items-center gap-x-16 gap-y-8 sm:mt-14 md:grid-cols-[minmax(0,1fr)_minmax(0,0.6fr)]">
+            <div className="min-w-0">
             <h1 className="t-h1 max-w-[16ch]">We couldn&rsquo;t find that piece</h1>
             <p className="t-body mt-6 max-w-[48ch] text-body">
               It may have been unpublished, or the link may be wrong.
@@ -318,6 +336,8 @@ function Missing({ slug }: { slug?: string }) {
                 Home
               </TextLink>
             </div>
+            </div>
+            <LineArt name="bird-branch" reveal tone="var(--color-muted)" opacity={0.6} className="w-40 justify-self-center sm:w-56 md:w-full md:max-w-[320px]" />
           </Settle>
 
           <div className="mt-14 sm:mt-20">

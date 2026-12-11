@@ -16,23 +16,24 @@
 
 /* No margin or padding set here: the preflight already zeroes a ul, and an
    unlayered rule would beat the page's spacing utilities. */
+/* A flex row at the old grid's column widths, centred: a shelf of one or
+   two covers now stands in the middle of the bench under its centred
+   heading instead of hugging the left with the rest of the row empty. */
 .cat-shelf {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   column-gap: 40px;
   row-gap: 40px;
   list-style: none;
 }
+.cat-shelf > li { flex: 0 0 100%; min-width: 0; }
 @media (min-width: 600px) {
-  .cat-shelf {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 56px;
-  }
+  .cat-shelf { row-gap: 56px; }
+  .cat-shelf > li { flex-basis: calc((100% - 40px) / 2); }
 }
 @media (min-width: 1100px) {
-  .cat-shelf {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+  .cat-shelf > li { flex-basis: calc((100% - 80px) / 3); }
 }
 
 .cat-item {

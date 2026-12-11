@@ -1,4 +1,14 @@
-export type BlockValue = { items?: Record<string, string>[]; alt?: string; text?: string; url?: string; html?: string; hidden?: boolean };
+/** How the editor placed a text block (Run 6). Unset means "as designed". */
+export type BlockAlign = "center" | "left" | "right";
+export type BlockWidth = "wide" | "narrow";
+export type BlockSize = "smaller" | "larger";
+export interface BlockLook {
+  size?: BlockSize;
+  align?: BlockAlign;
+  width?: BlockWidth;
+}
+
+export type BlockValue = { items?: Record<string, string>[]; alt?: string; text?: string; url?: string; html?: string; hidden?: boolean } & BlockLook;
 
 export interface ContentBlock {
   type: "image" | "text" | "link" | "richtext";

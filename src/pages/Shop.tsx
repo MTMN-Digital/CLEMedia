@@ -3,6 +3,7 @@ import { Seo } from "@/components/Seo";
 import { DisclosurePanel, Container, Section } from "@/components/ui";
 import { TLink } from "@/components/shop/bits";
 import { CmsSlot } from "@/components/CmsSlot";
+import { ArtBackdrop, LineArt } from "@/components/LineArt";
 import { IconExternal, IconArrow } from "@/components/icons";
 import { Shelf, ShelfComing } from "@/components/shop/Shelf";
 import { fileFormat, categoryOf, bundleParts, useProducts, formatLabel, formatPrice } from "@/components/shop/catalogue";
@@ -113,16 +114,16 @@ function ShelfBlock({
   return (
     <div className={first ? "" : "mt-16 sm:mt-24"}>
       {heading && (
-        <h2 data-cms-block={shelf.heading} className="t-h3 max-w-[24ch]">
+        <h2 data-cms-block={shelf.heading} className="t-h3 mx-auto max-w-[24ch] break-words text-center">
           {heading}
         </h2>
       )}
       {intro && (
-        <p data-cms-block={shelf.intro} className={`t-body max-w-[52ch] ${heading ? "mt-2" : ""}`}>
+        <p data-cms-block={shelf.intro} className={`t-body mx-auto max-w-[52ch] break-words text-center ${heading ? "mt-2" : ""}`}>
           {intro}
         </p>
       )}
-      <div className={heading || intro ? "mt-8" : ""}>{children}</div>
+      <div className={heading || intro ? "mt-8 sm:mt-10" : ""}>{children}</div>
     </div>
   );
 }
@@ -208,8 +209,10 @@ export default function Shop() {
           name, the catalogue's status. In view at load, so it does not
           animate; the shelf below it is the page's one entrance. ═══ */}
       {(showHead || showEmpty || showFailed) && (
-        <Section as="div" pad={["tight", "close"]}>
+        <Section as="div" pad={["tight", "close"]} className="relative isolate overflow-hidden">
           <Container width="wide">
+            <div className="grid items-end gap-8 md:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="min-w-0 break-words">
             {showHead && c.label && (
               <p data-cms-block="shelf.label" className="font-mono text-[13px] uppercase tracking-[0.12em] text-body sm:text-[14px]">{c.label}</p>
             )}
@@ -228,6 +231,11 @@ export default function Shop() {
                 {c.failedLine && <p data-cms-block="failed.line" className="t-body mt-4 max-w-[46ch] text-body">{c.failedLine}</p>}
               </>
             )}
+            </div>
+            {/* Two pugs settled at the end of the shelf label, drawn in as
+                the page opens; the right half no longer sits empty. */}
+            <LineArt name="pugs-calm" reveal tone="var(--color-muted)" opacity={0.55} className="hidden w-[clamp(15rem,24vw,24rem)] md:block md:-mb-2" />
+            </div>
           </Container>
         </Section>
       )}
@@ -237,7 +245,18 @@ export default function Shop() {
           slots while the catalogue answers; nothing at all when it has
           nothing or failed. ═══ */}
       {shelved && !hideShelf && benchHasContent && (
-        <Section className="bench" pad="normal" labelledBy="shop-h">
+        <Section className="bench overflow-hidden" pad="normal" labelledBy="shop-h">
+          {/* In the margins around the covers at wide screens, between the
+              rows on a phone: the bench's own garden, in cream. */}
+          <ArtBackdrop
+            tone="var(--color-raised)"
+            opacity={0.12}
+            items={[
+              { name: "bird-flying", top: "3%", right: "2%", width: "clamp(8rem,13vw,15rem)", drift: "up" },
+              { name: "bee", top: "38%", left: "1%", width: "clamp(6rem,9vw,11rem)", drift: "fast", rotate: -8 },
+              { name: "flowers", top: "74%", right: "-2%", width: "clamp(10rem,16vw,19rem)", drift: "slow" },
+            ]}
+          />
           <Container width="wide">
             {products.state === "ready" ? (
               shelves.map(({ shelf, rows }, i) => (
@@ -272,9 +291,12 @@ export default function Shop() {
             one descriptive sentence, the shared book facts, the credit. ═══ */
         <Section as="div" pad={["normal", "tight"]}>
           <Container width="wide">
-            <p data-cms-block="credit.lead" className="t-lead max-w-[58ch] text-ink">
-              {c.creditLead && <>{withCite(c.creditLead)} </>}{c.creditBooks && <span data-cms-block="credit.books">{c.creditBooks} </span>}{c.creditIllustrator && <span data-cms-block="credit.illustrator">{c.creditIllustrator}</span>}
-            </p>
+            <div className="mx-auto grid max-w-[68rem] items-center gap-8 md:grid-cols-[auto_minmax(0,1fr)] md:gap-14">
+              <LineArt name="caterpillar" reveal tone="var(--color-muted)" opacity={0.6} className="mx-auto block w-40 md:w-[clamp(12rem,20vw,17rem)]" />
+              <p data-cms-block="credit.lead" className="t-lead scroll-rise min-w-0 max-w-[58ch] break-words text-ink">
+                {c.creditLead && <>{withCite(c.creditLead)} </>}{c.creditBooks && <span data-cms-block="credit.books">{c.creditBooks} </span>}{c.creditIllustrator && <span data-cms-block="credit.illustrator">{c.creditIllustrator}</span>}
+              </p>
+            </div>
           </Container>
         </Section>
       )}
@@ -288,19 +310,19 @@ export default function Shop() {
         <Section as="div" pad={["tight", "normal"]}>
           <Container width="wide">
             {showStrip && (
-              <div className="border-y-[1.5px] border-rule py-7">
-                <p data-cms-block="terms.line" className="t-body max-w-[72ch] text-ink">{c.termsLine}</p>
+              <div className="scroll-rise border-y-[1.5px] border-rule py-7">
+                <p data-cms-block="terms.line" className="t-body mx-auto max-w-[72ch] break-words text-center text-ink">{c.termsLine}</p>
               </div>
             )}
             {showToggle && (
-              <div className="mt-4">
+              <div className="mt-4 text-center">
                 <button
                   type="button"
                   data-cms-block="terms.toggle"
                   onClick={() => setOpen((o) => !o)}
                   aria-expanded={open}
                   aria-controls="shop-refusals"
-                  className="link-draw inline-flex min-h-[44px] items-center gap-2 text-left text-[15px] font-semibold text-red-deep"
+                  className="link-draw inline-flex min-h-[44px] items-center gap-2 text-center text-[15px] font-semibold text-red-deep"
                 >
                   {c.termsToggle}
                   <span
@@ -311,7 +333,7 @@ export default function Shop() {
                   </span>
                 </button>
                 <DisclosurePanel id="shop-refusals" open={open}>
-                  <dl data-cms-block="terms.items" className="mt-5 max-w-[52rem] border-t-[1.5px] border-rule">
+                  <dl data-cms-block="terms.items" className="mx-auto mt-5 max-w-[52rem] border-t-[1.5px] border-rule text-left">
                     {refusals.map((r, i) => (
                       <div
                         key={i}
@@ -344,11 +366,18 @@ export default function Shop() {
           the old opening carried as pills live here, because a buyer's first
           action on this page is a cover, not a link away. ═══ */}
       {showClosing && (
-        <Section as="div" pad={["tight", "open"]}>
+        <Section as="div" pad={["tight", "open"]} className="relative isolate overflow-hidden">
+          <ArtBackdrop
+            items={[
+              { name: "daisies", top: "34%", left: "-3%", width: "clamp(9rem,15vw,17rem)", drift: "slow" },
+              { name: "raspberry", top: "30%", right: "1%", width: "clamp(6rem,10vw,12rem)", drift: "fast", rotate: 10 },
+            ]}
+          />
           <Container width="wide">
-            <div className="hairline pt-8">
-              {c.closeLine && <p data-cms-block="close.line" className="t-lead max-w-[56ch] text-ink">{c.closeLine}</p>}
-              <p className="mt-3 flex flex-wrap gap-x-8 gap-y-3">
+            <div className="hairline scroll-rise pt-10 text-center">
+              <LineArt name="robin" reveal tone="var(--color-muted)" opacity={0.6} className="mx-auto mb-5 block w-24 sm:w-28" />
+              {c.closeLine && <p data-cms-block="close.line" className="t-lead mx-auto max-w-[56ch] break-words text-ink">{c.closeLine}</p>}
+              <p className="mt-4 flex flex-wrap justify-center gap-x-8 gap-y-3">
                 {c.closeShow && (
                   <TLink href={SITE.showUrl} block="close.show">
                     {c.closeShow}

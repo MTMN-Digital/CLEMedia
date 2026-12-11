@@ -60,12 +60,14 @@ export function Faces({ people }: { people: Member[] }) {
   if (shown.length < 2) return null;
 
   return (
-    <Settle as="ul" className="grid grid-cols-2 gap-x-4 gap-y-7 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
+    /* Flex, not grid, so a short last row sits centred under the title
+       rather than hanging off the left edge. */
+    <Settle as="ul" className="flex flex-wrap justify-center gap-x-4 gap-y-7 lg:gap-x-6 lg:gap-y-10">
       {shown.map((p, i) => {
         const column = i % 4;
         const row = Math.floor(i / 4);
         return (
-          <li key={p.name} className="min-w-0">
+          <li key={p.name} className="w-[calc(50%-0.5rem)] min-w-0 lg:w-[calc(25%-1.125rem)]">
             <Stage
               tilt={0}
               roll={0}

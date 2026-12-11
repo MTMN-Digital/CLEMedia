@@ -24,19 +24,19 @@
    ========================================================================== */
 
 export type { PageDef, BlockDef, BlockKind, ListField, ListItem, WiredBy, PageId } from "@/lib/blockdefs";
-import { line, type ListItem, image, type PageId, para, type BlockDef, type PageDef, parseGallery } from "@/lib/blockdefs";
-import { CMS as HOME_CMS } from "@/components/home/cms";
-import { CMS as STORY_CMS } from "@/components/story/cms";
-import { CMS as TEAM_CMS } from "@/components/teampage/cms";
-import { CMS as EAI_CMS } from "@/components/ethical-ai/cms";
-import { CMS as CS_CMS } from "@/components/casestudy/cms";
-import { CMS as APP_CMS } from "@/components/app/cms";
-import { CMS as MEDIA_CMS } from "@/components/media/cms";
-import { CMS as SHOP_CMS } from "@/components/shop/cms";
-import { CMS as CONTACT_CMS } from "@/components/contact/cms";
-import { CMS as JOURNAL_CMS } from "@/components/journal/cms";
-import { CMS as NF_CMS } from "@/components/notfound/cms";
-import { CMS as SITE_CMS } from "@/components/site/cms";
+import { type Orderable, type BlockDef, para, parseGallery, type PageDef, line, type ListField, type ListItem, image, type PageId } from "@/lib/blockdefs";
+import * as HOME_MOD from "@/components/home/cms";
+import * as STORY_MOD from "@/components/story/cms";
+import * as TEAM_MOD from "@/components/teampage/cms";
+import * as EAI_MOD from "@/components/ethical-ai/cms";
+import * as CS_MOD from "@/components/casestudy/cms";
+import * as APP_MOD from "@/components/app/cms";
+import * as MEDIA_MOD from "@/components/media/cms";
+import * as SHOP_MOD from "@/components/shop/cms";
+import * as CONTACT_MOD from "@/components/contact/cms";
+import * as JOURNAL_MOD from "@/components/journal/cms";
+import * as NF_MOD from "@/components/notfound/cms";
+import * as SITE_MOD from "@/components/site/cms";
 
 
 export const PAGES: PageDef[] = [
@@ -298,19 +298,40 @@ const BASE: BlockDef[] = [
  *  shadow a base block. */
 export const BLOCKS: BlockDef[] = [
   ...BASE,
-  ...HOME_CMS,
-  ...STORY_CMS,
-  ...TEAM_CMS,
-  ...EAI_CMS,
-  ...CS_CMS,
-  ...APP_CMS,
-  ...MEDIA_CMS,
-  ...SHOP_CMS,
-  ...CONTACT_CMS,
-  ...JOURNAL_CMS,
-  ...NF_CMS,
-  ...SITE_CMS,
+  ...HOME_MOD.CMS,
+  ...STORY_MOD.CMS,
+  ...TEAM_MOD.CMS,
+  ...EAI_MOD.CMS,
+  ...CS_MOD.CMS,
+  ...APP_MOD.CMS,
+  ...MEDIA_MOD.CMS,
+  ...SHOP_MOD.CMS,
+  ...CONTACT_MOD.CMS,
+  ...JOURNAL_MOD.CMS,
+  ...NF_MOD.CMS,
+  ...SITE_MOD.CMS,
 ].filter((b, i, all) => all.findIndex((o) => o.page === b.page && o.key === b.key) === i);
+
+/* ─── Pages whose sections the editor may reorder ────────────────────────
+   A page opts in by exporting ORDERABLE from its cms.ts (see Orderable in
+   blockdefs.ts) once its page component renders through <PageSections>. */
+const ORDER_SOURCES: [PageId, unknown][] = [
+  ["home", HOME_MOD], ["story", STORY_MOD], ["team", TEAM_MOD], ["ethical-ai", EAI_MOD], ["case-study", CS_MOD], ["app", APP_MOD],
+  ["media", MEDIA_MOD], ["shop", SHOP_MOD], ["contact", CONTACT_MOD], ["journal", JOURNAL_MOD], ["404", NF_MOD], ["site", SITE_MOD],
+];
+
+/** The page's reorderable sections, or null when it is not orderable. */
+export function orderFor(page: PageId): Orderable | null {
+  const mod = ORDER_SOURCES.find(([id]) => id === page)?.[1] as { ORDERABLE?: Orderable | true } | undefined;
+  const o = mod?.ORDERABLE;
+  if (!o) return null;
+  if (o === true) {
+    /* Registry sections in page order; the first (the top of the page) stays put. */
+    const sections = sectionsFor(page).map((x) => x.section);
+    return { sections, pinned: sections.slice(0, 1) };
+  }
+  return o;
+}
 
 /* ─── Where each page's COPY lives ───────────────────────────────────────
    The owning shard creates or fills the module and keeps every key of that
@@ -388,8 +409,112 @@ export function sectionsFor(page: PageId): { blocks: BlockDef[]; section: string
   return out;
 }
 
-/** The text that makes a block invalid to save, or null. */
-export function blockValueError(def: BlockDef, value: string | { url: string; alt: string } | ListItem[]): string | null {
+/* ─── Length guardrails and paste cleaning (Run 6) ───────────────────────
+   Every text spot was designed around its original wording. The editor sees
+   a live count against that length, an amber note past about 1.5 times it,
+   and cannot save past a hard limit: about 3 times for paragraphs, 2 times
+   for lines (never below 280 and 40), and about 1.5 times for short labels
+   (buttons, links, tags, numbers, anything 24 characters or fewer originally;
+   never below 24). A page's cms.ts overrides per block with `maxLength` or
+   `lock` on the BlockDef (or on a list's ListField). */
+
+export interface LengthRule {
+  /** The original wording's length, what the spot was designed for. */
+  designed: number;
+  /** Past this, the amber note. */
+  warnAt: number;
+  /** Past this, the block cannot be saved. */
+  max: number;
+  /** A short label: strict limit. */
+  locked: boolean;
+  /** Line blocks: most lines the editor may break it into. */
+  maxLines?: number;
+}
+
+/** Characters as the reader sees them: emphasis stars do not count. */
+export const visibleLength = (t: string) => [...t.replace(/\*/g, "")].length;
+
+const LABELISH = /\b(button|buttons|cta|link|label|tag|tags|eyebrow|number|year|date|price|unit|status row)\b/i;
+const URLISH = /\b(web address|url|href)\b/i;
+
+/** The single heuristic. `original` is the default text (for a list field,
+ *  the longest of the page's own items). Null for web-address fields, which
+ *  have no designed length. */
+export function lengthRule(spec: { label: string; maxLength?: number; lock?: boolean; kind: "line" | "paragraph"; name?: string; original?: string }): LengthRule | null {
+  const words = `${spec.label} ${(spec.name ?? "").replace(/[._-]/g, " ")}`;
+  if (URLISH.test(words)) return null;
+  const designed = spec.original?.trim() ? visibleLength(spec.original.trim()) : spec.maxLength ? Math.round(spec.maxLength / 2) : spec.kind === "line" ? 60 : 480;
+  const line = spec.kind === "line";
+  const locked = spec.lock ?? (line && (designed <= 24 || (designed <= 40 && LABELISH.test(words))));
+  let warnAt: number;
+  let max: number;
+  if (locked) {
+    max = Math.max(24, Math.ceil(designed * 1.5));
+    warnAt = Math.max(16, Math.ceil(designed * 1.25));
+  } else if (line) {
+    max = Math.max(40, Math.ceil(designed * 2));
+    warnAt = Math.ceil(designed * 1.5);
+  } else {
+    max = Math.max(280, Math.ceil(designed * 3));
+    warnAt = Math.ceil(designed * 1.5);
+  }
+  if (spec.maxLength) max = spec.maxLength;
+  return { designed, warnAt: Math.min(warnAt, max), max, locked, maxLines: line ? 3 : undefined };
+}
+
+/** The rule for a text block, from its original wording. */
+export function blockLengthRule(def: BlockDef, original: string | undefined): LengthRule | null {
+  if (def.kind !== "line" && def.kind !== "paragraph") return null;
+  return lengthRule({ kind: def.kind, label: def.label, name: def.key, original, maxLength: def.maxLength, lock: def.lock });
+}
+
+/** The rule for one text field of a list block, from the page's own items. */
+export function fieldLengthRule(def: BlockDef, f: ListField): LengthRule | null {
+  if (f.kind !== "line" && f.kind !== "paragraph") return null;
+  const longest = (def.items ?? []).map((it) => it[f.name] ?? "").reduce((a, b) => (visibleLength(b) > visibleLength(a) ? b : a), "");
+  return lengthRule({ kind: f.kind, label: f.label, name: f.name, original: longest || undefined, maxLength: f.maxLength, lock: f.lock });
+}
+
+/** Why a text breaks its rule, or null. */
+export function lengthError(rule: LengthRule | null, text: string): string | null {
+  if (!rule) return null;
+  const n = visibleLength(text.trim());
+  if (n > rule.max) return `This is ${n} characters and this spot holds ${rule.max} at most. Shorten it to save.`;
+  if (rule.maxLines && text.trim().split("\n").length > rule.maxLines) return `Keep this to ${rule.maxLines} lines at most.`;
+  return null;
+}
+
+/** A web address typed where a title or wording belongs. */
+export const looksLikeUrl = (t: string) => /(https?:\/\/|\bwww\.)\S/i.test(t);
+
+/**
+ * Tidies text pasted or saved in the admin: markdown markers (** __ ##) go,
+ * runs of spaces become one, no space before punctuation, ".." becomes "."
+ * ("..." stays), each line trimmed. `oneLine` (pasting into a line block)
+ * also joins pasted lines with a space. Line breaks the editor typed are kept;
+ * for line blocks blank lines close up into single breaks.
+ */
+export function cleanText(text: string, opts: { kind: "line" | "paragraph"; paste?: boolean } = { kind: "paragraph" }): string {
+  let t = text.replace(/\r\n?/g, "\n");
+  if (opts.kind === "line" && opts.paste) t = t.replace(/\s*\n\s*/g, " ");
+  t = t
+    .replace(/\*\*|__/g, "")
+    .replace(/^[ \t]*#{1,6}[ \t]+/gm, "")
+    .replace(/#{2,}/g, "")
+    .replace(/[ \t ]+/g, " ")
+    .replace(/ +([.,;:!?])/g, "$1")
+    .replace(/(^|[^.])\.\.(?!\.)/g, "$1.")
+    .split("\n")
+    .map((l) => l.trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n");
+  if (opts.kind === "line") t = t.replace(/\n\n+/g, "\n");
+  return t.trim();
+}
+
+/** The text that makes a block invalid to save, or null. `original` is the
+ *  page's own wording, for the length limit. */
+export function blockValueError(def: BlockDef, value: string | { url: string; alt: string } | ListItem[], original?: string): string | null {
   if (def.kind === "list") {
     const items = value as ListItem[];
     const min = def.min ?? 1;
@@ -409,6 +534,8 @@ export function blockValueError(def: BlockDef, value: string | { url: string; al
           continue;
         }
         if (!f.optional && !(it[f.name] ?? "").trim()) return `${Name} ${i + 1}: fill in "${f.label}", or remove it.`;
+        const long = lengthError(fieldLengthRule(def, f), it[f.name] ?? "");
+        if (long) return `${Name} ${i + 1}, "${f.label}": ${long}`;
       }
     }
     return null;
@@ -422,5 +549,5 @@ export function blockValueError(def: BlockDef, value: string | { url: string; al
   const t = String(value);
   if (def.required && !t.trim()) return "This cannot be empty. Use \"Reset to the original wording\" to go back to how it was.";
   if (def.emphasis && (t.match(/\*/g)?.length ?? 0) % 2 === 1) return "A star is missing. Wrap the words to highlight in a pair of stars, *like this*.";
-  return null;
+  return lengthError(blockLengthRule(def, original), t);
 }

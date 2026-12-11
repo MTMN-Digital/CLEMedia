@@ -6,11 +6,13 @@ import { useSetting } from "@/lib/content";
 import type { SocialNetwork } from "@/lib/types";
 import type { NavEntry } from "@/lib/site";
 import { Wordmark } from "@/components/Wordmark";
+import { LineArt, type LineArtName } from "@/components/LineArt";
 import navMark from "@/assets/brand/cle-nav.webp";
 import { IconMail, IconExternal } from "@/components/icons";
 import { Container } from "@/components/ui";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { InkDefs } from "@/components/draw/InkDefs";
+import { CmsStyles } from "@/components/CmsStyles";
 import { landing } from "@/lib/landing";
 
 /* Editable wording (page id "site", see components/site). The menu and the
@@ -411,6 +413,19 @@ const SOCIAL_LABEL: Record<SocialNetwork, string> = {
   linkedin: "LinkedIn",
 };
 
+/* Walk order along the frieze; small things small. The first four show on a
+   phone, six from 640, all eight at a desk. */
+const FRIEZE: { flip?: boolean; name: LineArtName; w: string }[] = [
+  { name: "hedgehog", w: "w-16 sm:w-20" },
+  { name: "daisies", w: "w-14 sm:w-16" },
+  { name: "pugs-calm", w: "w-20 sm:w-28" },
+  { name: "snail", w: "w-12 sm:w-14", flip: true },
+  { name: "flowers", w: "w-16 sm:w-20" },
+  { name: "robin", w: "w-12 sm:w-16" },
+  { name: "mouse", w: "w-14 sm:w-16", flip: true },
+  { name: "raspberry", w: "w-10 sm:w-12" },
+];
+
 function Footer() {
   const hidden = useSiteSectionHidden("Footer");
   const tag = useSiteTag();
@@ -533,7 +548,17 @@ function Footer() {
           </div>
         </div>
 
-        <div className="hairline mt-12 flex flex-col gap-x-10 gap-y-3 pt-7 md:flex-row md:items-baseline md:justify-between">
+        {/* The garden along the foot of the page: a frieze of the show's own
+            line drawings standing on the rule above the copyright. Static (no
+            reveal: at the very end of a page a scroll-driven reveal never
+            finishes), cream at low strength, and nothing sits under text. */}
+        <div aria-hidden="true" className="mt-14 flex items-end justify-between gap-4 px-1 text-[#fdf8ed] opacity-[0.32] sm:gap-6">
+          {FRIEZE.map((f, i) => (
+            <LineArt key={f.name} name={f.name} flip={f.flip} className={`shrink-0 ${f.w} ${i >= 6 ? "hidden lg:block" : i >= 4 ? "hidden sm:block" : "block"}`} />
+          ))}
+        </div>
+
+        <div className="hairline flex flex-col gap-x-10 gap-y-3 pt-7 md:flex-row md:items-baseline md:justify-between">
           {t["footer.copyright"] && (
             <p {...tag("footer.copyright")} className="min-w-0 font-body text-[14px] opacity-90">
               © {new Date().getFullYear()} {t["footer.copyright"]}
@@ -588,6 +613,8 @@ export function Layout() {
     {/* The hand's wobble filter, mounted once. Every .ink svg on every page
         references it by id, so it has to be in the tree before any of them. */}
     <InkDefs />
+    {/* The editor's align, width and size choices for this page's blocks. */}
+    <CmsStyles />
     <div className="flex min-h-screen flex-col">
       <a
         href="#main"

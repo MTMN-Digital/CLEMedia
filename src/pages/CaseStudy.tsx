@@ -13,6 +13,8 @@ import { SheetRow } from "@/components/casestudy/SheetRow";
 import { Questionnaire } from "@/components/casestudy/Questionnaire";
 import { useSectionHidden, useList, useBlock } from "@/lib/content";
 import { CmsSlot } from "@/components/CmsSlot";
+import { ArtBackdrop, LineArt } from "@/components/LineArt";
+import { Beside } from "@/components/casestudy/Beside";
 import { Facts } from "@/components/casestudy/Facts";
 import { COPY } from "@/components/casestudy/copy";
 import { STEP_BODIES, FOR_STUDY, ANSWERS, APART } from "@/components/casestudy/lists";
@@ -48,6 +50,15 @@ import { STEP_BODIES, FOR_STUDY, ANSWERS, APART } from "@/components/casestudy/l
    ========================================================================== */
 
 const EPISODE = EPISODES.find((e) => e.n === "003")!;
+
+/* Behind the sheet: three garden drawings on the paper the rows leave
+   empty, under the opening's drawing, under a margin label, and beside the
+   closing line. Positions are percentages of the page. */
+const BACKDROP: Parameters<typeof ArtBackdrop>[0]["items"] = [
+  { name: "daisies", top: "16%", left: "-5%", width: "14rem", rotate: -6 },
+  { name: "bee", top: "56%", left: "0.5%", width: "10rem", drift: "fast" },
+  { name: "caterpillar", top: "73%", left: "4%", width: "15rem", drift: "up" },
+];
 
 export default function CaseStudy() {
   /* The route lives here so the drawing, the chips, the framework panel and
@@ -140,7 +151,10 @@ export default function CaseStudy() {
     <>
       <Seo title={seoTitle} description={seoDescription} path="/case-study" />
 
-      <Section as="div" pad={["none", "normal"]} className="pt-12 sm:pt-14 lg:pt-16">
+      <Section as="div" pad={["none", "normal"]} className="relative isolate pt-12 sm:pt-14 lg:pt-16">
+        {/* The garden behind the sheet, faint, moving at its own pace as the
+            page scrolls. Set where the rows leave paper, not under text. */}
+        <ArtBackdrop opacity={0.12} items={BACKDROP} className="hidden lg:block" />
         <Container width="wide">
           <article className="proto break-words">
             {/* ═══ THE OPENING. One mono line with the status at its right
@@ -161,8 +175,24 @@ export default function CaseStudy() {
                       </span>
                     )}
                   </div>
-                  {title && <h1 data-cms-block="hero.title" className="t-h1 mt-6 max-w-[16ch]">{title}</h1>}
-                  {lead && <p data-cms-block="hero.lead" className="t-lead mt-6 max-w-[58ch] text-body">{lead}</p>}
+                  {/* Title and drawing on the left, the long lead on the right
+                      at `lg`, so the opening fills the sheet instead of
+                      running one narrow column down its left edge. */}
+                  {(title || lead) && (
+                    <div className="lg:grid lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] lg:gap-x-16 xl:gap-x-24">
+                      <div className="min-w-0">
+                        {title && <h1 data-cms-block="hero.title" className="t-h1 mt-6 max-w-[16ch]">{title}</h1>}
+                        <LineArt
+                          name="bird-flying"
+                          reveal
+                          tone="var(--color-muted)"
+                          opacity={0.5}
+                          className="mt-8 w-40 sm:w-48 lg:mt-10 lg:w-56 xl:w-64"
+                        />
+                      </div>
+                      {lead && <p data-cms-block="hero.lead" className="t-lead mt-6 max-w-[58ch] text-body lg:mt-8">{lead}</p>}
+                    </div>
+                  )}
                 </Settle>
 
                 <div className="hairline mt-10 grid gap-y-10 pb-10 pt-10 sm:pb-12 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-x-16 lg:pb-14">
@@ -216,12 +246,14 @@ export default function CaseStudy() {
                 client has not named the contact, so the page does not. ═══ */}
             {!hWho && (
               <SheetRow id="who-h" label={whoLabel} blockKey="who.label">
-                <Settle>
-                  {askHeading && <h3 data-cms-block="ask.heading" className="t-h3 max-w-[30ch]">{askHeading}</h3>}
-                  {askBody && (
-                    <p data-cms-block="ask.body" className={`t-body max-w-[60ch] text-body ${askHeading ? "mt-4" : ""}`}>{askBody}</p>
-                  )}
-                </Settle>
+                <Beside art="bluebird">
+                  <Settle>
+                    {askHeading && <h3 data-cms-block="ask.heading" className="t-h3 max-w-[30ch]">{askHeading}</h3>}
+                    {askBody && (
+                      <p data-cms-block="ask.body" className={`t-body max-w-[60ch] text-body ${askHeading ? "mt-4" : ""}`}>{askBody}</p>
+                    )}
+                  </Settle>
+                </Beside>
               </SheetRow>
             )}
 
@@ -298,17 +330,17 @@ export default function CaseStudy() {
                 Every row is something owed, and says so in words. ═══ */}
             {!hPub && (
               <SheetRow id="pub-h" label={pubLabel} blockKey="pub.label">
-                <Settle>
+                <Settle className={pubGroup && outGroup ? "xl:grid xl:grid-cols-2 xl:gap-x-14" : ""}>
                   {pubGroup && (
                     <div>
                       {pubStudy && <p data-cms-block="pub.study" className="field-label">{pubStudy}</p>}
-                      <Facts rows={forStudy} labelWidth="12rem" blockKey="pub.items" />
+                      <Facts rows={forStudy} labelWidth={pubGroup && outGroup ? "9rem" : "12rem"} blockKey="pub.items" />
                     </div>
                   )}
                   {outGroup && (
-                    <div className={pubGroup ? "mt-10" : ""}>
+                    <div className={pubGroup ? "mt-10 xl:mt-0" : ""}>
                       {outHeading && <p data-cms-block="out.heading" className="field-label">{outHeading}</p>}
-                      <Facts rows={apart} labelWidth="12rem" blockKey="out.items" />
+                      <Facts rows={apart} labelWidth={pubGroup && outGroup ? "9rem" : "12rem"} blockKey="out.items" />
                     </div>
                   )}
                 </Settle>
@@ -349,6 +381,7 @@ export default function CaseStudy() {
                 paper. ═══ */}
             {!hData && (
               <SheetRow id="data-h" label={dataHeading} blockKey="data.heading">
+                <Beside art="hedgehog" wideOnly>
                 <Settle>
                   {dataLead && <p data-cms-block="data.lead" className="t-body max-w-[60ch] text-ink">{dataLead}</p>}
                   {answers.length > 0 && (
@@ -369,6 +402,7 @@ export default function CaseStudy() {
                     </p>
                   )}
                 </Settle>
+                </Beside>
               </SheetRow>
             )}
 
@@ -376,7 +410,8 @@ export default function CaseStudy() {
 
             {/* ═══ THE CLOSE. One line and one link, then the footer. ═══ */}
             {!hClose && (closeLine || closeLink) && (
-              <Settle className="hairline pt-10 sm:pt-12 lg:pt-14">
+              <Settle className="hairline pt-10 text-center sm:pt-12 lg:pt-14 [&_p]:mx-auto">
+                <LineArt name="pug-flower" reveal tone="var(--color-muted)" opacity={0.5} className="mb-6 w-40 sm:w-48" />
                 <ClosingLine link={{ to: "/ethical-ai", label: <span data-cms-block="close.link">{closeLink}</span> }}>
                   <span data-cms-block="close.line">{closeLine}</span>
                 </ClosingLine>

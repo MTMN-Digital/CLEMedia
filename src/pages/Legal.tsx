@@ -3,6 +3,7 @@ import { Seo } from "@/components/Seo";
 import { Container, Section } from "@/components/ui";
 import { useSectionHidden, useSetting, useBlock, splitParagraphs } from "@/lib/content";
 import { CmsSlot } from "@/components/CmsSlot";
+import { ArtBackdrop } from "@/components/LineArt";
 import { useSite } from "@/components/site/useSite";
 import { COMPANY_DEFAULT } from "@/lib/site";
 import {
@@ -349,7 +350,17 @@ function Document({ doc }: { doc: DocId }) {
           the margin are all the size they should be. Flush left, because the
           sheet is the document the page is about and the air is on the
           right, which is where a document keeps its margin. ═══ */}
-      <Section pad={["none", "normal"]}>
+      <Section pad={["none", "normal"]} className="relative isolate">
+        {/* Two drawings in the document's right margin, seen only where the
+            screen is wide enough to leave one; elsewhere the sheet covers
+            them. Nothing sits under the reading text. */}
+        <ArtBackdrop
+          opacity={0.12}
+          items={[
+            { name: "fuchsia", top: "8%", right: "2%", width: "clamp(6rem,11vw,15rem)", drift: "slow" },
+            { name: "bird-branch", top: "46%", right: "1%", width: "clamp(6rem,11vw,15rem)", drift: "up", flip: true },
+          ]}
+        />
         <Container width="wide">
           <div className="legal-sheet pt-6 sm:pt-10">
             <DocSheet

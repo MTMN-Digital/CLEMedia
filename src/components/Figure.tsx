@@ -1,6 +1,7 @@
 import { ASSETS, type AssetKey } from "@/lib/brand";
 import { AssetPlaceholder } from "@/components/AssetPlaceholder";
 import type { ImageOverride } from "@/lib/content";
+import { sized, sizedSet } from "@/lib/img";
 
 interface Props {
   asset: AssetKey;
@@ -48,8 +49,12 @@ export function Figure({
 
   if (override) {
     return (
+      /* An admin upload is stored at full size; storage resizes it to the
+         widths the slot is drawn at (nothing changes for other URLs). */
       <img
-        src={override.url}
+        src={sized(override.url, Math.min(a.width * 2, 1600))}
+        srcSet={sizedSet(override.url, [320, 640, 960, 1280, 1920].filter((w) => w <= Math.max(640, a.width * 2)))}
+        sizes={sizes}
         alt={override.alt}
         width={a.width}
         height={a.height}

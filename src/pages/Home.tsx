@@ -16,7 +16,9 @@ import { BeyondScreen } from "@/components/home/BeyondScreen";
 import { GetInTouch } from "@/components/home/GetInTouch";
 import { EpisodeRings } from "@/components/home/EpisodeRings";
 import { DrawnBracket } from "@/components/draw/kit";
-import { Watermark, Underline } from "@/components/draw/Mark";
+import { Underline } from "@/components/draw/Mark";
+import { ArtBackdrop, LineArt } from "@/components/LineArt";
+import { sized, sizedSet } from "@/lib/img";
 import { Link } from "react-router-dom";
 import { Container, Section } from "@/components/ui";
 import { CmsSlot } from "@/components/CmsSlot";
@@ -175,11 +177,19 @@ export default function Home() {
           into one, so it is moved into open space instead, where a change of
           light reads as light rather than as a rule. */}
       {!hide.thesis && (
-      <Section labelledBy="thesis-h" pad={["normal", "tight"]} className="wall mk-host">
-          {/* See components/draw/Mark.tsx. The band was a flat surface with a
-              radial lamp on it and nothing else; this gives it something to
-              be lit, without a second colour and without a gradient. */}
-          <Watermark shape="sun" at="right" />
+      <Section labelledBy="thesis-h" pad={["normal", "tight"]} className="wall">
+          {/* DRAWINGS FROM THE SHOW, 2026-12-10, in place of the drawn sun
+              watermark, which sat under the heading's right half and the
+              second column. Three of the colouring book's garden drawings at
+              the band's edges, each moving at its own pace as the page
+              scrolls, kept out of the line of the type. */}
+          <ArtBackdrop
+            opacity={0.15}
+            items={[
+              { name: "bird-flying", top: "3%", right: "-3%", width: "clamp(9rem, 18vw, 17rem)", drift: "fast" },
+              { name: "fuchsia", top: "2%", left: "-4%", width: "clamp(7rem, 12vw, 12rem)", drift: "slow", rotate: -8 },
+            ]}
+          />
           <Container width="wide">
             {/* STACKED, NOT A SPREAD, since 2026-10-26. Ten sections across the
                site opened with the heading alone in the left column and a lone
@@ -191,13 +201,13 @@ export default function Home() {
             {(thesisHeading || thesisPull) && (
               <Wipe>
                 {thesisHeading && (
-                  <h2 id="thesis-h" className="t-display break-words max-w-[21ch]" data-cms-block="thesis.heading">
+                  <h2 id="thesis-h" className="t-display mx-auto max-w-[21ch] break-words text-center [text-wrap:balance]" data-cms-block="thesis.heading">
                     {thesisHeading}
                   </h2>
                 )}
                 {thesisPull && (
                   <p
-                    className={`${thesisHeading ? "mt-8 " : ""}max-w-[34ch] font-display text-[clamp(1.5rem,1.1rem+1.5vw,2.25rem)] leading-[1.14] tracking-[-0.01em] text-red-deep`}
+                    className={`${thesisHeading ? "mt-8 " : ""}mx-auto max-w-[34ch] text-center [text-wrap:balance] font-display text-[clamp(1.5rem,1.1rem+1.5vw,2.25rem)] leading-[1.14] tracking-[-0.01em] text-red-deep`}
                     data-cms-block="thesis.pull"
                   >
                     {emphasis(thesisPull, (s) => <Underline accent>{s}</Underline>)}
@@ -255,9 +265,14 @@ export default function Home() {
               21px three line paragraph at the same left edge and the same
               measure, which is the repetition the client was reading as the
               page's real problem. */}
+          {/* Centred under a small drawing, which marks the turn from what
+              the company believes to how an episode runs. */}
+          <div className="flex justify-center">
+            <LineArt name="bee" reveal tone="var(--color-muted)" opacity={0.75} className="w-24 sm:w-28" />
+          </div>
           {modelHeading && (
             <Wipe>
-              <h2 id="model-h" className="t-h2 break-words max-w-[30ch]" data-cms-block="model.heading">
+              <h2 id="model-h" className="t-h2 mx-auto mt-4 max-w-[30ch] break-words text-center [text-wrap:balance]" data-cms-block="model.heading">
                 {modelHeading}
               </h2>
             </Wipe>
@@ -317,8 +332,22 @@ export default function Home() {
         {gardenHidden || hide.photos ? (
           <div aria-hidden="true" className="absolute inset-0" data-cms-block="photo.garden" style={{ background: "#2c3526" }} />
         ) : (
-          <div aria-hidden="true" className="absolute inset-0" data-cms-block="photo.garden">
-            <Figure asset="home.hero" override={photoGarden} fill rounded="rounded-none" position="center 44%" sizes="100vw" />
+          <div aria-hidden="true" className="scroll-zoom absolute inset-0" data-cms-block="photo.garden">
+            {photoGarden ? (
+              /* An uploaded replacement, fetched at the width it is shown. */
+              <img
+                src={sized(photoGarden.url, 1440)}
+                srcSet={sizedSet(photoGarden.url, [640, 1024, 1440, 1920, 2560])}
+                sizes="100vw"
+                alt={photoGarden.alt}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover"
+                style={{ objectPosition: "center 44%" }}
+              />
+            ) : (
+              <Figure asset="home.hero" fill rounded="rounded-none" position="center 44%" sizes="100vw" />
+            )}
             <div className="absolute inset-0" style={{ background: "rgba(44, 53, 38, 0.74)" }} />
           </div>
         )}
@@ -329,7 +358,7 @@ export default function Home() {
               dark and a 0.78 cream measures 4.35, under AA. This is the
               darkest step of the cream that still clears it, at 4.62. */}
           {evidenceCaption && (
-            <p className="ml-auto mt-16 max-w-[44ch] text-right font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-[#eee9df] lg:mt-24" data-cms-block="evidence.caption">
+            <p className="scroll-rise ml-auto mt-16 max-w-[44ch] text-right font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-[#eee9df] lg:mt-24" data-cms-block="evidence.caption">
               {captionParts.map((part, i) => (
                 <Fragment key={i}>
                   {i > 0 && <sup className="text-[0.7em]">&reg;</sup>}
@@ -351,7 +380,14 @@ export default function Home() {
           quotation is a checkable claim where a figure nobody had measured was
           not. See Feedback.tsx. ═══ */}
       {!hide.feedback && (
-        <Section labelledBy="tested-h" pad="normal">
+        <Section labelledBy="tested-h" pad="normal" className="relative isolate">
+          <ArtBackdrop
+            opacity={0.12}
+            items={[
+              { name: "bird-branch", top: "2%", left: "-5%", width: "clamp(9rem, 19vw, 18rem)", drift: "slow" },
+              { name: "flowers", top: "8%", right: "-5%", width: "clamp(9rem, 20vw, 19rem)", drift: "fast", flip: true },
+            ]}
+          />
           <Container width="wide">
             <Feedback headingId="tested-h" />
           </Container>
@@ -366,10 +402,10 @@ export default function Home() {
           reason the garden above is: it is a frame from the animation, not a
           photograph. */}
       {!meadowHidden && !hide.photos && (
-        <div data-cms-block="photo.meadow">
+        <div data-cms-block="photo.meadow" className="scroll-rise">
           <ShowFrame
             asset="show.meadow"
-            override={photoMeadow}
+            override={photoMeadow && { ...photoMeadow, url: sized(photoMeadow.url, 1600) }}
             caption={meadowCaption}
           />
         </div>
@@ -458,8 +494,13 @@ export default function Home() {
           as mud. The two cards keep their own ink through the light-surface
           guard in index.css. */}
       {!hide.beyond && (
-        <Section labelledBy="beyond-h" pad="normal" className="bench grove mk-host">
-          <Watermark shape="leaf" at="right" />
+        <Section labelledBy="beyond-h" pad="normal" className="bench grove">
+          {/* The frog fills the half of the band the short heading leaves
+              empty on a wide screen; it replaces the drawn leaf watermark,
+              which crossed the second card's text. */}
+          <div aria-hidden="true" className="pointer-events-none absolute right-[6%] top-[7%] -z-10 hidden w-[clamp(16rem,26vw,26rem)] lg:block">
+            <LineArt name="frog-leap" reveal tone="#fdf8ed" opacity={0.3} className="w-full" />
+          </div>
           <Container width="wide">
             <BeyondScreen headingId="beyond-h" />
           </Container>
@@ -482,8 +523,8 @@ export default function Home() {
           directly above the band about how the work is actually produced. The
           old band cropped off its antennae. */}
       {!snailHidden && !hide.photos && (
-        <div data-cms-block="photo.snail">
-          <ShowFrame asset="show.snail" override={photoSnail} caption={snailCaption} />
+        <div data-cms-block="photo.snail" className="scroll-rise">
+          <ShowFrame asset="show.snail" override={photoSnail && { ...photoSnail, url: sized(photoSnail.url, 1600) }} caption={snailCaption} />
         </div>
       )}
 
@@ -503,8 +544,15 @@ export default function Home() {
           The record is a FLAT card: it is a block of reading, so it is never
           posed on a Stage. ═══ */}
       {!hide.ai && (
-      <Section labelledBy="ai-h" pad="open" className="wall mk-host">
-        <Container width="wide">
+      <Section labelledBy="ai-h" pad="open" className="wall">
+        <Container width="wide" className="relative">
+          {/* The robin takes the right of the display line, which was a
+              half-band of bare wall on a desktop. */}
+          {aiHeading && (
+            <div aria-hidden="true" className="pointer-events-none absolute right-[2%] top-0 -z-10 hidden w-[clamp(16rem,27vw,27rem)] lg:block">
+              <LineArt name="robin" reveal drift="slow" tone="var(--color-muted)" opacity={0.42} className="w-full" />
+            </div>
+          )}
           {aiHeading && (
             <Settle>
               <h2 id="ai-h" className="t-display break-words max-w-[17ch]" data-cms-block="ai.heading">

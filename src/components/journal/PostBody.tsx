@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { sized, sizedSet } from "@/lib/img";
 
 /* ============================================================================
    The prose renderer.
@@ -267,7 +268,9 @@ export function PostBody({ body, className = "" }: { body: string; className?: s
             return (
               <figure key={key} className="my-10 sm:-mx-6 sm:my-14">
                 <img
-                  src={b.src}
+                  src={sized(b.src, 1100)}
+                  srcSet={sizedSet(b.src, [480, 760, 1100, 1520])}
+                  sizes="(min-width: 640px) 760px, 92vw"
                   alt={b.alt}
                   loading="lazy"
                   decoding="async"

@@ -1,4 +1,4 @@
-import { Figure } from "@/components/Figure";
+import { EpisodePicture } from "@/components/app/Uploaded";
 import { type Episode, COMING_SOON } from "@/lib/episodes";
 
 /* ============================================================================
@@ -33,11 +33,12 @@ export function EpisodeSlates({ episodes, id }: { episodes: Episode[]; id?: stri
       {episodes.map((ep) => {
         const inner = (
           <>
-            <Figure
+            <EpisodePicture
               asset={ep.asset}
-              override={ep.photo}
+              photo={ep.photo}
               rounded="rounded-[var(--radius-sm)]"
-              sizes="(min-width: 1024px) 30vw, 45vw"
+              sizes="(min-width: 1280px) 300px, (min-width: 1024px) 22vw, 45vw"
+              widths={[320, 480, 640, 800]}
             />
             <Caption ep={ep} />
           </>
