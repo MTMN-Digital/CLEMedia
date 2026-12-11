@@ -2,10 +2,13 @@
 export type BlockAlign = "center" | "left" | "right";
 export type BlockWidth = "wide" | "narrow";
 export type BlockSize = "smaller" | "larger";
+/** Pictures only: show the whole picture, or which part a crop keeps. */
+export type BlockCrop = "whole" | "bottom" | "top";
 export interface BlockLook {
-  size?: BlockSize;
+  crop?: BlockCrop;
   align?: BlockAlign;
   width?: BlockWidth;
+  size?: BlockSize;
 }
 
 export type BlockValue = { items?: Record<string, string>[]; alt?: string; text?: string; url?: string; html?: string; hidden?: boolean } & BlockLook;

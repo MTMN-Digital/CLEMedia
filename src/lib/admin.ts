@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { borderBox } from "@/lib/trim";
 import { supabase } from "@/lib/supabase";
 import type {
   Person,
@@ -379,17 +380,28 @@ export function publicUrl(path: string): string {
  * decode, go up untouched.
  */
 async function shrinkImage(file: File): Promise<File> {
-  if (file.size < 600 * 1024 || !/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
   try {
     const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
-    const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+    /* Black bars from a phone screenshot, or a white mount, come off first. */
+    const probe = document.createElement("canvas");
+    probe.width = bmp.width; probe.height = bmp.height;
+    const pctx = probe.getContext("2d", { willReadFrequently: true })!;
+    pctx.drawImage(bmp, 0, 0);
+    const box = borderBox(pctx.getImageData(0, 0, bmp.width, bmp.height).data, bmp.width, bmp.height) ?? { x: 0, y: 0, w: bmp.width, h: bmp.height };
+    const trimmed = box.w !== bmp.width || box.h !== bmp.height;
+    if (!trimmed && file.size < 600 * 1024) {
+      bmp.close();
+      return file;
+    }
+    const scale = Math.min(1, 2400 / Math.max(box.w, box.h));
+    const w = Math.round(box.w * scale), h = Math.round(box.h * scale);
     const canvas = document.createElement("canvas");
     canvas.width = w; canvas.height = h;
-    canvas.getContext("2d")!.drawImage(bmp, 0, 0, w, h);
+    canvas.getContext("2d")!.drawImage(bmp, box.x, box.y, box.w, box.h, 0, 0, w, h);
     bmp.close();
     const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.84));
-    if (!blob || blob.size >= file.size) return file;
+    if (!blob || (!trimmed && blob.size >= file.size)) return file;
     return new File([blob], file.name.replace(/\.[a-z0-9]+$/i, "") + ".webp", { type: "image/webp" });
   } catch {
     return file;

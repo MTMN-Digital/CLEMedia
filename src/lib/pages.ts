@@ -59,10 +59,34 @@ export function lookDecls(look: BlockLook, text = ""): string {
 
 /** CSS for every block on a page that has a choice set. `scope` goes in
  *  front of each selector (the admin preview uses it to win over the page). */
+const PIC_ALIGN = {
+  left: "margin-left:0;margin-right:auto;justify-self:start",
+  center: "margin-left:auto;margin-right:auto;justify-self:center",
+  right: "margin-left:auto;margin-right:0;justify-self:end",
+};
+const PIC_SIZE = { smaller: "zoom:0.75", larger: "zoom:1.35" };
+
+/** A picture's choices. The tag may sit on the <img> or on a box around it. */
+function pictureCss(key: string, v: BlockLook, scope: string): string {
+  const box = `${scope}[data-cms-block="${esc(key)}"]`;
+  const img = `${box} img,${scope}img[data-cms-block="${esc(key)}"]`;
+  let css = "";
+  const decls = [v.align && PIC_ALIGN[v.align], v.size && PIC_SIZE[v.size]].filter(Boolean).join(";");
+  if (decls) css += `${box}{${decls}}`;
+  if (v.crop === "top") css += `${img}{object-position:50% 10%!important}`;
+  if (v.crop === "bottom") css += `${img}{object-position:50% 90%!important}`;
+  if (v.crop === "whole") css += `${box}{aspect-ratio:auto!important;height:auto!important}${img}{object-fit:contain!important;height:auto!important;aspect-ratio:auto!important}`;
+  return css;
+}
+
 export function lookCss(values: Record<string, BlockValue | BlockLook | undefined>, scope = ""): string {
   let css = "";
   for (const [key, v] of Object.entries(values)) {
     if (!v || key.startsWith("section:")) continue;
+    if ((v as BlockValue).url) {
+      css += pictureCss(key, v, scope);
+      continue;
+    }
     const decls = lookDecls(v, (v as BlockValue).text ?? "");
     if (decls) css += `${scope}[data-cms-block="${esc(key)}"]{${decls}}`;
   }

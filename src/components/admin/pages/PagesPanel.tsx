@@ -173,11 +173,12 @@ const isText = (def: BlockDef) => def.kind === "line" || def.kind === "paragraph
 function lookFrom(v: BlockValue | undefined): BlockLook {
   const out: BlockLook = {};
   if (v?.align) out.align = v.align;
+  if (v?.crop) out.crop = v.crop;
   if (v?.width) out.width = v.width;
   if (v?.size) out.size = v.size;
   return out;
 }
-const sameLook = (a: BlockLook, b: BlockLook) => a.align === b.align && a.width === b.width && a.size === b.size;
+const sameLook = (a: BlockLook, b: BlockLook) => a.align === b.align && a.width === b.width && a.size === b.size && a.crop === b.crop;
 
 function originalImage(def: BlockDef): { src: string; label: string; alt: string } | null {
   if (def.art) {
@@ -331,7 +332,7 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
     const hidden = hiddenOf(def) ? { hidden: true } : {};
     const r =
       def.kind === "image"
-        ? await saveBlock(page, def.key, "image", { url: (d as ImageValue | null)?.url ?? "", alt: ((d as ImageValue | null)?.alt ?? "").trim(), ...hidden })
+        ? await saveBlock(page, def.key, "image", { url: (d as ImageValue | null)?.url ?? "", alt: ((d as ImageValue | null)?.alt ?? "").trim(), ...hidden, ...lookOf(def) })
         : def.kind === "list"
           ? await saveBlock(page, def.key, "text", { items: cleanItems(def, (d as ListItem[] | null) ?? []), ...hidden })
           : await saveBlock(page, def.key, "text", {
@@ -489,6 +490,12 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
   const liveTexts: Record<string, LiveText> = {};
   const lookValues: Record<string, BlockValue> = {};
   for (const def of blocks) {
+    if (def.kind === "image") {
+      /* A url marks it as a picture for lookCss; any non-empty one will do. */
+      const url = (draftOf(def) as ImageValue | null)?.url || "x";
+      lookValues[def.key] = { ...lookOf(def), url };
+      continue;
+    }
     if (!isText(def)) continue;
     const d = String(draftOf(def) ?? "");
     if (!same(draftOf(def), live(def)) && d.trim()) liveTexts[def.key] = { text: d, multi: def.kind === "paragraph" };
@@ -930,6 +937,7 @@ function BlockCard({
         </p>
       )}
       {isText(def) && <LookChoices look={look} onLook={onLook} />}
+      {def.kind === "image" && !def.src && <PictureChoices look={look} onLook={onLook} />}
       {def.kind === "image" && changed && asset?.src && (
         <p className="pg-original">
           <strong>{def.art ? "Original" : "Original picture"}</strong>
@@ -1137,5 +1145,53 @@ function PageSwitch({ page, label }: { page: string; label: string }) {
     <span className="pg-editor__switch">
       <Checkbox label="Show this page on the website" checked={!hidden} disabled={busy} onChange={flip} />
     </span>
+  );
+}
+
+/* Pictures: how the crop sits, which side, how big. Saved with the picture. */
+function PictureChoices({ look, onLook }: { look: BlockLook; onLook: (v: BlockLook) => void }) {
+  const set = <K extends keyof BlockLook>(k: K, v: string) => {
+    const next = { ...look };
+    if (v) next[k] = v as BlockLook[K];
+    else delete next[k];
+    onLook(next);
+  };
+  const any = Boolean(look.align || look.size || look.crop);
+  return (
+    <details className="pg-look" open={any || undefined}>
+      <summary>Position and size{any ? " (changed)" : ""}</summary>
+      <Segmented
+        label="Crop"
+        value={look.crop ?? ""}
+        onChange={(v) => set("crop", v)}
+        options={[
+          { value: "top", label: "Keep the top" },
+          { value: "", label: "Keep the middle" },
+          { value: "bottom", label: "Keep the bottom" },
+          { value: "whole", label: "Whole picture" },
+        ]}
+      />
+      <Segmented
+        label="Line up"
+        value={look.align ?? ""}
+        onChange={(v) => set("align", v)}
+        options={[
+          { value: "", label: "As designed" },
+          { value: "left", label: "Left" },
+          { value: "center", label: "Centre" },
+          { value: "right", label: "Right" },
+        ]}
+      />
+      <Segmented
+        label="Size"
+        value={look.size ?? ""}
+        onChange={(v) => set("size", v)}
+        options={[
+          { value: "smaller", label: "Smaller" },
+          { value: "", label: "As designed" },
+          { value: "larger", label: "Larger" },
+        ]}
+      />
+    </details>
   );
 }
