@@ -1,10 +1,12 @@
-import { type BlockDef, line, slot, list } from "@/lib/blockdefs";
+import { type BlockDef, slot, list, spot, line } from "@/lib/blockdefs";
 import { ROUTE_ITEMS } from "@/components/notfound/lists";
 
 /* Extra editable blocks for the "404" page (Run 3). */
 const NF = "src/pages/NotFound.tsx";
 
 export const CMS: BlockDef[] = [
+  /* Run 6: picture spot, a drawing until a picture is uploaded. */
+  spot("404", "Top of the page", "spot.notice", "Picture under the 'That page has wandered off' notice (wider screens only)", "snail"),
   line("404", "Search and sharing", "seo.title", "Page title shown in the browser tab (the site name is added after it)", `${NF}: Seo title`),
   line("404", "Search and sharing", "seo.description", "Description for the page (it is never listed in search results)", `${NF}: Seo description`),
   line("404", "The reel", "frame.number", "Small number in the corner of the empty film frame", `${NF}: MissingFrame number`),

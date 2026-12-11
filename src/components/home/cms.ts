@@ -1,4 +1,4 @@
-import { list, type BlockDef, para, line, slot } from "@/lib/blockdefs";
+import { spot, list, para, slot, line, type BlockDef, type Orderable } from "@/lib/blockdefs";
 import { STAGES, FINDINGS, ROUTES, FEEDBACK_PANELS, AI_RECORD, BEYOND_CARDS } from "@/components/home/lists";
 
 /* Extra editable blocks for the "home" page, owned by this page's folder.
@@ -110,6 +110,10 @@ export const CMS: BlockDef[] = [
   line("home", "The series", "filmstrip.edge_short", "Film edge print on phones", `${DIR}/FilmStrip.tsx: edge print`),
   line("home", "The series", "filmstrip.hint", "Hint along the foot of the film strip", `${DIR}/FilmStrip.tsx: edge print`),
 
+  spot("home", "Beyond the screen", "spot.beyond", "Picture beside the 'An online and offline balance' headline (wide screens only)", "frog-leap"),
+  spot("home", "How we use AI", "spot.ai", "Picture beside the 'AI is a production tool' headline (wide screens only)", "robin"),
+  spot("home", "Get in touch", "spot.touch", "Picture under 'Broadcasters and platforms' near the foot of the page (wide screens only)", "pugs-calm"),
+
   slot("home", "Top of the page", "slot.after-hero", "Your own sections after the film at the top"),
   slot("home", "How an episode works", "slot.after-model", "Your own sections after the three stages"),
   slot("home", "Feedback", "slot.after-feedback", "Your own sections after the feedback notes"),
@@ -117,3 +121,24 @@ export const CMS: BlockDef[] = [
   slot("home", "Who checks it", "slot.after-people", "Your own sections after the five-step film strip"),
   slot("home", "Get in touch", "slot.after-touch", "Your own sections before the sign-up at the foot of the page"),
 ];
+
+/* The sections the editor can move, in the order the page runs (Home.tsx,
+   <PageSections>). The film at the top and the sign-up band that closes the
+   page stay put. "Photos" is not a place on the page: the meadow frame moves
+   with "The series" and the snail frame with "How we use AI". */
+export const ORDERABLE: Orderable = {
+  sections: [
+    "Top of the page",
+    "What we believe",
+    "How an episode works",
+    "The research",
+    "Feedback",
+    "The series",
+    "Beyond the screen",
+    "Who checks it",
+    "How we use AI",
+    "Get in touch",
+    "Updates sign-up",
+  ],
+  pinned: ["Top of the page", "Updates sign-up"],
+};

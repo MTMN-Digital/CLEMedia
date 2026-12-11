@@ -9,6 +9,8 @@ import type { CompanySetting } from "@/lib/types";
 import { useList, useSectionHidden, useSetting, useBlock } from "@/lib/content";
 import { CmsSlot } from "@/components/CmsSlot";
 import { ArtBackdrop, type LineArtName, LineArt } from "@/components/LineArt";
+import { ArtSpot } from "@/components/ArtSpot";
+import { PageSections } from "@/components/PageSections";
 import type { AppSetting, MediaItem } from "@/lib/types";
 import { PRESS_PORTRAITS, ART, sheetDate, UPDATED } from "@/components/media/press";
 import { ContactRow } from "@/components/media/ContactSheet";
@@ -499,7 +501,7 @@ export default function Media() {
                       otherwise bare paper all the way down. */}
                   {hasSheet && (
                     <div className="mt-12 hidden w-full max-w-[240px] xl:block">
-                      <LineArt name="pug-flower" reveal tone="var(--color-muted)" opacity={0.6} className="w-full" />
+                      <ArtSpot page="media" k="spot.title-block" art="pug-flower" reveal tone="var(--color-muted)" opacity={0.6} className="w-full" />
                     </div>
                   )}
                 </Settle>
@@ -509,6 +511,13 @@ export default function Media() {
                   plain ruled rows. ═══ */}
               {hasSheet && (
                 <Settle className="min-w-0">
+                  <PageSections
+                    page="media"
+                    sections={[
+                    {
+                      id: "Facts",
+                      node: (
+                        <>
                   {/* FACTS: the lines a journalist copies. */}
                   <Group id="kit-facts" label={factsHeading} labelKey="facts.heading" section="Facts" art="bird-branch">
                     <dl>
@@ -525,7 +534,13 @@ export default function Media() {
                       </div>
                     )}
                   </Group>
-
+                        </>
+                      ),
+                    },
+                    {
+                      id: "Spellings and marks",
+                      node: (
+                        <>
                   {/* SPELLINGS AND MARKS: the mistakes the company does not
                       want in print. */}
                   <Group id="kit-spellings" label={spellingsHeading} labelKey="spellings.heading" section="Spellings and marks">
@@ -547,7 +562,13 @@ export default function Media() {
                       </dl>
                     )}
                   </Group>
-
+                        </>
+                      ),
+                    },
+                    {
+                      id: "Art for download",
+                      node: (
+                        <>
                   {/* ART FOR DOWNLOAD: the contact sheet. */}
                   <Group id="kit-art" label={artHeading} labelKey="art.heading" section="Art for download" art="flower">
                     {artIntro && (
@@ -578,7 +599,13 @@ export default function Media() {
                       )}
                     </dl>
                   </Group>
-
+                        </>
+                      ),
+                    },
+                    {
+                      id: "Appearances",
+                      node: (
+                        <>
                   {/* APPEARANCES: the index with its load state kept exactly
                       as built, because a failed load must never read as
                       "nothing has run". */}
@@ -636,7 +663,13 @@ export default function Media() {
                       </p>
                     )}
                   </Group>
-
+                        </>
+                      ),
+                    },
+                    {
+                      id: "Press route",
+                      node: (
+                        <>
                   {/* PRESS ROUTE: a person. */}
                   <Group id="kit-route" label={routeHeading} labelKey="route.heading" section="Press route">
                     <dl>
@@ -660,6 +693,11 @@ export default function Media() {
                       </Row>
                     </dl>
                   </Group>
+                        </>
+                      ),
+                    },
+                    ]}
+                  />
 
                   {/* The sheet ends as a sheet does. */}
                   {endsLine && (

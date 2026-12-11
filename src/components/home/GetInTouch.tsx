@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Settle } from "@/components/Settle";
 import { IconArrow } from "@/components/icons";
-import { LineArt } from "@/components/LineArt";
+import { ArtSpot } from "@/components/ArtSpot";
 import { useList, useBlock } from "@/lib/content";
 import { COPY } from "@/components/home/copy";
 import { ROUTES as ROUTE_DEFAULTS } from "@/components/home/lists";
@@ -97,9 +97,10 @@ export function GetInTouch({ headingId }: { headingId: string }) {
           <span className="t-lead mt-5 block max-w-[38ch] text-body">{ROUTES[0].line}</span>
         </Link>
         {/* The two pugs fill the foot of the wide column, which stood empty
-            beside the taller list on a desktop. */}
-        <div aria-hidden="true" className="mt-14 hidden w-[min(24rem,78%)] lg:block">
-          <LineArt name="pugs-calm" reveal tone="var(--color-muted)" opacity={0.55} className="w-full" />
+            beside the taller list on a desktop. A picture spot since
+            2026-12-11: the editor can put a picture here instead. */}
+        <div className="mt-14 hidden w-[min(24rem,78%)] lg:block">
+          <ArtSpot page="home" k="spot.touch" art="pugs-calm" reveal tone="var(--color-muted)" opacity={0.55} className="w-full" />
         </div>
         </div>
 

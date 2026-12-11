@@ -1,10 +1,12 @@
-import { list, type BlockDef, para, line, slot } from "@/lib/blockdefs";
+import { type BlockDef, list, para, line, spot, slot } from "@/lib/blockdefs";
 import { ELSEWHERE_ITEMS } from "@/components/contact/lists";
 
 /* Extra editable blocks for the "contact" page (Run 3). */
 const CONTACT = "src/pages/Contact.tsx";
 
 export const CMS: BlockDef[] = [
+  /* Run 6: picture spot, a drawing until a picture is uploaded. */
+  spot("contact", "Who reads it", "spot.readers", "Small picture beside the 'Who reads what you send' heading, next to the form", "bluebird"),
   line("contact", "Search and sharing", "seo.title", "Page title shown in browser tabs and search results (the site name is added after it)", `${CONTACT}: Seo title`),
   para("contact", "Search and sharing", "seo.description", "Description shown under the title in search results and when the page is shared", `${CONTACT}: Seo description`),
   slot("contact", "Top of the page", "slot.before-form", "Your own sections at the top of the page, above the form"),

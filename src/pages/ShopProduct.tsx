@@ -5,7 +5,8 @@ import { Container, Section } from "@/components/ui";
 import { TLink, Btn, Kick, Lede } from "@/components/shop/bits";
 import { IconDownload, IconArrow } from "@/components/icons";
 import { Settle } from "@/components/Settle";
-import { ArtBackdrop, LineArt } from "@/components/LineArt";
+import { ArtBackdrop } from "@/components/LineArt";
+import { ArtSpot } from "@/components/ArtSpot";
 import { type DocketRow, Docket } from "@/components/shop/Docket";
 import { Cover, coverPicture } from "@/components/shop/Cover";
 import { samplesFor, packFor } from "@/components/shop/samples";
@@ -522,7 +523,7 @@ export default function ShopProduct() {
           <Container>
             <div className="mx-auto grid max-w-[62ch] gap-10 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start lg:gap-20">
               <div className="scroll-rise min-w-0 break-words">
-                <LineArt name="pugs-feather" reveal tone="var(--color-muted)" opacity={0.6} className="mb-6 block w-44 sm:w-56" />
+                <ArtSpot page="shop" k="spot.product-terms" art="pugs-feather" reveal tone="var(--color-muted)" opacity={0.6} className="mb-6 block! w-44 sm:w-56" />
                 {c.freeLine && <p id="terms-h" data-cms-block="product.free.line" className="t-body max-w-[44ch] text-body">{c.freeLine}</p>}
                 {c.shelfLink && (
                   <p className={c.freeLine ? "mt-5" : ""}>

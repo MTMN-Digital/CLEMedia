@@ -4,7 +4,10 @@ import { NotifyForm } from "@/components/NotifyForm";
 import { Seo } from "@/components/Seo";
 import { StatusRows } from "@/components/app/StatusRows";
 import { CmsSlot } from "@/components/CmsSlot";
-import { ArtBackdrop, LineArt } from "@/components/LineArt";
+import { ArtBackdrop } from "@/components/LineArt";
+import { ArtSpot } from "@/components/ArtSpot";
+import { PageSections } from "@/components/PageSections";
+import { resolveOrder } from "@/lib/pages";
 import { PupsMark } from "@/components/app/PupsMark";
 import { EpisodeSlates } from "@/components/app/EpisodeSlates";
 import { LearnMaterial, PAGE_CAPTIONS, COVERS_CAPTION } from "@/components/app/LearnMaterial";
@@ -164,6 +167,10 @@ const launchedSeoKey = (launched: boolean) => (launched ? "seo.title_live" : "se
 /* Drawings beside text: the show's line art in the page's muted brown. */
 const ART = "var(--color-muted)";
 
+/* The sections the editor may move (see ORDERABLE in components/app/cms.ts). */
+const MOVABLE = [{ id: "What is in it" }, { id: "What it will not do" }];
+const NO_ORDER: { id: string }[] = [];
+
 const ROW = "scroll-rise grid grid-cols-1 gap-10 border-t-[1.5px] border-rule py-12 lg:py-16 xl:grid-cols-[minmax(0,0.34fr)_minmax(0,1fr)] xl:gap-16";
 const LABEL = "font-mono text-[14px] uppercase leading-[1.7] tracking-[0.16em] text-body";
 
@@ -248,6 +255,15 @@ export default function AppPage() {
   const showNotify = !hideNext && Boolean(nextHeading || nextLead || nextCta || (!launched && nextNote));
   const showClose = !hideClose && Boolean(closeLine || closeShop || closeShow);
 
+  /* The editor may swap the contents and the walls (PageSections below). The
+     notify block opens flush on a rule with no top padding, so whichever of
+     the two is last on the page carries the bottom padding; in the designed
+     order that is the walls, exactly as before. */
+  const savedOrder = useList("app", "layout.order", NO_ORDER).map((it) => it.id);
+  const movable = savedOrder.length ? resolveOrder(MOVABLE, savedOrder) : MOVABLE.map((m) => m.id);
+  const lastShown = [...movable].reverse().find((id) => (id === "What is in it" ? !hideContents : showWalls || showCheck));
+  const padFor = (id: string): "normal" | ["normal", "none"] => (lastShown === id ? "normal" : ["normal", "none"]);
+
   return (
     <>
       <Seo
@@ -261,6 +277,14 @@ export default function AppPage() {
           vertically centred on the drawn device at the right; on a phone the
           title block, then the device, then the tabs. Under all of it the
           status rows, plain ruled, no leaders. ═══ */}
+      <PageSections
+        page="app"
+        sections={[
+          {
+            id: "Top of the page",
+            pinned: true,
+            node: (
+              <>
       {!hideTop && (
         <div className="relative isolate overflow-hidden pt-10 sm:pt-14">
           {/* Garden things drifting at the right edge, behind the empty side
@@ -297,7 +321,7 @@ export default function AppPage() {
                 {/* Finn and Fia sitting still, filling the half of the
                     screen the descriptor leaves empty on a desktop. */}
                 <div className="hidden w-full max-w-[440px] justify-self-center xl:block">
-                  <LineArt name="pugs-calm" reveal tone={ART} opacity={0.6} className="w-full" />
+                  <ArtSpot page="app" k="spot.opening" art="pugs-calm" reveal tone={ART} opacity={0.6} className="w-full" />
                 </div>
                 </div>
               }
@@ -375,12 +399,19 @@ export default function AppPage() {
       )}
 
       <CmsSlot page="app" k="slot.after-top" />
+              </>
+            ),
+          },
+          {
+            id: "What is in it",
+            node: (
+              <>
 
       {/* ═══ 2. WHAT IS IN IT. The contents list by stage, three rows of one
           table, each opened by a rule: the stage and its commitments in the
           label column, the real material beside it. ═══ */}
       {!hideContents && (
-        <Section labelledBy="contents-h" pad={["normal", "none"]} className="relative isolate overflow-hidden">
+        <Section labelledBy="contents-h" pad={padFor("What is in it")} className="relative isolate overflow-hidden">
           <ArtBackdrop
             items={[
               { name: "bee", top: "1%", left: "6%", width: "clamp(70px, 8vw, 140px)", drift: "fast", rotate: -12 },
@@ -431,7 +462,7 @@ export default function AppPage() {
                   {/* The games list is short beside a long stage text: a frog
                       mid-leap fills the space under it instead of bare paper. */}
                   <div className="mt-10 flex justify-center xl:mt-16">
-                    <LineArt name="frog-leap" reveal tone={ART} opacity={0.55} className="w-40 sm:w-56 xl:w-72" />
+                    <ArtSpot page="app" k="spot.games" art="frog-leap" reveal tone={ART} opacity={0.55} className="w-40 sm:w-56 xl:w-72" />
                   </div>
                 </div>
               </div>
@@ -446,10 +477,17 @@ export default function AppPage() {
       )}
 
       <CmsSlot page="app" k="slot.after-contents" />
+              </>
+            ),
+          },
+          {
+            id: "What it will not do",
+            node: (
+              <>
 
       {/* ═══ 3. WHAT IT WILL NOT DO, and 4. WHO CHECKS IT in one sentence. ═══ */}
       {(showWalls || showCheck) && (
-        <Section labelledBy="walls-h" pad="normal" className="relative isolate overflow-hidden">
+        <Section labelledBy="walls-h" pad={padFor("What it will not do")} className="relative isolate overflow-hidden">
           {/* A snail and a hedgehog either side of the centred title: the
               slow, small creatures of the garden, for a page about a calm app. */}
           <ArtBackdrop
@@ -497,7 +535,7 @@ export default function AppPage() {
                   showWalls ? "mt-14 lg:mt-20" : ""
                 }`}
               >
-                <LineArt name="pugs-feather" reveal tone={ART} opacity={0.6} className="w-48 justify-self-center sm:w-full sm:max-w-[300px]" />
+                <ArtSpot page="app" k="spot.check" art="pugs-feather" reveal tone={ART} opacity={0.6} className="w-48 justify-self-center sm:w-full sm:max-w-[300px]" />
                 <div className="min-w-0">
                   {checkLine && (
                     <p data-cms-block="check.line" className="t-body max-w-[56ch] text-body">
@@ -520,6 +558,14 @@ export default function AppPage() {
       )}
 
       <CmsSlot page="app" k="slot.after-walls" />
+              </>
+            ),
+          },
+          {
+            id: "Hear when it lands",
+            pinned: true,
+            node: (
+              <>
 
       {/* ═══ 5. HEAR WHEN IT LANDS, and 6. CLOSING. ═══ */}
       {(showNotify || showClose) && (
@@ -580,6 +626,11 @@ export default function AppPage() {
           </Container>
         </Section>
       )}
+              </>
+            ),
+          },
+        ]}
+      />
     </>
   );
 }

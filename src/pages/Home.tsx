@@ -18,6 +18,8 @@ import { EpisodeRings } from "@/components/home/EpisodeRings";
 import { DrawnBracket } from "@/components/draw/kit";
 import { Underline } from "@/components/draw/Mark";
 import { ArtBackdrop, LineArt } from "@/components/LineArt";
+import { ArtSpot } from "@/components/ArtSpot";
+import { PageSections } from "@/components/PageSections";
 import { sized, sizedSet } from "@/lib/img";
 import { Link } from "react-router-dom";
 import { Container, Section } from "@/components/ui";
@@ -149,8 +151,27 @@ export default function Home() {
           it and sound one press away. It was a rendered studio set until the
           client's own people asked for the film, the way consulting.ie and
           m.ind.coach open. See HeroFilm. ═══ */}
+      {/* SECTION ORDER, 2026-12-11. The editor can move the sections between
+          the film and the sign-up in the admin; with nothing saved they run in
+          the order written here. Each section's own slot, and the show frame
+          that leads into it, travel with it. */}
+      <PageSections
+        page="home"
+        sections={[
+          {
+            id: "Top of the page",
+            pinned: true,
+            node: (
+              <>
       {!hide.hero && <HeroFilm />}
       <CmsSlot page="home" k="slot.after-hero" />
+              </>
+            ),
+          },
+          {
+            id: "What we believe",
+            node: (
+              <>
 
       {/* ═══ 2. THE ARGUMENT, on the wall.
 
@@ -225,7 +246,13 @@ export default function Home() {
           </Container>
       </Section>
       )}
-
+              </>
+            ),
+          },
+          {
+            id: "How an episode works",
+            node: (
+              <>
       {/* ═══ 2b. THE MODEL, drawn.
           Three concepts before this one. Three equal columns under `01` `02`
           `03` in mono (the retired numbered eyebrow and the row of three
@@ -283,6 +310,13 @@ export default function Home() {
       </Section>
       )}
       <CmsSlot page="home" k="slot.after-model" />
+              </>
+            ),
+          },
+          {
+            id: "The research",
+            node: (
+              <>
 
       {/* ═══ 2c. THE EVIDENCE, in the grove.
 
@@ -370,7 +404,13 @@ export default function Home() {
         </Container>
       </Section>
       )}
-
+              </>
+            ),
+          },
+          {
+            id: "Feedback",
+            node: (
+              <>
       {/* ═══ 2d. WHAT PEOPLE SAY, and it is not in yet.
 
           This was four measurement figures drawn as empty brackets until
@@ -394,6 +434,13 @@ export default function Home() {
         </Section>
       )}
       <CmsSlot page="home" k="slot.after-feedback" />
+              </>
+            ),
+          },
+          {
+            id: "The series",
+            node: (
+              <>
 
       {/* The meadow: the way into the series, and the first sight of Finn
           and Fia on the page. Everything above this point is the company
@@ -478,6 +525,13 @@ export default function Home() {
       </Section>
       )}
       <CmsSlot page="home" k="slot.after-series" />
+              </>
+            ),
+          },
+          {
+            id: "Beyond the screen",
+            node: (
+              <>
 
       {/* ═══ 3b. BEYOND THE SCREEN. The Play and the Learn, which the page
           argued for at the top and then never showed. See BeyondScreen. ═══ */}
@@ -494,19 +548,30 @@ export default function Home() {
           as mud. The two cards keep their own ink through the light-surface
           guard in index.css. */}
       {!hide.beyond && (
-        <Section labelledBy="beyond-h" pad="normal" className="bench grove">
+        <Section labelledBy="beyond-h" pad="normal" className="bench grove pointer-events-none">
           {/* The frog fills the half of the band the short heading leaves
               empty on a wide screen; it replaces the drawn leaf watermark,
-              which crossed the second card's text. */}
-          <div aria-hidden="true" className="pointer-events-none absolute right-[6%] top-[7%] -z-10 hidden w-[clamp(16rem,26vw,26rem)] lg:block">
-            <LineArt name="frog-leap" reveal tone="#fdf8ed" opacity={0.3} className="w-full" />
+              which crossed the second card's text. A picture spot since
+              2026-12-11: the editor can put a picture here instead.
+              CLICKS PASS THROUGH THE BAND. The spot sits behind the content
+              (-z-10), so the band's empty boxes would take every click meant
+              for it in the admin. The band ignores the pointer and the things
+              in it that are read or pressed take it back (BeyondScreen). */}
+          <div className="absolute right-[6%] top-[7%] -z-10 hidden w-[clamp(16rem,26vw,26rem)] lg:block">
+            <ArtSpot page="home" k="spot.beyond" art="frog-leap" reveal tone="#fdf8ed" opacity={0.3} className="pointer-events-auto w-full" />
           </div>
           <Container width="wide">
             <BeyondScreen headingId="beyond-h" />
           </Container>
         </Section>
       )}
-
+              </>
+            ),
+          },
+          {
+            id: "Who checks it",
+            node: (
+              <>
       {/* ═══ 4. WHO CHECKS IT. The sequence, not the staff list: see
           CallSheet for what it replaced and why. ═══ */}
       {!hide.people && (
@@ -517,6 +582,13 @@ export default function Home() {
         </Section>
       )}
       <CmsSlot page="home" k="slot.after-people" />
+              </>
+            ),
+          },
+          {
+            id: "How we use AI",
+            node: (
+              <>
 
       {/* The snail. The page's third and last frame, and the one that argues
           the company's pace without a word: a garden path at a snail's speed,
@@ -544,25 +616,29 @@ export default function Home() {
           The record is a FLAT card: it is a block of reading, so it is never
           posed on a Stage. ═══ */}
       {!hide.ai && (
-      <Section labelledBy="ai-h" pad="open" className="wall">
+      <Section labelledBy="ai-h" pad="open" className="wall pointer-events-none">
         <Container width="wide" className="relative">
           {/* The robin takes the right of the display line, which was a
-              half-band of bare wall on a desktop. */}
+              half-band of bare wall on a desktop. A picture spot since
+              2026-12-11. It sits behind the heading, so the band ignores the
+              pointer and the heading, the quote, the button and the card take
+              it back: that way a click on the empty wall reaches the spot in
+              the admin, and nothing else changes. */}
           {aiHeading && (
-            <div aria-hidden="true" className="pointer-events-none absolute right-[2%] top-0 -z-10 hidden w-[clamp(16rem,27vw,27rem)] lg:block">
-              <LineArt name="robin" reveal drift="slow" tone="var(--color-muted)" opacity={0.42} className="w-full" />
+            <div className="absolute right-[2%] top-0 -z-10 hidden w-[clamp(16rem,27vw,27rem)] lg:block">
+              <ArtSpot page="home" k="spot.ai" art="robin" reveal drift="slow" tone="var(--color-muted)" opacity={0.42} className="pointer-events-auto w-full" />
             </div>
           )}
           {aiHeading && (
             <Settle>
-              <h2 id="ai-h" className="t-display break-words max-w-[17ch]" data-cms-block="ai.heading">
+              <h2 id="ai-h" className="pointer-events-auto t-display break-words max-w-[17ch]" data-cms-block="ai.heading">
                 {emphasis(aiHeading, (s) => <Underline v={2}>{s}</Underline>)}
               </h2>
             </Settle>
           )}
 
           {(aiPull || aiCta || aiTab || aiRecord.length > 0) && (
-          <Settle className="hairline mt-14 grid gap-x-16 gap-y-12 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-x-20">
+          <Settle className="pointer-events-auto hairline mt-14 grid gap-x-16 gap-y-12 pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-x-20">
             {/* The honesty sentence, as the band's pull line. Ink at full
                 strength on the wall, at a size set by the face rather than by
                 a tint. */}
@@ -610,7 +686,13 @@ export default function Home() {
         </Container>
       </Section>
       )}
-
+              </>
+            ),
+          },
+          {
+            id: "Get in touch",
+            node: (
+              <>
       {/* ═══ 6. GET IN TOUCH, split three ways, on paper. The band it
           replaces was one heading and one paragraph addressed to nobody; its
           paragraph is still here, as the lead. See GetInTouch. ═══ */}
@@ -622,6 +704,14 @@ export default function Home() {
         </Section>
       )}
       <CmsSlot page="home" k="slot.after-touch" />
+              </>
+            ),
+          },
+          {
+            id: "Updates sign-up",
+            pinned: true,
+            node: (
+              <>
 
       {/* ═══ 7. THE CLOSE, and the page's one deep band. Just the sign-up:
           it used to share the band with the contact copy, which is now a
@@ -644,6 +734,11 @@ export default function Home() {
         </Container>
       </Section>
       )}
+              </>
+            ),
+          },
+        ]}
+      />
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { list, type BlockDef, para, line, slot } from "@/lib/blockdefs";
+import { spot, list, para, slot, line, type BlockDef, type Orderable } from "@/lib/blockdefs";
 import { SCALE, STATEMENTS, SETTINGS, OFFLINE, OPEN, AGES, SIZES, ROLES } from "./questions";
 import { IRELAND_THEMES, ENGLAND_THEMES, APART, STEP_BODIES, FOR_STUDY, ANSWERS } from "./lists";
 
@@ -94,4 +94,15 @@ export const CMS: BlockDef[] = [
   slot(P, "The four steps", "slot.after-steps", "Your own sections after the four steps"),
   slot(P, "To be published", "slot.after-publication", "Your own sections after what will be published"),
   slot(P, "Your answers", "slot.after-answers", "Your own sections after how answers are handled"),
+  spot(P, "Opening", "spot.opening", "Picture under the page title", "bird-flying"),
+  spot(P, "Who it is for", "spot.who", "Picture beside 'Who it is for' (under it on a phone)", "bluebird"),
+  spot(P, "Your answers", "spot.answers", "Picture beside 'Your answers' (wide screens only)", "hedgehog"),
+  spot(P, "Closing", "spot.closing", "Picture above the closing line at the foot of the page", "pug-flower"),
 ];
+
+/* The rows of the sheet between the opening and the closing line may be
+   reordered in the admin; the opening and the close stay put. */
+export const ORDERABLE: Orderable = {
+  sections: ["Opening", "The route", "Who it is for", "The four steps", "To be published", "The questionnaire", "Your answers", "Closing"],
+  pinned: ["Opening", "Closing"],
+};

@@ -1,4 +1,4 @@
-import { list, type BlockDef, para, line, slot } from "@/lib/blockdefs";
+import { spot, list, para, slot, line, type BlockDef, type Orderable } from "@/lib/blockdefs";
 import { ERROR_ROWS, PENDING_ROWS, REFUSAL_ITEMS, TERM_ITEMS } from "@/components/shop/lists";
 
 /* Extra editable blocks for the "shop" page (Run 3). */
@@ -6,7 +6,20 @@ const SHOP = "src/pages/Shop.tsx";
 const PRODUCT = "src/pages/ShopProduct.tsx";
 const DOWNLOAD = "src/pages/Download.tsx";
 
+/* Run 6: the shop's sections in their designed order. The opening (with the
+   h1) stays first and the closing line stays last; the shelf and the buying
+   strip may swap. */
+export const ORDERABLE: Orderable = {
+  sections: ["Top of the page", "The shelf", "How buying works", "Closing"],
+  pinned: ["Top of the page", "Closing"],
+};
+
 export const CMS: BlockDef[] = [
+  /* Run 6: picture spots, a drawing until a picture is uploaded. */
+  spot("shop", "Top of the page", "spot.opening", "Picture beside the shop heading (wider screens only)", "pugs-calm"),
+  spot("shop", "The shelf", "spot.credit", "Picture beside the sentence under the shelf", "caterpillar"),
+  spot("shop", "Closing", "spot.closing", "Small picture above the closing line at the foot of the shop", "robin"),
+  spot("shop", "Product page", "spot.product-terms", "On every product page: picture above the line about free activities, beside the terms box", "pugs-feather"),
   para("shop", "The shelf", "credit.books", "Sentence under the shelf about what each episode has", "src/pages/Shop.tsx: books statement"),
   line("shop", "The shelf", "credit.illustrator", "Illustrator credit under the shelf", "src/pages/Shop.tsx: books credit"),
   /* Run 4: search and sharing, the shelf's coming-soon word, the closing app link, extra product page wording, slots. */

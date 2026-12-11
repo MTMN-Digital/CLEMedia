@@ -3,7 +3,9 @@ import { Seo } from "@/components/Seo";
 import { DisclosurePanel, Container, Section } from "@/components/ui";
 import { TLink } from "@/components/shop/bits";
 import { CmsSlot } from "@/components/CmsSlot";
-import { ArtBackdrop, LineArt } from "@/components/LineArt";
+import { ArtBackdrop } from "@/components/LineArt";
+import { ArtSpot } from "@/components/ArtSpot";
+import { PageSections } from "@/components/PageSections";
 import { IconExternal, IconArrow } from "@/components/icons";
 import { Shelf, ShelfComing } from "@/components/shop/Shelf";
 import { fileFormat, categoryOf, bundleParts, useProducts, formatLabel, formatPrice } from "@/components/shop/catalogue";
@@ -137,6 +139,7 @@ export default function Shop() {
   const hideBuying = useSectionHidden("shop", "How buying works");
   const hideNothing = useSectionHidden("shop", "When nothing shows");
   const hideClosing = useSectionHidden("shop", "Closing");
+  const hideTop = useSectionHidden("shop", "Top of the page");
   const hiddenShelves = {
     colouring: useSectionHidden("shop", "Colouring books"),
     activity: useSectionHidden("shop", "Activity books"),
@@ -208,7 +211,8 @@ export default function Shop() {
       {/* ═══ THE OPENING. Three short lines on paper: the label, the shelf's
           name, the catalogue's status. In view at load, so it does not
           animate; the shelf below it is the page's one entrance. ═══ */}
-      {(showHead || showEmpty || showFailed) && (
+      <PageSections page="shop" sections={[
+      { id: "Top of the page", pinned: true, node: !hideTop && (showHead || showEmpty || showFailed) && (
         <Section as="div" pad={["tight", "close"]} className="relative isolate overflow-hidden">
           <Container width="wide">
             <div className="grid items-end gap-8 md:grid-cols-[minmax(0,1fr)_auto]">
@@ -234,12 +238,13 @@ export default function Shop() {
             </div>
             {/* Two pugs settled at the end of the shelf label, drawn in as
                 the page opens; the right half no longer sits empty. */}
-            <LineArt name="pugs-calm" reveal tone="var(--color-muted)" opacity={0.55} className="hidden w-[clamp(15rem,24vw,24rem)] md:block md:-mb-2" />
+            <ArtSpot page="shop" k="spot.opening" art="pugs-calm" reveal tone="var(--color-muted)" opacity={0.55} className="w-[clamp(15rem,24vw,24rem)] max-md:hidden md:-mb-2" />
             </div>
           </Container>
         </Section>
-      )}
+      ) },
 
+      { id: "The shelf", node: <>
       {/* ═══ THE SHELF. The page. One bench band, used once, so the covers
           (cream and tan) read as printed things on a surface. Six empty
           slots while the catalogue answers; nothing at all when it has
@@ -292,7 +297,7 @@ export default function Shop() {
         <Section as="div" pad={["normal", "tight"]}>
           <Container width="wide">
             <div className="mx-auto grid max-w-[68rem] items-center gap-8 md:grid-cols-[auto_minmax(0,1fr)] md:gap-14">
-              <LineArt name="caterpillar" reveal tone="var(--color-muted)" opacity={0.6} className="mx-auto block w-40 md:w-[clamp(12rem,20vw,17rem)]" />
+              <ArtSpot page="shop" k="spot.credit" art="caterpillar" reveal tone="var(--color-muted)" opacity={0.6} className="mx-auto block! w-40 md:w-[clamp(12rem,20vw,17rem)]" />
               <p data-cms-block="credit.lead" className="t-lead scroll-rise min-w-0 max-w-[58ch] break-words text-ink">
                 {c.creditLead && <>{withCite(c.creditLead)} </>}{c.creditBooks && <span data-cms-block="credit.books">{c.creditBooks} </span>}{c.creditIllustrator && <span data-cms-block="credit.illustrator">{c.creditIllustrator}</span>}
               </p>
@@ -302,6 +307,9 @@ export default function Shop() {
       )}
 
       <CmsSlot page="shop" k="slot.after-shelf" />
+      </> },
+
+      { id: "How buying works", node: <>
 
       {/* ═══ THE FOOTNOTE STRIP. Every fact the old refusals ledger and
           the old docket carried, in the space of a footnote; the five
@@ -361,11 +369,12 @@ export default function Shop() {
       )}
 
       <CmsSlot page="shop" k="slot.after-buying" />
+      </> },
 
-      {/* ═══ THE CLOSING. One line, two links, then the footer. The two links
+      /* ═══ THE CLOSING. One line, two links, then the footer. The two links
           the old opening carried as pills live here, because a buyer's first
-          action on this page is a cover, not a link away. ═══ */}
-      {showClosing && (
+          action on this page is a cover, not a link away. ═══ */
+      { id: "Closing", pinned: true, node: showClosing && (
         <Section as="div" pad={["tight", "open"]} className="relative isolate overflow-hidden">
           <ArtBackdrop
             items={[
@@ -375,7 +384,7 @@ export default function Shop() {
           />
           <Container width="wide">
             <div className="hairline scroll-rise pt-10 text-center">
-              <LineArt name="robin" reveal tone="var(--color-muted)" opacity={0.6} className="mx-auto mb-5 block w-24 sm:w-28" />
+              <ArtSpot page="shop" k="spot.closing" art="robin" reveal tone="var(--color-muted)" opacity={0.6} className="mx-auto mb-5 block! w-24 sm:w-28" />
               {c.closeLine && <p data-cms-block="close.line" className="t-lead mx-auto max-w-[56ch] break-words text-ink">{c.closeLine}</p>}
               <p className="mt-4 flex flex-wrap justify-center gap-x-8 gap-y-3">
                 {c.closeShow && (
@@ -392,7 +401,8 @@ export default function Shop() {
             </div>
           </Container>
         </Section>
-      )}
+      ) },
+      ]} />
     </>
   );
 }

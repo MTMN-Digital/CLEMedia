@@ -1,5 +1,6 @@
 import { Settle } from "@/components/Settle";
 import { LineArt, type LineArtName } from "@/components/LineArt";
+import { ArtSpot } from "@/components/ArtSpot";
 import type { Strand } from "@/components/journal/data";
 import "./journal.css";
 
@@ -54,14 +55,29 @@ export function Contents({ rows, preparing = "In preparation" }: { rows: Content
             </div>
             <div className="mt-3 flex items-start justify-between gap-6 sm:gap-10">
               {row.blurb ? <p className="t-body min-w-0 max-w-[54ch] text-body">{row.blurb}</p> : <span />}
-              <LineArt
-                name={STRAND_ART[i % STRAND_ART.length]}
-                reveal
-                tone="var(--color-muted)"
-                opacity={0.6}
-                flip={i % 2 === 1}
-                className="mt-1 w-16 shrink-0 sm:w-24 lg:mr-[8%] lg:w-32"
-              />
+              {/* The first four are picture spots the editor can fill; a
+                  fifth strand onwards keeps its drawing. */}
+              {i < STRAND_ART.length ? (
+                <ArtSpot
+                  page="journal"
+                  k={`spot.strand-${i + 1}`}
+                  art={STRAND_ART[i]}
+                  reveal
+                  tone="var(--color-muted)"
+                  opacity={0.6}
+                  flip={i % 2 === 1}
+                  className="mt-1 w-16 shrink-0 sm:w-24 lg:mr-[8%] lg:w-32"
+                />
+              ) : (
+                <LineArt
+                  name={STRAND_ART[i % STRAND_ART.length]}
+                  reveal
+                  tone="var(--color-muted)"
+                  opacity={0.6}
+                  flip={i % 2 === 1}
+                  className="mt-1 w-16 shrink-0 sm:w-24 lg:mr-[8%] lg:w-32"
+                />
+              )}
             </div>
           </li>
         );

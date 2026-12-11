@@ -7,7 +7,8 @@ import { Container, Section } from "@/components/ui";
 import { Btn, TLink } from "@/components/shop/bits";
 import { CmsSlot } from "@/components/CmsSlot";
 import { Watermark } from "@/components/draw/Mark";
-import { ArtBackdrop, LineArt } from "@/components/LineArt";
+import { ArtBackdrop } from "@/components/LineArt";
+import { ArtSpot } from "@/components/ArtSpot";
 import { IconExternal, IconArrow, IconMail } from "@/components/icons";
 import { type Draft, type RouteId, Receipt, subjectFor } from "@/components/contact/Receipt";
 import { COMPANY_DEFAULT, SITE, LINKS_DEFAULT } from "@/lib/site";
@@ -432,7 +433,7 @@ export default function Contact() {
                 {readersHeading && (
                   <div className="flex items-end justify-between gap-6">
                     <h2 data-cms-block="readers.heading" className="t-h3 min-w-0 max-w-[16ch] break-words">{readersHeading}</h2>
-                    <LineArt name="bluebird" reveal tone="var(--color-muted)" opacity={0.55} className="mb-1 block w-24 shrink-0 sm:w-28" />
+                    <ArtSpot page="contact" k="spot.readers" art="bluebird" reveal tone="var(--color-muted)" opacity={0.55} className="mb-1 block w-24 shrink-0 sm:w-28" />
                   </div>
                 )}
                 <ul className={readersHeading ? "mt-6" : ""}>

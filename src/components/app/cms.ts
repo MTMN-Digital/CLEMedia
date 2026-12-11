@@ -1,4 +1,4 @@
-import { list, type BlockDef, para, line, slot } from "@/lib/blockdefs";
+import { spot, list, para, slot, line, type BlockDef, type Orderable } from "@/lib/blockdefs";
 import { PAGE_CAPTIONS } from "./LearnMaterial";
 import { WALLS, PLAY_ITEMS, GAMES, LEARN_ITEMS, WATCH_ITEMS } from "./items";
 
@@ -79,4 +79,17 @@ export const CMS: BlockDef[] = [
   slot("app", "Top of the page", "slot.after-top", "Your own sections after the opening and status table"),
   slot("app", "What is in it", "slot.after-contents", "Your own sections after what is in the app"),
   slot("app", "What it will not do", "slot.after-walls", "Your own sections after what it will not do"),
+
+  spot("app", "Top of the page", "spot.opening", "Picture beside the app's name and description at the top (wide screens only)", "pugs-calm"),
+  spot("app", "What is in it", "spot.games", "Picture under the list of planned games", "frog-leap"),
+  spot("app", "Who checks it", "spot.check", "Picture beside the sentence about who checks the app", "pugs-feather"),
 ];
+
+/* Sections the editor may reorder (AppPage renders through <PageSections>).
+   The status table sits inside the opening, "Who checks it" shares the walls'
+   section and "Closing" shares the notify block's, so those move with them;
+   the notify block and closing stay last. */
+export const ORDERABLE: Orderable = {
+  sections: ["Top of the page", "Status", "What is in it", "What it will not do", "Hear when it lands"],
+  pinned: ["Top of the page", "Status", "Hear when it lands"],
+};

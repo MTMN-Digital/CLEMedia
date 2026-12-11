@@ -6,7 +6,9 @@ import { Container, Section } from "@/components/ui";
 import { TLink } from "@/components/shop/bits";
 import { CmsSlot } from "@/components/CmsSlot";
 import { Watermark } from "@/components/draw/Mark";
-import { ArtBackdrop, LineArt } from "@/components/LineArt";
+import { ArtBackdrop } from "@/components/LineArt";
+import { ArtSpot } from "@/components/ArtSpot";
+import { PageSections } from "@/components/PageSections";
 import { IconArrow } from "@/components/icons";
 import { Contents, type ContentsRow } from "@/components/journal/Contents";
 import { formatDate, useJournal, resolveStrands } from "@/components/journal/data";
@@ -185,6 +187,14 @@ export default function Journal() {
           the lead and the one line that introduces the list on the right.
           One Settle over the three blocks; the leaders draw as their rows
           land (.leader in index.css, delayed by each row's --i). ═══ */}
+      <PageSections
+        page="journal"
+        sections={[
+          {
+            id: "Masthead",
+            pinned: true,
+            node: (
+              <>
       {showMast && (
       <Section pad="none" as="div" className="mk-host pt-8 lg:pt-14">
         <Watermark shape="sun" at="right" />
@@ -233,6 +243,13 @@ export default function Journal() {
       )}
 
       <CmsSlot page="journal" k="slot.after-masthead" />
+              </>
+            ),
+          },
+          {
+            id: "Published pieces",
+            node: (
+              <>
 
       {/* ═══ PUBLISHED. Renders only when there is something to put in it,
           and then ABOVE the contents: the pieces are the page, the strands
@@ -280,6 +297,13 @@ export default function Journal() {
         </Section>
       )}
 
+              </>
+            ),
+          },
+          {
+            id: "The four strands",
+            node: (
+              <>
       {/* ═══ THE CONTENTS. The four strands as rows with leaders, the main
           content of a journal with nothing published yet. The list's own top
           rule is the rule under the masthead. See components/journal/Contents.tsx. ═══ */}
@@ -292,6 +316,14 @@ export default function Journal() {
       )}
 
       <CmsSlot page="journal" k="slot.after-strands" />
+              </>
+            ),
+          },
+          {
+            id: "How this journal is run",
+            pinned: true,
+            node: (
+              <>
 
       {/* ═══ THE COLOPHON. The reason the journal exists, as a paragraph, and
           the four standing rules a reader can hold the company to, as plain
@@ -322,7 +354,7 @@ export default function Journal() {
                 {/* The robin under the reason, desktop only: the rules beside
                     it run longer, and the column would otherwise stop short. */}
                 <div className="mt-12 hidden w-full max-w-[220px] lg:block">
-                  <LineArt name="robin" reveal tone="var(--color-muted)" opacity={0.6} className="w-full" />
+                  <ArtSpot page="journal" k="spot.rules" art="robin" reveal tone="var(--color-muted)" opacity={0.6} className="w-full" />
                 </div>
               </div>
             )}
@@ -359,6 +391,11 @@ export default function Journal() {
       )}
 
       <CmsSlot page="journal" k="slot.after-rules" />
+              </>
+            ),
+          },
+        ]}
+      />
     </>
   );
 }

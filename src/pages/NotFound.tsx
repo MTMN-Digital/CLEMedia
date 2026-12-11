@@ -8,7 +8,8 @@ import { IconExternal, IconArrow } from "@/components/icons";
 import { SITE } from "@/lib/site";
 import { useSectionHidden, useList, useBlock } from "@/lib/content";
 import { CmsSlot } from "@/components/CmsSlot";
-import { ArtBackdrop, LineArt } from "@/components/LineArt";
+import { ArtBackdrop } from "@/components/LineArt";
+import { ArtSpot } from "@/components/ArtSpot";
 import { ROUTE_ITEMS } from "@/components/notfound/lists";
 import "@/components/legal/notfound.css";
 
@@ -208,7 +209,7 @@ export default function NotFound() {
               </p>
             )}
             {/* The snail that wandered off, trailing out of the notice. */}
-            <LineArt name="snail" reveal tone="var(--color-muted)" opacity={0.55} className="mt-8 hidden w-32 lg:block" />
+            <ArtSpot page="404" k="spot.notice" art="snail" reveal tone="var(--color-muted)" opacity={0.55} className="mt-8 w-32 max-lg:hidden lg:block!" />
           </Settle>
           )}
 

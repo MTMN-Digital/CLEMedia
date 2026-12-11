@@ -1,4 +1,5 @@
-import { type BlockDef, line, slot, list } from "@/lib/blockdefs";
+import { type BlockDef, list, line, type Orderable, spot, slot } from "@/lib/blockdefs";
+import { ORDER } from "./order";
 import {
   REFUSAL_ITEMS,
   QUESTION_ITEMS,
@@ -123,4 +124,16 @@ export const CMS: BlockDef[] = [
   slot(P, "4 What a tool is never used for", "slot.after-never", "Your own sections after what a tool is never used for (clause 4)"),
   slot(P, "5 Six commitments", "slot.after-commitments", "Your own sections after the six commitments (clause 5)"),
   slot(P, "Appendix A", "slot.after-document", "Your own sections after the questions, before the documents shelf"),
+  spot(P, "Title block", "spot.title", "Picture between the document heading and its facts (wide screens only)", "pugs-calm"),
+  spot(P, "1 Position", "spot.position", "Picture beside clause 1, the position (between clauses on a phone)", "robin"),
+  spot(P, "2 How an episode is made", "spot.made", "Picture beside clause 2, how an episode is made (between clauses on a phone)", "bird-branch"),
+  spot(P, "3 The tools", "spot.tools", "Picture beside clause 3, the tools (wide screens only)", "bee"),
+  spot(P, "4 What a tool is never used for", "spot.never", "Picture under the quote beside clause 4, what a tool is never used for", "snail"),
+  spot(P, "5 Six commitments", "spot.commitments", "Picture beside clause 5, the commitments (between clauses on a phone)", "flower"),
+  spot(P, "6 Review of this position", "spot.review", "Picture beside clause 6, review of this position (wide screens only)", "bird-flying"),
 ];
+
+/* Clauses 2 to 5 may be reordered in the admin; the page renumbers them by
+   where they are shown. The title block, Figure 1 and contents list sit
+   above them in the sheet and are not part of the order. */
+export const ORDERABLE: Orderable = ORDER;

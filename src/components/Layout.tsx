@@ -1,3 +1,4 @@
+import { RevealOnce } from "@/components/RevealOnce";
 import { useState, useEffect, useRef } from "react";
 import { Link, Outlet, useLocation, NavLink } from "react-router-dom";
 import { SITE, NAV, LINKS_DEFAULT, FOOTER_GROUPS } from "@/lib/site";
@@ -615,6 +616,7 @@ export function Layout() {
     <InkDefs />
     {/* The editor's align, width and size choices for this page's blocks. */}
     <CmsStyles />
+    <RevealOnce />
     <div className="flex min-h-screen flex-col">
       <a
         href="#main"

@@ -1,4 +1,4 @@
-import { type BlockDef, slot, line, para } from "@/lib/blockdefs";
+import { line, para, slot, spot, type Orderable, type BlockDef } from "@/lib/blockdefs";
 
 const TEAM = "src/pages/Team.tsx";
 const REG = "src/components/teampage/Register.tsx";
@@ -20,5 +20,14 @@ export const CMS: BlockDef[] = [
   para("team", "Search and sharing", "seo.description", "Description under the page title in search results", `${TEAM}: Seo description`),
   slot("team", "Top of the page", "slot.after-faces", "Your own sections after the faces at the top"),
   slot("team", "The people", "slot.after-register", "Your own sections after the team biographies"),
-  slot("team", "Experts", "slot.before-closing", "Your own sections before the closing line"),
+  slot("team", "Experts", "slot.before-closing", "Your own sections after the experts"),
+  spot("team", "The people", "spot.register", "Picture above the 'In their own words' heading", "pug-flower"),
+  spot("team", "Closing", "spot.closing", "Picture above the closing sentence at the foot of the page", "snail"),
 ];
+
+/* Sections the editor may reorder (<PageSections> in src/pages/Team.tsx).
+   The faces at the top and the closing line stay put. */
+export const ORDERABLE: Orderable = {
+  sections: ["Top of the page", "The people", "Adviser", "Experts", "Closing"],
+  pinned: ["Top of the page", "Closing"],
+};

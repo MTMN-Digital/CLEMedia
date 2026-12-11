@@ -1,4 +1,4 @@
-import { list, type BlockDef, para, line, slot } from "@/lib/blockdefs";
+import { spot, list, para, slot, line, type BlockDef, type Orderable } from "@/lib/blockdefs";
 import { STANDING, FACTS, SPELLINGS, ART_LABELS } from "./items";
 
 /* Extra editable blocks for the "media" page, owned by this page's folder.
@@ -68,4 +68,14 @@ export const CMS: BlockDef[] = [
 
   slot("media", "Top of the page", "slot.before-sheet", "Your own sections above the press kit"),
   slot("media", "Press route", "slot.after-sheet", "Your own sections below the press kit"),
+
+  spot("media", "Top of the page", "spot.title-block", "Picture under the page title and its links, at the left of the press kit (wide screens only)", "pug-flower"),
 ];
+
+/* The five groups of the sheet may be reordered (Media.tsx renders them
+   through <PageSections>). The title block is a column beside them and
+   stays put. */
+export const ORDERABLE: Orderable = {
+  sections: ["Top of the page", "Facts", "Spellings and marks", "Art for download", "Appearances", "Press route"],
+  pinned: ["Top of the page"],
+};

@@ -50,7 +50,7 @@ export function ArtSpot({
 
   if (pic) {
     return (
-      <span data-cms-block={k} className={`inline-block overflow-hidden rounded-[var(--radius-md)] ${reveal ? "scroll-rise" : ""} ${className}`} style={{ aspectRatio }}>
+      <span data-cms-block={k} className={`art-spot overflow-hidden rounded-[var(--radius-md)] ${reveal ? "scroll-rise" : ""} ${className}`} style={{ aspectRatio }}>
         <img
           src={sized(pic.url, 640)}
           srcSet={sizedSet(pic.url, [320, 640, 960, 1280])}
@@ -64,7 +64,7 @@ export function ArtSpot({
     );
   }
   return (
-    <span data-cms-block={k} className={`inline-block ${className}`} style={{ aspectRatio }}>
+    <span data-cms-block={k} className={`art-spot ${className}`} style={{ aspectRatio }}>
       <LineArt name={art} className="block h-full w-full" tone={tone} opacity={opacity} drift={drift} reveal={reveal} flip={flip} />
     </span>
   );

@@ -19,6 +19,10 @@ if (/type=(invite|recovery)|error_code=/.test(location.hash) && !location.pathna
   error: location.hash.match(/error_code=([a-z_]+)/)?.[1] ?? null,
 };
 
+// Drawings and blocks may wait hidden for their arrival (see RevealOnce);
+// only once this script runs, so the prerendered page always shows them.
+document.documentElement.dataset.reveal = "on";
+
 const Router = import.meta.env.VITE_ROUTER === "hash" ? HashRouter : BrowserRouter;
 
 const app = (

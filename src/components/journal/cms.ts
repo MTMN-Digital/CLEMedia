@@ -1,4 +1,4 @@
-import { type BlockDef, slot, line, para } from "@/lib/blockdefs";
+import { line, para, slot, spot, type Orderable, type BlockDef } from "@/lib/blockdefs";
 
 /* Extra editable blocks for the "journal" page (Run 3). The four strands are
    categories (Journal section of the admin) and the four rules already have
@@ -21,4 +21,18 @@ export const CMS: BlockDef[] = [
   slot("journal", "Masthead", "slot.after-masthead", "Your own sections after the title and status rows"),
   slot("journal", "The four strands", "slot.after-strands", "Your own sections after the list of strands"),
   slot("journal", "How this journal is run", "slot.after-rules", "Your own sections at the foot of the page, after how the journal is run"),
+
+  spot("journal", "The four strands", "spot.strand-1", "Picture at the right of the first strand", "bee"),
+  spot("journal", "The four strands", "spot.strand-2", "Picture at the right of the second strand", "caterpillar"),
+  spot("journal", "The four strands", "spot.strand-3", "Picture at the right of the third strand", "hen"),
+  spot("journal", "The four strands", "spot.strand-4", "Picture at the right of the fourth strand", "squirrel"),
+  spot("journal", "How this journal is run", "spot.rules", "Picture under why the journal exists, beside the four rules (wide screens only)", "robin"),
 ];
+
+/* The published pieces and the strands may swap (Journal.tsx renders through
+   <PageSections>). The masthead opens the page and the colophon closes it
+   on the list's last rule, so both stay put. */
+export const ORDERABLE: Orderable = {
+  sections: ["Masthead", "Published pieces", "The four strands", "How this journal is run"],
+  pinned: ["Masthead", "How this journal is run"],
+};
