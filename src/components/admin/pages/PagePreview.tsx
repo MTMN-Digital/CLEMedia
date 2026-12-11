@@ -61,7 +61,7 @@ const norm = (s: string) =>
     .toLowerCase();
 
 const STYLE = `
-[data-cms-key],[data-cms-src]{cursor:pointer!important;transition:outline-color .15s ease, background-color .15s ease;outline:2px dashed transparent;outline-offset:4px;border-radius:4px}
+[data-cms-key],[data-cms-src]{pointer-events:auto!important;cursor:pointer!important;transition:outline-color .15s ease, background-color .15s ease;outline:2px dashed transparent;outline-offset:4px;border-radius:4px}
 body[data-cms-hover] [data-cms-key]{outline-color:rgba(36,80,143,.32)}
 body[data-cms-hover] [data-cms-src]{outline:2px dotted rgba(245,177,61,.75)}
 [data-cms-key]:hover{outline:2px solid #24508F!important;background-color:rgba(36,80,143,.06)}
@@ -277,6 +277,9 @@ export function PagePreview({
         }
       }
     }
+    /* Whole cards drawn from another section (an episode slate) say so in
+       their markup, so a click on the picture or synopsis finds it too. */
+    d.querySelectorAll("[data-cms-source]").forEach((el) => el.setAttribute("data-cms-src", el.getAttribute("data-cms-source")!));
     setFound(hits);
   }, []);
 

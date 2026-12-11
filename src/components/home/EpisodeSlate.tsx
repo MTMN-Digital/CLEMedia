@@ -55,6 +55,7 @@ export function EpisodeSlate({ ep }: { ep: Episode }) {
   return (
     <Shell
       {...linkProps}
+      data-cms-source="episodes"
       className="group relative block focus-visible:outline-none"
     >
       {/* The frame. Corner brackets are the viewfinder move, in red so they
