@@ -304,7 +304,7 @@ export default function AppPage() {
               capture={captureHidden ? null : capture}
               stages={stages}
               lead={
-                <div className="grid grid-cols-1 items-center gap-x-16 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.5fr)]">
+                <div className="grid grid-cols-1 items-center gap-x-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)]">
                 <div className="min-w-0">
                   <PupsMark className="h-11 w-11 text-navy lg:h-14 lg:w-14" />
                   {name && (
@@ -323,7 +323,7 @@ export default function AppPage() {
                 </div>
                 {/* Finn and Fia sitting still, filling the half of the
                     screen the descriptor leaves empty on a desktop. */}
-                <div className="hidden w-full max-w-[440px] justify-self-center xl:block">
+                <div className="hidden w-full max-w-[580px] justify-self-start xl:block">
                   <ArtSpot page="app" k="spot.opening" art="pugs-calm" reveal tone={ART} opacity={0.6} className="w-full" />
                 </div>
                 </div>
