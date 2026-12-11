@@ -1,0 +1,40 @@
+/* ─── Path through the page (/story) ─────────────────────────────────────
+   The pencil line's overlay. Before the letter in the DOM and unstacked, so
+   the letter's pictures sit over it. Clipped to the page, never clickable.
+   The overlay is also the line's view timeline: its progress through the
+   screen is what draws the line (keyframes from StoryPath.tsx). */
+.story-path {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  view-timeline: --story-path block;
+}
+.story-path svg { display: block; overflow: visible; }
+
+.story-path__run {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Graphite, not ink: a firm pass and a faint second one beside it. */
+.story-path__line { stroke-width: 1.45; opacity: 0.6; }
+.story-path__ghost { stroke-width: 0.8; opacity: 0.24; }
+
+/* Drawn as you read. Only with scroll timelines and motion allowed; everyone
+   else gets the finished line, still. Reversing on the way back up is fine:
+   it follows the reader, it never moves on its own. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .story-path__run {
+      stroke-dasharray: 1000 1010;
+      stroke-dashoffset: 1001;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --story-path;
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Seo } from "@/components/Seo";
 import { Settle } from "@/components/Settle";
 import { ProductionFlat } from "@/components/ethical-ai/ProductionFlat";
+import { EpisodeSequence } from "@/components/ethical-ai/EpisodeSequence";
 import { TheLineTable } from "@/components/ethical-ai/TheLineTable";
 import { ToolsTable } from "@/components/ethical-ai/ToolsTable";
 import { ForTheChild } from "@/components/ethical-ai/ForTheChild";
@@ -128,75 +129,93 @@ function Question({ id, q, a, open, onToggle }: { open: boolean; onToggle: () =>
   );
 }
 
-/** Figure 1 with its caption and key. Mounted twice, under the title block
- *  at `lg` and inside clause 2 below it; only one is displayed, so a screen
- *  reader meets the figure once. */
+type FigureLabels = { signoff: string; figure: string; person: string; tool: string };
+
+/** Figure 1's caption and key. Under the whole drawing below 1024px, and
+ *  under the pinned drawing in clause 2 from 1024px (EpisodeSequence). */
+function FigureNotes({
+  labels,
+  first,
+  caption,
+  className = "",
+  inFigure = false,
+}: {
+  labels: FigureLabels;
+  first: string;
+  caption: string;
+  className?: string;
+  /** Inside a <figure>: the caption is its figcaption. */
+  inFigure?: boolean;
+}) {
+  const Cap = inFigure ? "figcaption" : "p";
+  const hasCaption = labels.figure || first || caption;
+  const hasKey = labels.person || labels.tool || labels.signoff;
+  if (!hasCaption && !hasKey) return null;
+  return (
+    <div className={`flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-10 ${className}`}>
+      {hasCaption && (
+        <Cap className="min-w-0 max-w-[72ch] text-[15px] leading-[1.6] text-body lg:flex-1">
+          {labels.figure && (
+            <span data-cms-block="figure.label" className="mr-2 font-mono text-[14px] uppercase tracking-[0.14em] text-red-deep">
+              {labels.figure}
+            </span>
+          )}
+          {first && <span data-cms-block="line.heading">{first}</span>}
+          {first && caption ? " " : ""}
+          {caption && <span data-cms-block="figure.caption">{caption}</span>}
+        </Cap>
+      )}
+      {hasKey && (
+        <ul
+          className="flex min-w-0 flex-wrap gap-x-6 gap-y-2.5 font-mono text-[14px] uppercase tracking-[0.14em] text-body lg:max-w-[50%] lg:shrink-0 lg:justify-end"
+          aria-label="Key to Figure 1"
+        >
+          {labels.person && (
+            <li data-cms-block="key.person" className="flex items-center gap-2.5">
+              <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full border-[1.5px] border-rule bg-raised" />
+              {labels.person}
+            </li>
+          )}
+          {labels.tool && (
+            <li data-cms-block="key.tool" className="flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className="h-3.5 w-3.5 rounded-[3px] border-[1.5px] border-rule bg-[color-mix(in_srgb,var(--color-sage)_46%,var(--color-raised))]"
+              />
+              {labels.tool}
+            </li>
+          )}
+          {labels.signoff && (
+            <li data-cms-block="key.signoff" className="flex items-center gap-2.5">
+              <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full bg-raised ring-2 ring-red/70" />
+              {labels.signoff}
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Figure 1 whole, with its caption and key: clause 2 under 1024px. From
+ *  1024px the figure is drawn a step at a time by EpisodeSequence instead. */
 function FigureOne({
   labels,
   first,
   caption,
-  captionFirst = false,
   className = "",
 }: {
-  labels: { signoff: string; figure: string; person: string; tool: string };
-  first: string;
-  caption: string;
-  /** On a phone the drawing is 358px wide and reads as a scratch, so the
-   *  caption leads and carries the argument in words (plan, section 6). */
-  captionFirst?: boolean;
   className?: string;
+  caption: string;
+  labels: FigureLabels;
+  first: string;
 }) {
-  const hidden = useSectionHidden("ethical-ai", "Figure 1");
-  if (hidden) return null;
-  const hasCaption = labels.figure || first || caption;
-  const hasKey = labels.person || labels.tool || labels.signoff;
+  /* On a phone the drawing is 358px wide and reads as a scratch, so the
+     caption leads and carries the argument in words (plan, section 6). */
   return (
     <figure className={`flex flex-col ${className}`}>
-      <ProductionFlat className={captionFirst ? "order-2 mt-5" : ""} />
-      {(hasCaption || hasKey) && (
-        <div className={`flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-10 ${captionFirst ? "order-1" : "mt-5"}`}>
-          {hasCaption && (
-            <figcaption className="min-w-0 max-w-[72ch] text-[15px] leading-[1.6] text-body lg:flex-1">
-              {labels.figure && (
-                <span data-cms-block="figure.label" className="mr-2 font-mono text-[14px] uppercase tracking-[0.14em] text-red-deep">
-                  {labels.figure}
-                </span>
-              )}
-              {first && <span data-cms-block="line.heading">{first}</span>}
-              {first && caption ? " " : ""}
-              {caption && <span data-cms-block="figure.caption">{caption}</span>}
-            </figcaption>
-          )}
-          {hasKey && (
-            <ul
-              className="flex min-w-0 flex-wrap gap-x-6 gap-y-2.5 font-mono text-[14px] uppercase tracking-[0.14em] text-body lg:max-w-[50%] lg:shrink-0 lg:justify-end"
-              aria-label="Key to Figure 1"
-            >
-              {labels.person && (
-                <li data-cms-block="key.person" className="flex items-center gap-2.5">
-                  <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full border-[1.5px] border-rule bg-raised" />
-                  {labels.person}
-                </li>
-              )}
-              {labels.tool && (
-                <li data-cms-block="key.tool" className="flex items-center gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className="h-3.5 w-3.5 rounded-[3px] border-[1.5px] border-rule bg-[color-mix(in_srgb,var(--color-sage)_46%,var(--color-raised))]"
-                  />
-                  {labels.tool}
-                </li>
-              )}
-              {labels.signoff && (
-                <li data-cms-block="key.signoff" className="flex items-center gap-2.5">
-                  <span aria-hidden="true" className="h-3.5 w-3.5 rounded-full bg-raised ring-2 ring-red/70" />
-                  {labels.signoff}
-                </li>
-              )}
-            </ul>
-          )}
-        </div>
-      )}
+      <ProductionFlat className="order-2 mt-5" />
+      <FigureNotes labels={labels} first={first} caption={caption} className="order-1" inFigure />
     </figure>
   );
 }
@@ -268,6 +287,10 @@ export default function EthicalAi() {
   const num = (section: string) => String(shownOrder.indexOf(section) + 1);
   const [n1, n2, n3, n4, n5, n6] = CLAUSE_SECTIONS.map(num);
   const phases = subClauses(useList("ethical-ai", "phases.items", PHASE_ITEMS), toolsMark, phaseWord, n2);
+  /* The return and the reviews follow the numbered phases: 2.6 and 2.7 with
+     the five phases, and still in step if the editor's list is shorter. */
+  const phaseCount = phases.filter((p) => p.kind !== "tool").length;
+  const hideFigure = useSectionHidden("ethical-ai", "Figure 1");
   const forItems = useList("ethical-ai", "for.items", FOR_ITEMS);
   const refusals = useList("ethical-ai", "refusals.items", REFUSAL_ITEMS);
   const commitments = useList("ethical-ai", "commitments.items", COMMITMENT_ITEMS);
@@ -368,14 +391,9 @@ export default function EthicalAi() {
                   </div>
                 )}
 
-                {/* ── Figure 1, across the full sheet at `lg`. Under `lg` it
-                    mounts inside clause 2 instead. ── */}
-                <FigureOne
-                  labels={figureLabels}
-                  first={figureFirst}
-                  caption={figureCaption}
-                  className="mt-10 hidden border-t-[1.5px] border-rule pt-8 lg:block"
-                />
+                {/* Figure 1 used to run across the sheet here at `lg`. It is
+                    drawn in clause 2 now, a step at a time beside the steps
+                    it shows (EpisodeSequence). */}
 
                 <div className="-mx-5 sm:-mx-8">
                   <CmsSlot page="ethical-ai" k="slot.after-title" />
@@ -424,60 +442,75 @@ export default function EthicalAi() {
                           id: "2 How an episode is made",
                           node: (
                             <>
-                              {/* 2 How an episode is made. */}
+                              {/* 2 How an episode is made: the head, then the steps
+                                  as a sequence under Figure 1 (EpisodeSequence),
+                                  then what the reviews are for. The clause's own
+                                  frame, rather than Clause, because at xl it
+                                  spans the margin column too (eps.css). */}
                               {!hide2 && (
-                                <Clause id="made" n={n2} title={h2} titleKey="clause.2.heading">
-                                  {madeLead && <p data-cms-block="made.lead">{madeLead}</p>}
-                                  <FigureOne labels={figureLabels} first={figureFirst} caption={figureCaption} captionFirst className="!mt-6 lg:hidden" />
-                                  <div className="!mt-8 space-y-7">
-                                    {phases.map((s, i) => (
-                                      <SubClause
-                                        key={i}
-                                        block="phases.items"
-                                        n={s.n}
-                                        title={`${s.title}${s.suffix}`}
-                                        className={s.kind === "gate" ? "pos-hold" : ""}
-                                      >
-                                        <p className="!mt-1 text-[15px] font-semibold leading-[1.5] text-ink">{s.who}</p>
-                                        <p>{s.body}</p>
-                                      </SubClause>
-                                    ))}
-
-                                    {(returnTitle || returnBody) && (
-                                    <SubClause n={`${n2}.6`} title={returnTitle} titleKey="return.title">
-                                      {returnBody && (
-                                        <div className="flex gap-4">
-                                          <span aria-hidden="true" className="mt-3 h-0 w-8 shrink-0 border-t-2 border-dashed border-red" />
-                                          <p data-cms-block="return.body" className="min-w-0">{returnBody}</p>
+                                <section id="made" aria-labelledby={h2 ? "made-h" : undefined} className="eps-clause scroll-mt-28 pt-9 sm:pt-11">
+                                  <div className="eps-clause__grid">
+                                    <div className="eps-clause__head grid gap-x-5 sm:grid-cols-[2rem_minmax(0,1fr)]">
+                                      <p aria-hidden="true" className="tnum hidden font-mono text-[14px] leading-[2.4] text-muted sm:block">
+                                        {n2}
+                                      </p>
+                                      <div className="min-w-0">
+                                        {h2 && (
+                                          <h2 id="made-h" data-cms-block="clause.2.heading" className="t-h3 font-sans font-bold tracking-[-0.01em]">
+                                            <span aria-hidden="true" className="tnum mr-2 font-mono text-[14px] font-normal tracking-normal text-muted sm:hidden">
+                                              {n2}
+                                            </span>
+                                            {h2}
+                                          </h2>
+                                        )}
+                                        <div className={`t-body ${h2 ? "mt-4" : ""} space-y-4 text-body`}>
+                                          {madeLead && <p data-cms-block="made.lead">{madeLead}</p>}
+                                          {!hideFigure && (
+                                            <FigureOne labels={figureLabels} first={figureFirst} caption={figureCaption} className="!mt-6 lg:hidden" />
+                                          )}
                                         </div>
-                                      )}
-                                    </SubClause>
-                                    )}
+                                      </div>
+                                    </div>
+
+                                    <EpisodeSequence
+                                      className="eps-clause__seq"
+                                      steps={phases}
+                                      figure={!hideFigure}
+                                      notes={<FigureNotes labels={figureLabels} first={figureFirst} caption={figureCaption} />}
+                                      returnStep={
+                                        returnTitle || returnBody
+                                          ? { n: `${n2}.${phaseCount + 1}`, title: returnTitle, body: returnBody, titleKey: "return.title", bodyKey: "return.body" }
+                                          : null
+                                      }
+                                    />
 
                                     {(reviewsTitle || reviewsLine || teamLink || forItems.length > 0) && (
-                                    <SubClause n={`${n2}.7`} title={reviewsTitle} titleKey="reviews.title">
-                                      <ForTheChild />
-                                      {(reviewsLine || teamLink) && (
-                                        <p className="!mt-5">
-                                          {reviewsLine && <span data-cms-block="reviews.line">{reviewsLine}</span>}
-                                          {reviewsLine && teamLink ? " " : ""}
-                                          {teamLink && (
-                                            <TextLink to="/team">
-                                              <span data-cms-block="team.link">{teamLink}</span>
-                                              <IconArrow size={15} />
-                                            </TextLink>
-                                          )}
-                                        </p>
-                                      )}
-                                    </SubClause>
+                                      <div className="eps-clause__rest grid gap-x-5 sm:grid-cols-[2rem_minmax(0,1fr)]">
+                                        <div className="min-w-0 sm:col-start-2">
+                                          <SubClause n={`${n2}.${phaseCount + 2}`} title={reviewsTitle} titleKey="reviews.title" className="mt-2">
+                                            <ForTheChild />
+                                            {(reviewsLine || teamLink) && (
+                                              <p className="!mt-5">
+                                                {reviewsLine && <span data-cms-block="reviews.line">{reviewsLine}</span>}
+                                                {reviewsLine && teamLink ? " " : ""}
+                                                {teamLink && (
+                                                  <TextLink to="/team">
+                                                    <span data-cms-block="team.link">{teamLink}</span>
+                                                    <IconArrow size={15} />
+                                                  </TextLink>
+                                                )}
+                                              </p>
+                                            )}
+                                          </SubClause>
+                                        </div>
+                                      </div>
                                     )}
+
+                                    <div className="eps-clause__art scroll-rise">
+                                      <ArtSpot page="ethical-ai" k="spot.made" art="bird-branch" reveal tone="var(--color-muted)" opacity={0.5} className="w-36 xl:w-56" />
+                                    </div>
                                   </div>
-                                </Clause>
-                              )}
-                              {!hide2 && (
-                                <Margin>
-                                  <ArtSpot page="ethical-ai" k="spot.made" art="bird-branch" reveal tone="var(--color-muted)" opacity={0.5} className="w-36 xl:w-56" />
-                                </Margin>
+                                </section>
                               )}
                               <div className="-mx-5 sm:-mx-8">
                                 <CmsSlot page="ethical-ai" k="slot.after-made" />

@@ -18,6 +18,7 @@ import { CmsSlot } from "@/components/CmsSlot";
 import { ArtSpot } from "@/components/ArtSpot";
 import { PageSections } from "@/components/PageSections";
 import { COPY } from "@/components/story/copy";
+import { StoryPath } from "@/components/story/StoryPath";
 
 /* ============================================================================
    The founder's story: a letter, signed.
@@ -71,6 +72,10 @@ import { COPY } from "@/components/story/copy";
    client found them hard to follow. */
 /* Every block after the opening sits on the letter's one centred column. */
 const GRID = "grid mx-auto w-full max-w-[52rem]";
+/* The letter's own blocks. Between 768 and 1023 the page margin is 32px, too
+   narrow for the pencil line beside the letter (StoryPath), so the letter
+   gives the right margin 40px more there. */
+const LETTER = `${GRID} md:max-lg:pr-10`;
 /* Running text: one column, centred. `flow-root` keeps a float inside its
    own block so it never hangs into the next one. */
 const PROSE = "flow-root break-words t-lead text-body [&>p]:mb-6 [&>p:last-child]:mb-0";
@@ -235,6 +240,10 @@ export function Story() {
         path="/story"
       />
 
+      {/* The pencil line down the letter's margin, drawn as it is read
+          (components/story/StoryPath.tsx). It wraps every section so it can
+          follow the letter through any order the editor saves. */}
+      <StoryPath>
       <PageSections
         page="story"
         sections={[
@@ -246,7 +255,7 @@ export function Story() {
                 {/* ═══ THE LETTER, from the opening to the characters. One section, one
                     surface. ═══ */}
                 {part1 && (
-                  <Section labelledBy={heroTitle ? "story-h" : undefined} pad={["normal", "tight"]} className="relative isolate overflow-hidden">
+                  <Section labelledBy={heroTitle ? "story-h" : undefined} pad={["normal", "tight"]} className="path-part relative isolate overflow-hidden">
                     {/* The garden in the margins of the letter, design round 1
                         (2026-12-10): three of the show's own drawings at backdrop
                         strength, out in the paper either side of the reading column. */}
@@ -298,10 +307,10 @@ export function Story() {
                 column on a desktop, a little more on a phone, the text always
                 wrapping round it. */}
             {moveOne && (
-              <Settle className={`${GRID} ${showTitle || showMasthead ? "mt-12 lg:mt-16" : ""}`}>
-                <div className={`${PROSE} letter-dropcap`}>
+              <Settle className={`${LETTER} ${showTitle || showMasthead ? "mt-12 lg:mt-16" : ""}`}>
+                <div data-path="col" className={`${PROSE} letter-dropcap`}>
                   {showPortrait && (
-                    <figure data-cms-block="hero.image" className="relative float-right mb-5 ml-5 mt-1.5 w-[40%] rotate-[1.2deg] sm:ml-8 sm:w-[34%]">
+                    <figure data-cms-block="hero.image" data-path="pic" className="relative float-right mb-5 ml-5 mt-1.5 w-[40%] rotate-[1.2deg] sm:ml-8 sm:w-[34%]">
                       <div className="letter-print bg-paper-2">
                         <DrawnBox v={1} />
                         <Figure rounded="rounded-none"
@@ -325,10 +334,10 @@ export function Story() {
                 the letter so the next paragraphs wrap round it. Centre 45 per
                 cent keeps both pugs on the grass in frame. */}
             {moveTwo && (
-              <Settle className={`${GRID} mt-6`}>
-                <div className={PROSE}>
+              <Settle className={`${LETTER} mt-6`}>
+                <div data-path="col" className={PROSE}>
                   {showGarden && (
-                    <figure className="mb-6 sm:float-left sm:mb-4 sm:mr-8 sm:w-[54%]">
+                    <figure data-path="pic" className="mb-6 sm:float-left sm:mb-4 sm:mr-8 sm:w-[54%]">
                       {!gardenImageHidden && (
                         <div className="letter-print" data-cms-block="garden.image">
                           <DrawnBox v={0} />
@@ -355,12 +364,12 @@ export function Story() {
                 characters stands beside the paragraph that names Finn and Fia,
                 floated so the text wraps round it. */}
             {moveThree && (
-              <Settle className={`${GRID} mt-6`}>
-                <div className={PROSE}>
+              <Settle className={`${LETTER} mt-6`}>
+                <div data-path="col" className={PROSE}>
                   {showPeople && <p data-cms-block="letter.people">{letterPeople}</p>}
                   {build.slice(0, 1).map((p, i) => <p key={i} data-cms-block="letter.build"><WithCite text={p} /></p>)}
                   {showCharacters && (
-                    <figure className="mb-6 sm:float-right sm:mb-4 sm:ml-8 sm:w-[44%]">
+                    <figure data-path="pic" className="mb-6 sm:float-right sm:mb-4 sm:ml-8 sm:w-[44%]">
                       {!charactersImageHidden && (
                         <div className="letter-print" data-cms-block="characters.image">
                           <DrawnBox v={1} />
@@ -396,18 +405,18 @@ export function Story() {
                 {/* ═══ THE LETTER, continued: how it reaches you, the signature. Same
                     surface, same columns. ═══ */}
                 {part2 && (
-                  <Section as="div" pad={["tight", "normal"]} className="relative isolate overflow-hidden">
+                  <Section as="div" pad={["tight", "normal"]} className="path-part relative isolate overflow-hidden">
                     <Container width="wide">
                       {/* MOVEMENT FOUR. The two routes out sit in the measure as an
                           inline list, and the last paragraph carries the one invitation
                           in his own words, followed by its link. */}
                       {moveFour && (
-                        <Settle className={`${GRID} relative`}>
+                        <Settle className={`${LETTER} relative`}>
                           {/* A bee drawn in the right margin beside the one run of the
                               letter with no picture in it. Wide screens only: under xl
                               the margin is too narrow to hold it clear of the text. */}
                           <ArtSpot page="story" k="spot.reach" art="bee" tone="var(--color-muted)" opacity={0.5} reveal className="absolute left-full top-4 ml-12 w-40 max-xl:hidden xl:block 2xl:w-48" />
-                          <div className={PROSE}>
+                          <div data-path="col" className={PROSE}>
                             {reach.map((p, i) => <p key={i} data-cms-block="letter.reach">{p}</p>)}
                             {(showShowLink || showAppLink) && (
                               <ul className="flex flex-wrap gap-x-10 gap-y-3 pt-1 [&:not(:last-child)]:mb-3">
@@ -439,10 +448,10 @@ export function Story() {
                       )}
                       {/* THE SIGNATURE. A short rule, a typeset name, a mono line. */}
                       {showSign && (
-                        <Settle className={`${GRID} ${moveFour ? "mt-14" : ""}`}>
+                        <Settle className={`${LETTER} ${moveFour ? "mt-14" : ""}`}>
                           {/* The name on the left, the two pugs drawn on the right: the
                               sign-off fills the line rather than hugging one edge. */}
-                          <div className="flex items-end justify-between gap-6 sm:gap-10">
+                          <div data-path="sign" className="flex items-end justify-between gap-6 sm:gap-10">
                             <div className="min-w-0">
                               <DrawnRule v={1} className="max-w-[10rem]" />
                               {/* A <p>, not an h2 (a heading here would be out of order), so
@@ -536,6 +545,7 @@ export function Story() {
           },
         ]}
       />
+      </StoryPath>
     </>
   );
 }
