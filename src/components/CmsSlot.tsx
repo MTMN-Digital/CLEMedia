@@ -6,7 +6,7 @@ import { sized, sizedSet } from "@/lib/img";
 
 /* ============================================================================
    A spot where the editor adds their own sections from the admin: words, a
-   picture, a picture beside words, or a gallery. Registered on each page with
+   picture, a picture beside words, words wrapped round a picture, or a gallery. Registered on each page with
    slot() in that page's cms.ts and placed between the page's own sections:
 
      <CmsSlot page="home" k="slot.after-hero" />
@@ -19,13 +19,15 @@ import { sized, sizedSet } from "@/lib/img";
 type Item = Record<string, string>;
 const NONE: Item[] = [];
 
-function Words({ heading, body }: { heading?: string; body?: string }) {
+function Words({ heading, body, wrap = false }: { wrap?: boolean; heading?: string; body?: string }) {
+  /* Wrapping round a picture, a paragraph must not keep its own measure,
+     or it would end short of the picture and leave a gap beside it. */
   return (
     <>
       {heading && <h2 className="t-h2 font-display text-ink">{heading}</h2>}
       {body &&
         splitParagraphs(body).map((p, i) => (
-          <p key={i} className={`t-body max-w-[62ch] text-body ${heading || i ? "mt-5" : ""}`}>
+          <p key={i} className={`t-body ${wrap ? "" : "max-w-[62ch]"} text-body ${heading || i ? "mt-5" : ""}`}>
             {p}
           </p>
         ))}
@@ -83,6 +85,22 @@ function Part({ it }: { it: Item }) {
           <div className="scroll-rise min-w-0 break-words">
             <Words heading={it.heading} body={it.body} />
           </div>
+        </div>
+      </Container>
+    );
+  }
+  if ((type === "wrap-left" || type === "wrap-right") && it.image) {
+    /* The picture sits inside the writing and the lines run round it. On a
+       phone there is no room beside it, so it stacks above the words. */
+    const side = type === "wrap-left" ? "sm:float-left sm:mr-8" : "sm:float-right sm:ml-8";
+    return (
+      <Container width="text">
+        <div className="scroll-rise flow-root min-w-0 break-words">
+          <figure className={`mb-6 sm:mb-4 sm:mt-1.5 sm:w-[46%] ${side}`}>
+            <Picture url={it.image} alt={it.alt ?? ""} fit="third" />
+            <Caption text={it.caption} />
+          </figure>
+          <Words heading={it.heading} body={it.body} wrap />
         </div>
       </Container>
     );
