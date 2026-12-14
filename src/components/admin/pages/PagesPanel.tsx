@@ -17,9 +17,11 @@ import {
   ImageUpload,
   SaveBar,
 } from "@/components/admin/kit";
-import { type LiveText, type PreviewSource, type Fit, type PreviewTarget, PagePreview } from "./PagePreview";
-import { getSetting, useLoad, type ContentBlock, listBlocks, type Result, listRows, resetBlock, IMAGE_RULES, saveBlock } from "@/lib/admin";
+import { type InlineText, type LiveText, PagePreview, type PreviewTarget, type PreviewSource, type Fit } from "./PagePreview";
+import { listRows, updateRow, IMAGE_RULES, type ContentBlock, resetBlock, type Result, listBlocks, getSetting, saveBlock, type Category, insertRow, useLoad } from "@/lib/admin";
 import { TEAM, ADVISORS } from "@/components/team/people";
+import { resolveStrands } from "@/components/journal/data";
+import { partnerWebsite, PARTNERS_KEY } from "@/components/home/cms";
 import { EPISODES } from "@/lib/episodes";
 import { LINKS_DEFAULT, COMPANY_DEFAULT } from "@/lib/site";
 import {
@@ -152,6 +154,9 @@ function loadSources() {
 
 type Draft = string | ImageValue | ListItem[] | null;
 type Loaded = { rows: Record<string, ContentBlock>; defaults: Record<string, string> };
+type StrandField = "description" | "name";
+const STRAND_FIELDS = ["name", "description"] as const;
+const strandKey = (slug: string, field: StrandField) => `strand.${slug}.${field}`;
 
 function liveValue(def: BlockDef, row: ContentBlock | undefined, defaults: Record<string, string>): Draft {
   if (def.kind === "image") return row ? { url: row.value.url ?? "", alt: row.value.alt ?? "" } : null;
@@ -233,6 +238,15 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
   /* Section order as dragged, before "Save order". Null: as saved. */
   const [orderDraft, setOrderDraft] = useState<string[] | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const categories = useLoad(async (): Promise<Result<Category[]>> => (
+    page === "journal" ? listRows("categories", { order: [{ column: "sort_order" }, { column: "name" }] }) : { data: [], error: null }
+  ), [page]);
+  const [savedStrands, setSavedStrands] = useState<Category[]>([]);
+  const [strandDrafts, setStrandDrafts] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (categories.data) setSavedStrands(categories.data);
+  }, [categories.data]);
 
   useEffect(() => {
     if (!loaded.data) return;
@@ -260,7 +274,13 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
   const fieldError = (def: BlockDef): string | null => {
     if (!isDirty(def) || isRemoval(def) || hiddenOf(def)) return null;
     const d = draftOf(def);
-    if (def.kind === "list") return blockValueError(def, (d as ListItem[] | null) ?? []);
+    if (def.kind === "list") {
+      const items = (d as ListItem[] | null) ?? [];
+      const error = blockValueError(def, items);
+      if (error || page !== "home" || def.key !== PARTNERS_KEY) return error;
+      const invalid = items.findIndex(({ href }) => !partnerWebsite(href ?? ""));
+      return invalid < 0 ? null : `Partner ${invalid + 1} needs a full website address starting with https:// or http://.`;
+    }
     return blockValueError(def, def.kind === "image" ? (d as ImageValue | null) ?? { url: "", alt: "" } : String(d ?? ""), defaults[def.key]);
   };
   const forget = (key: string) => {
@@ -274,16 +294,28 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
   };
 
   const dirtyDefs = blocks.filter(isDirty);
+  const strands = useMemo(() => page === "journal" && categories.data ? resolveStrands(savedStrands) : [], [page, categories.data, savedStrands]);
+  const strandEdits = strands.map((strand) => {
+    const values: Partial<Pick<Category, StrandField>> = {};
+    for (const field of STRAND_FIELDS) {
+      const current = field === "name" ? strand.name : strand.blurb;
+      const draft = strandDrafts[strandKey(strand.slug, field)]?.trim();
+      if (draft !== undefined && draft !== current) values[field] = draft;
+    }
+    return { strand, values };
+  }).filter(({ values }) => Object.keys(values).length > 0);
+  const dirtyCount = dirtyDefs.length + strandEdits.reduce((n, edit) => n + Object.keys(edit.values).length, 0);
 
   /* The visual side: what each block looks like on the page right now. */
   /* ?block=<key> opens that block, e.g. when a header link clicked on another page sends you here. */
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [selected, setSelected] = useState<string | null>(() => params.get("block"));
+  const [pickedInline, setPickedInline] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const targets = useMemo<PreviewTarget[]>(
     () =>
-      blocks.map((def) => {
+      [...blocks.map((def): PreviewTarget => {
         const v = liveValue(def, rows[def.key], defaults);
         if (def.kind === "image") {
           const a = def.asset ? ASSETS[def.asset] : null;
@@ -296,9 +328,14 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
         }
         const text = String(v ?? "");
         const paras = text.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
-        return { key: def.key, kind: "text", texts: [text, ...paras], srcs: [] };
-      }),
-    [blocks, rows, defaults],
+        return { key: def.key, kind: "text", texts: [text, ...paras], srcs: [], split: def.multi };
+      }), ...strands.flatMap((strand): PreviewTarget[] => STRAND_FIELDS.map((field) => ({
+        key: strandKey(strand.slug, field),
+        kind: "text",
+        texts: [],
+        srcs: [],
+      })))],
+    [blocks, rows, defaults, strands],
   );
   const [source, setSource] = useState<string | null>(null);
   const pick = (key: string) => {
@@ -312,9 +349,16 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
       }
     }
     setSource(null);
+    setPickedInline(false);
+    setSelected(key);
+  };
+  const pickInline = (key: string) => {
+    setSource(null);
+    setPickedInline(true);
     setSelected(key);
   };
   const pickSource = (id: string) => {
+    setPickedInline(false);
     setSelected(null);
     setSource(id);
   };
@@ -379,10 +423,27 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
     setBusyKey(null);
   }
 
+  async function writeStrand({ strand, values }: (typeof strandEdits)[number]): Promise<Result<Category>> {
+    if (strand.id) return updateRow("categories", strand.id, values);
+    const inserted = await insertRow("categories", {
+      slug: strand.slug,
+      sort_order: Math.max(0, ...savedStrands.map((row) => row.sort_order)) + 1,
+      name: strand.name,
+      description: strand.blurb,
+      ...values,
+    });
+    if (!inserted.error) return inserted;
+    const concurrent = await listRows("categories", { eq: { slug: strand.slug }, limit: 1 });
+    const existing = concurrent.data?.[0];
+    return existing ? updateRow("categories", existing.id, values) : inserted;
+  }
+
   async function saveAll() {
-    if (dirtyDefs.length === 0) return;
+    if (dirtyCount === 0 || save.saving || busyKey !== null) return;
     const bad = dirtyDefs.find((def) => fieldError(def));
     if (bad) return save.fail(`"${bad.label}" cannot be saved yet. ${fieldError(bad)}`);
+    const nameless = strandEdits.find(({ values }) => values.name === "");
+    if (nameless) return save.fail(`"${nameless.strand.name}" needs a strand name.`);
     const removals = dirtyDefs.filter(isRemoval);
     if (removals.length) {
       const ok = await confirm({
@@ -393,13 +454,32 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
       if (!ok) return;
     }
     await save.run(async () => {
-      setTimeout(() => setReloadKey((k) => k + 1), 600);
       let n = 0;
+      const refresh = () => {
+        if (n > 0) setReloadKey((k) => k + 1);
+      };
+      const failure = (error: string) => {
+        refresh();
+        return { error: n ? `${n} of your changes saved, then something went wrong. ${error}` : error };
+      };
       for (const def of dirtyDefs) {
         const r = isRemoval(def) ? await removeBlock(def) : await writeBlock(def);
-        if (typeof r !== "string") return { error: n ? `${n} of your changes saved, then something went wrong. ${r.error}` : r.error };
+        if (typeof r !== "string") return failure(r.error);
         n++;
       }
+      for (const edit of strandEdits) {
+        const r = await writeStrand(edit);
+        if (r.error !== null) return failure(r.error);
+        const row = r.data;
+        setSavedStrands((current) => [...current.filter((strand) => strand.id !== row.id), row]);
+        setStrandDrafts((drafts) => {
+          const next = { ...drafts };
+          for (const field of STRAND_FIELDS) delete next[strandKey(row.slug, field)];
+          return next;
+        });
+        n += Object.keys(edit.values).length;
+      }
+      refresh();
       return `Saved ${n} ${n === 1 ? "change" : "changes"}`;
     });
   }
@@ -488,6 +568,7 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
 
   /* What the preview shows before saving: unsaved wording and every look choice. */
   const liveTexts: Record<string, LiveText> = {};
+  const inlineText: Record<string, InlineText> = {};
   const lookValues: Record<string, BlockValue> = {};
   for (const def of blocks) {
     if (def.kind === "image") {
@@ -498,13 +579,28 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
     }
     if (!isText(def)) continue;
     const d = String(draftOf(def) ?? "");
-    if (!same(draftOf(def), live(def)) && d.trim()) liveTexts[def.key] = { text: d, multi: def.kind === "paragraph" };
+    if (!same(draftOf(def), live(def))) liveTexts[def.key] = { text: d, multi: def.kind === "paragraph" };
+    if (loaded.data && !hiddenOf(def)) inlineText[def.key] = { text: d, kind: def.kind === "line" ? "line" : "paragraph", label: def.label };
     lookValues[def.key] = { ...lookOf(def), text: d };
   }
+  for (const strand of strands) {
+    for (const field of STRAND_FIELDS) {
+      const key = strandKey(strand.slug, field);
+      const current = field === "name" ? strand.name : strand.blurb;
+      const text = strandDrafts[key] ?? current;
+      inlineText[key] = { text, kind: field === "name" ? "line" : "paragraph", label: `${strand.name} ${field}` };
+      if (text !== current) liveTexts[key] = { text, multi: false };
+    }
+  }
+  const updateInline = (key: string, text: string) => {
+    if (key.startsWith("strand.")) setStrandDrafts((drafts) => ({ ...drafts, [key]: text }));
+    else setDraft(key, text);
+  };
 
   const changed = Object.keys(rows).filter((k) => blocks.some((b) => b.key === k)).length;
   const sel = selected ? blocks.find((b) => b.key === selected) ?? null : null;
   const src = source ? SOURCES[source] : null;
+  const selectedStrand = pickedInline ? strands.find(({ slug }) => STRAND_FIELDS.some((field) => strandKey(slug, field) === selected)) : undefined;
 
   const card = (def: BlockDef) => (
     <div key={def.key} id={`blk-${def.key}`} className="pg-block-wrap">
@@ -517,6 +613,7 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
         dirty={isDirty(def)}
         removal={isRemoval(def)}
         error={fieldError(def)}
+        inline={pickedInline}
         busy={busyKey === def.key}
         saving={save.saving}
         onChange={(v) => setDraft(def.key, v)}
@@ -551,6 +648,12 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
             <AdminButton variant="quiet" onClick={loaded.reload}>Try again</AdminButton>
           </div>
         )}
+        {categories.error && (
+          <div className="adm-stack mb-3">
+            <Notice tone="error">Could not load Journal strands. {categories.error}</Notice>
+            <AdminButton variant="quiet" onClick={categories.reload}>Try again</AdminButton>
+          </div>
+        )}
         <PagePreview
           path={pageDef.path}
           targets={targets}
@@ -558,6 +661,10 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
           selected={selected}
           onPick={pick}
           onPickSource={pickSource}
+          inlineText={inlineText}
+          onInlinePick={pickInline}
+          onInlineChange={updateInline}
+          saving={save.saving || busyKey !== null}
           reloadKey={reloadKey}
           page={page}
           live={liveTexts}
@@ -592,14 +699,32 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
               <button type="button" className="adm-linkbtn" onClick={() => setSource(null)}>Back</button>
             </div>
           )}
-          {loaded.data && !sel && !src && (
+          {selectedStrand && (
+            <div className="pg-src">
+              <h2>Journal strand</h2>
+              <p>Edit the strand here or in the preview, then select Save changes.</p>
+              <TextInput
+                label="Strand name"
+                value={inlineText[strandKey(selectedStrand.slug, "name")].text}
+                onChange={(value) => updateInline(strandKey(selectedStrand.slug, "name"), value)}
+              />
+              <TextArea
+                label="Strand description"
+                value={inlineText[strandKey(selectedStrand.slug, "description")].text}
+                onChange={(value) => updateInline(strandKey(selectedStrand.slug, "description"), value)}
+                rows={4}
+              />
+              <Link to="/admin/journal/strands" className="adm-linkbtn">Manage strands</Link>
+            </div>
+          )}
+          {loaded.data && !sel && !src && !pickedInline && (
             <div className="pg-hint">
               <b>
                 <span aria-hidden="true">&larr;</span> Click the page to edit it
               </b>
               <ol>
-                <li>Click any outlined words or photo on the page.</li>
-                <li>Change it here.</li>
+                <li>Click outlined text and type on the page.</li>
+                <li>Click pictures and lists to open their controls here.</li>
                 <li>Press Save changes.</li>
               </ol>
               <span className="pg-hint__note">Dotted outline: it's edited in another section. Click it to see where.</span>
@@ -674,7 +799,7 @@ function PageForm({ pageDef }: { pageDef: PageDef }) {
       </aside>
 
       {loaded.data && (
-        <SaveBar status={save.status} dirty={dirtyDefs.length > 0} onSave={saveAll} saveLabel={dirtyDefs.length > 1 ? `Save ${dirtyDefs.length} changes` : "Save changes"} disabled={dirtyDefs.length === 0} />
+        <SaveBar status={save.status} dirty={dirtyCount > 0} onSave={saveAll} saveLabel={dirtyCount > 1 ? `Save ${dirtyCount} changes` : "Save changes"} disabled={dirtyCount === 0} />
       )}
     </div>
   );
@@ -823,6 +948,7 @@ function BlockCard({
   dirty,
   removal,
   error,
+  inline,
   busy,
   saving,
   onChange,
@@ -848,6 +974,7 @@ function BlockCard({
   dirty: boolean;
   removal: boolean;
   error: string | null;
+  inline: boolean;
   busy: boolean;
   saving: boolean;
   onChange: (v: Draft) => void;
@@ -874,7 +1001,15 @@ function BlockCard({
   const rule = blockLengthRule(def, original);
 
   let field;
-  if (def.kind === "image") {
+  if (inline && isText(def)) {
+    field = (
+      <div className="pg-text">
+        <p className="field-label">{def.label}</p>
+        {def.emphasis && <p className="adm-hint">Put *stars* around the words to highlight.</p>}
+        {error && <p className="adm-error">{error}</p>}
+      </div>
+    );
+  } else if (def.kind === "image") {
     field = (
       <ImageUpload
         label={def.label}

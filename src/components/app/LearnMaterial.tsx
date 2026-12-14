@@ -1,4 +1,3 @@
-import { useRef, useLayoutEffect, useState, useEffect } from "react";
 import { BOOKS_STATEMENT, BOOKS_CREDIT } from "@/lib/books";
 
 /* ============================================================================
@@ -71,35 +70,13 @@ const AWAY: Pic = {
   height: 452,
 };
 
-/* The pages arrive: on viewport entry each rises 10px and fades in, 600ms,
-   70ms apart in reading order, once. The hidden state sits behind `is-armed`,
-   which only JS adds and never under reduced motion, so no JS, crawlers and
-   reduced-motion readers all get finished pages. */
-function usePagesArrive() {
-  const ref = useRef<HTMLUListElement>(null);
-  const [armed, setArmed] = useState(false);
-  const [shown, setShown] = useState(false);
-  useLayoutEffect(() => {
-    const reduced =
-      typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reduced && typeof IntersectionObserver !== "undefined") setArmed(true);
-  }, []);
-  useEffect(() => {
-    if (!armed) return;
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (!e.isIntersecting) return;
-        setShown(true);
-        io.disconnect();
-      },
-      { threshold: 0.25 }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [armed]);
-  return { ref, cls: `sheet-pages ${armed ? "is-armed" : ""} ${shown ? "is-in" : ""}` };
+function SampleLink({ pic }: { pic: Pic }) {
+  return (
+    <a className="sheet-sample-link" href={`${DIR}/${pic.file}@2x.jpg`} target="_blank" rel="noopener noreferrer"
+      aria-label={`Open full-size sample in a new tab. ${pic.alt}`}>
+      <Picture pic={pic} sizes="(min-width: 1024px) 290px, 74vw" />
+    </a>
+  );
 }
 
 export const COVERS_CAPTION = "The three books for episode one.";
@@ -124,9 +101,9 @@ export function LearnMaterial({
   awayCaption: string;
   note: string;
 }) {
-  const pages = usePagesArrive();
   return (
-    <div className="min-w-0">
+    <section className="sheet-materials" aria-labelledby="activity-books-h">
+      <h3 id="activity-books-h" className="t-h3 text-ink">Activity books</h3>
       {/* The three covers. At lg a row of three on one rule, the two landscape
           covers and the portrait one standing at one height. On a phone a
           scroll-snap row at 78% of the viewport, so the titles stay readable. */}
@@ -143,13 +120,11 @@ export function LearnMaterial({
         {booksCredit && <span data-cms-block="learn.credit">{booksCredit}</span>}
       </p>
 
-      {/* Four pages at reading size: three landscape pages, then the portrait
-          page beside its caption. Stacked at full width on a phone, each with
-          its caption under it: a page is read, not browsed. */}
-      <ul ref={pages.ref} className={`${pages.cls} mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2`}>
+      <h3 id="sample-pages-h" className="t-h3 mt-8 text-ink">Sample pages</h3>
+      <ul className="sheet-pages" aria-labelledby="sample-pages-h">
         {PAGES.map((p, i) => (
           <li key={p.file} className="min-w-0">
-            <Picture pic={p} sizes="(min-width: 1024px) 490px, (min-width: 640px) 45vw, 100vw" />
+            <SampleLink pic={p} />
             {captions.length > 0 && (
               <p data-cms-block="learn.captions" className="mt-2.5 font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body">
                 {captions[i]?.caption ?? p.caption}
@@ -157,14 +132,10 @@ export function LearnMaterial({
             )}
           </li>
         ))}
-        {/* The portrait page with its caption under it, like the three
-            above: beside it, an edited caption had a third of a column. */}
-        <li className="flex min-w-0 flex-col gap-4">
-          <div className="w-full sm:w-[62%]">
-            <Picture pic={AWAY} sizes="(min-width: 1024px) 311px, (min-width: 640px) 28vw, 100vw" />
-          </div>
+        <li className="min-w-0">
+          <SampleLink pic={AWAY} />
           {awayCaption && (
-            <p data-cms-block="learn.away_caption" className="t-body max-w-[44ch] text-ink">
+            <p data-cms-block="learn.away_caption" className="mt-2.5 font-mono text-[13px] leading-[1.6] tracking-[0.02em] text-body">
               {awayCaption}
             </p>
           )}
@@ -176,6 +147,6 @@ export function LearnMaterial({
           {note}
         </p>
       )}
-    </div>
+    </section>
   );
 }

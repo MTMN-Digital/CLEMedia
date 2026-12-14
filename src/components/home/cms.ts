@@ -8,6 +8,19 @@ import { STAGES, FINDINGS, ROUTES, FEEDBACK_PANELS, AI_RECORD, BEYOND_CARDS } fr
 const HOME = "src/pages/Home.tsx";
 const DIR = "src/components/home";
 
+export const PARTNERS_KEY = "partners.items";
+
+export function partnerWebsite(value: string): string | null {
+  const address = value.trim();
+  if (!/^https?:\/\/[^\s/$.?#][^\s]*$/i.test(address)) return null;
+  try {
+    const url = new URL(address);
+    return url.hostname && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export const CMS: BlockDef[] = [
   line("home", "Top of the page", "hero.eyebrow", "Small label, top left of the film", `${DIR}/HeroFilm.tsx: p.film-eyebrow`),
   line("home", "Top of the page", "hero.ages", "Age range beside that label", `${DIR}/HeroFilm.tsx: p.film-eyebrow span`),
@@ -17,6 +30,15 @@ export const CMS: BlockDef[] = [
   line("home", "Top of the page", "hero.sound_off", "Film button that turns the sound off again", `${DIR}/HeroFilm.tsx: sound button`),
   line("home", "Top of the page", "hero.cc", "Film button that shows the captions", `${DIR}/HeroFilm.tsx: CC button`),
   line("home", "Top of the page", "hero.cta_case", "Third button", `${DIR}/HeroFilm.tsx: third <Button> label`),
+  list(
+    "home", "Top of the page", PARTNERS_KEY, "Partners", `${HOME}: partner logos below the opening film`, "partner",
+    [
+      { name: "image", label: "Partner logo", kind: "image" },
+      { name: "alt", label: "Partner name", kind: "line" },
+      { name: "href", label: "Partner website address", kind: "line" },
+    ],
+    [], { min: 0, required: false },
+  ),
 
   list(
     "home", "How an episode works", "model.stages", "The three stages beside the drawing: Watch, Play, Learn",

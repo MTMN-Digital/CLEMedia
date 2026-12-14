@@ -80,8 +80,8 @@ export const CMS: BlockDef[] = [
   slot("app", "What is in it", "slot.after-contents", "Your own sections after what is in the app"),
   slot("app", "What it will not do", "slot.after-walls", "Your own sections after what it will not do"),
 
-  spot("app", "Top of the page", "spot.opening", "Picture beside the app's name and description at the top (wide screens only)", "pugs-calm"),
-  spot("app", "What is in it", "spot.games", "Picture under the list of planned games", "frog-leap"),
+  spot("app", "Top of the page", "spot.opening", "Mindfulness guide beside the meditating pugs", "pugs-calm"),
+  spot("app", "What is in it", "spot.games", "Picture with the list of games and activities", "frog-leap"),
   spot("app", "Who checks it", "spot.check", "Picture beside the sentence about who checks the app", "pugs-feather"),
 ];
 

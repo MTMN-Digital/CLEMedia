@@ -45,7 +45,7 @@ export function Contents({ rows, preparing = "In preparation" }: { rows: Content
         return (
           <li key={row.slug} className="border-b-[1.5px] border-rule py-7 lg:py-9">
             <div className="jr-row">
-              <h2 className="t-h3 text-ink">{row.name}</h2>
+              <h2 data-cms-block={`strand.${row.slug}.name`} className="t-h3 text-ink">{row.name}</h2>
               <span className="leader" aria-hidden="true" />
               {status && (
                 <p data-cms-block={row.count > 0 ? undefined : "strands.preparing"} className="tnum font-mono text-[13px] uppercase tracking-[0.14em] text-muted sm:text-[14px]">
@@ -54,7 +54,7 @@ export function Contents({ rows, preparing = "In preparation" }: { rows: Content
               )}
             </div>
             <div className="mt-3 flex items-start justify-between gap-6 sm:gap-10">
-              {row.blurb ? <p className="t-body min-w-0 max-w-[54ch] text-body">{row.blurb}</p> : <span />}
+              {row.blurb ? <p data-cms-block={`strand.${row.slug}.description`} className="t-body min-w-0 max-w-[54ch] text-body">{row.blurb}</p> : <span />}
               {/* The first four are picture spots the editor can fill; a
                   fifth strand onwards keeps its drawing. */}
               {i < STRAND_ART.length ? (

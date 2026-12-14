@@ -28,6 +28,7 @@ import { IconMail, IconArrow } from "@/components/icons";
 import { useSectionHidden, useHidden, useList, emphasis, useBlock, useImageBlock } from "@/lib/content";
 import { COPY } from "@/components/home/copy";
 import { AI_RECORD } from "@/components/home/lists";
+import { partnerWebsite, PARTNERS_KEY } from "@/components/home/cms";
 
 /* ============================================================================
    THE RULE THIS PAGE WAS REBUILT ON.
@@ -86,6 +87,36 @@ import { AI_RECORD } from "@/components/home/lists";
    site. Five and six have art and a title and nothing else, and the strip
    marks them rather than hiding them. */
 
+
+const NO_PARTNERS: Record<string, string>[] = [];
+
+function Partners() {
+  const items = useList("home", PARTNERS_KEY, NO_PARTNERS);
+  const partners = items.flatMap(({ image, alt, href }) => {
+    const url = partnerWebsite(href ?? "");
+    return image && alt && url ? [{ image, alt, url }] : [];
+  });
+  if (!partners.length) return null;
+
+  return (
+    <Section pad="tight" labelledBy="partners-h" className="border-b border-rule">
+      <Container width="wide">
+        <div data-cms-block={PARTNERS_KEY}>
+          <h2 id="partners-h" className="t-h3 text-ink">Partners</h2>
+          <ul className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-4 sm:gap-x-12">
+            {partners.map(({ image, alt, url }, i) => (
+              <li key={i}>
+                <a href={url} className="flex min-h-16 w-28 items-center justify-center sm:w-36">
+                  <img src={sized(image, 320)} alt={alt} loading="lazy" decoding="async" className="max-h-16 w-full object-contain" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Container>
+    </Section>
+  );
+}
 
 export default function Home() {
   const episodes = useEpisodes();
@@ -164,6 +195,7 @@ export default function Home() {
             node: (
               <>
       {!hide.hero && <HeroFilm />}
+      <Partners />
       <CmsSlot page="home" k="slot.after-hero" />
               </>
             ),
