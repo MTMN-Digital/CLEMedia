@@ -6,6 +6,27 @@ import { useBlock } from "@/lib/content";
 import { COPY } from "./copy";
 import type { Phase, Member } from "@/components/team/people";
 
+export function PersonWebsite({ website }: { website: string }) {
+  let hostname: string;
+  try {
+    hostname = new URL(website).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+  return (
+    <a
+      href={website}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="link-draw mt-3 inline-block max-w-full text-[15px] font-semibold [overflow-wrap:anywhere] text-red-deep"
+    >
+      {hostname}
+      <span aria-hidden="true">{"\u00a0"}↗</span>
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
 /* ============================================================================
    The register: one ruled row per person.
 
@@ -104,6 +125,7 @@ function Entry({ member, phases }: { phases: Phase[]; member: Member }) {
           <p className="t-h3 font-display leading-tight [overflow-wrap:anywhere]">{member.name}</p>
           {/* The role is `people.ts` `role`, verbatim. */}
           <p className="eyebrow eyebrow-sm mt-2 [overflow-wrap:anywhere]">{member.role}</p>
+          {member.website && <PersonWebsite website={member.website} />}
         </div>
 
         {/* Phone order: name, roll call, prose. At lg the grid puts the prose

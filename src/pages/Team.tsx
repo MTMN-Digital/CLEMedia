@@ -14,7 +14,7 @@ import { IconArrow } from "@/components/icons";
 import { COPY } from "@/components/teampage/copy";
 import { ORDERABLE } from "@/components/teampage/cms";
 import { Faces, withFace } from "@/components/teampage/Faces";
-import { Register } from "@/components/teampage/Register";
+import { Register, PersonWebsite } from "@/components/teampage/Register";
 
 /* ============================================================================
    Team and advisers: a register.
@@ -43,15 +43,6 @@ import { Register } from "@/components/teampage/Register";
    it the client's own account, and arrive through useTeam() so rows saved in
    the admin's Team panel replace the bundled lists once they load.
    ========================================================================== */
-
-/** "https://www.example.ie/about" reads as "example.ie". */
-function siteName(url: string) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-}
 
 /* The page's sections in their designed order; the editor may move the
    unpinned ones (ORDERABLE in components/teampage/cms.ts). */
@@ -320,20 +311,7 @@ export default function Team() {
                                 <p className="t-h3 font-display leading-tight [overflow-wrap:anywhere]">{m.name}</p>
                                 <p className="eyebrow eyebrow-sm mt-2 [overflow-wrap:anywhere]">{m.role}</p>
                                 {m.bio[0] && <p className="t-body mt-3 break-words">{m.bio[0]}</p>}
-                                {/* The address itself is shown, not "Visit website": the
-                                    credential is that they have a practice of their own. */}
-                                {m.website && (
-                                  <a
-                                    href={m.website}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="link-draw mt-3 inline-block max-w-full text-[15px] font-semibold [overflow-wrap:anywhere] text-red-deep"
-                                  >
-                                    {siteName(m.website)}
-                                    <span aria-hidden="true">{"\u00a0"}↗</span>
-                                    <span className="sr-only"> (opens in a new tab)</span>
-                                  </a>
-                                )}
+                                {m.website && <PersonWebsite website={m.website} />}
                               </div>
                             </li>
                           ))}

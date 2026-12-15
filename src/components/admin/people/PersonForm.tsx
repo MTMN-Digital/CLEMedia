@@ -60,12 +60,17 @@ function fromRow(row: PersonRow): Form {
   };
 }
 
-/** Same rule as the people_website_http check in 0009: http(s) only, since
- *  the Team page renders it as a link. Only experts carry a website. */
+/** Match the people_website_http constraint because the Team page renders a link. */
 function websiteError(f: Form): string | null {
   const w = f.website.trim();
-  if (f.type !== "expert" || !w) return null;
-  return /^https?:\/\/[^\s/$.?#][^\s]*$/i.test(w) ? null : "Paste the full address, starting with https://";
+  if (!w) return null;
+  const message = "Paste the full address, starting with https://";
+  if (!/^https?:\/\/[^\s/$.?#][^\s]*$/i.test(w)) return message;
+  try {
+    return new URL(w).hostname ? null : message;
+  } catch {
+    return message;
+  }
 }
 
 function blank(type: PersonType): Form {
@@ -130,7 +135,6 @@ export function PersonForm() {
     const next: typeof errors = {};
     if (!form.name.trim()) next.name = "A name is required.";
     if (!form.role.trim()) next.role = "A role is required, for example Founder and CEO.";
-    const website = form.type === "expert" ? form.website.trim() : "";
     const siteErr = websiteError(form);
     if (siteErr) next.website = siteErr;
     setErrors(next);
@@ -143,7 +147,7 @@ export function PersonForm() {
       role: form.role.trim(),
       bio: form.bio.trim() || null,
       type: form.type,
-      website: website || null,
+      website: form.website.trim() || null,
       phases: form.phases,
       visible: form.visible,
       photo: form.photo?.url ?? null,
@@ -201,17 +205,16 @@ export function PersonForm() {
               autoComplete="off"
             />
             <Segmented label="Listed as" value={form.type} onChange={(v) => set("type", v)} options={TYPE_OPTIONS} />
-            {form.type === "expert" && (
-              <TextInput
-                label="Their website"
-                value={form.website}
-                onChange={(v) => set("website", v)}
-                error={errors.website}
-                hint="Their name on the Team page links here. Paste the full address, for example https://example.ie"
-                inputMode="url"
-                autoComplete="off"
-              />
-            )}
+            <TextInput
+              label="Their website"
+              optional
+              value={form.website}
+              onChange={(v) => set("website", v)}
+              error={errors.website}
+              hint="A link appears under their name on the Team page. Paste the full address, for example https://example.ie"
+              inputMode="url"
+              autoComplete="off"
+            />
     </>
   );
   const bio = form && (
@@ -222,7 +225,9 @@ export function PersonForm() {
               value={form.bio}
               onChange={(v) => set("bio", v)}
               rows={10}
-              hint="Leave a blank line between paragraphs. The first paragraph is what this person does at CLÉ Family Media and is always shown; the rest opens under a More button."
+              hint={form.type === "expert"
+                ? "The first paragraph is shown on their Team page card."
+                : "Leave a blank line between paragraphs. The first paragraph is what this person does at CLÉ Family Media and is always shown. The rest opens under a More button."}
             />
     </>
   );
@@ -279,10 +284,10 @@ export function PersonForm() {
             { title: "Biography", answer: form.bio.trim() ? "Written" : "None yet", body: bio },
             { title: "Photo", answer: form.photo ? "Added" : "None yet", error: imageError(form.photo), body: photo },
             {
-              title: form.type === "expert" ? "Check" : "Phases and check",
+              title: "Phases and check",
               body: (
                 <>
-                  {form.type !== "expert" && phases}
+                  {phases}
                   {site}
                 </>
               ),
@@ -322,12 +327,10 @@ export function PersonForm() {
             {photo}
           </div>
 
-          {form.type !== "expert" && (
-            <div className="adm-card adm-stack">
-              <h2 className="adm-h2">Production phases</h2>
-              {phases}
-            </div>
-          )}
+          <div className="adm-card adm-stack">
+            <h2 className="adm-h2">Production phases</h2>
+            {phases}
+          </div>
 
           <div className="adm-card adm-stack">
             <h2 className="adm-h2">On the site</h2>
