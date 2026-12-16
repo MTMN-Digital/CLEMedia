@@ -244,7 +244,10 @@ function Header() {
       /* Under 820 the hero puts its copy on paper below the picture and the
          header would be cream type on cream. Same breakpoint as the stylesheet. */
       const wide = window.matchMedia("(min-width: 821px)").matches;
-      if (film && wide) {
+      /* Phones carry the film full height under a clear bar too (see the
+         640px block in index.css); tablets keep the copy on paper. */
+      const phone = window.matchMedia("(max-width: 640px)").matches;
+      if (film && (wide || phone)) {
         /* THREE HEADER HEIGHTS, not one. The obvious test is whether any film
            is left under the bar, and it is wrong: the hero's headline and its
            lead sit at the BOTTOM of the picture, so as the film scrolls up

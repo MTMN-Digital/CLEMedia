@@ -318,7 +318,26 @@ export default function AppPage() {
 
   return (
     <div className="sheet-app">
-      <Seo title={seoTitle || COPY[seoKey]} description={seoDescription || defaultSeoDescription} path="/app" />
+      <Seo
+        title={seoTitle || COPY[seoKey]}
+        description={seoDescription || defaultSeoDescription}
+        path="/app"
+        jsonLd={
+          launched && links.length
+            ? {
+                "@context": "https://schema.org",
+                "@type": "MobileApplication",
+                name: "The Pawsitive Pugs & Pals app",
+                operatingSystem: [app.play_store_url && "Android", app.app_store_url && "iOS", app.web_app_url && "Web"].filter(Boolean).join(", "),
+                applicationCategory: "EducationalApplication",
+                audience: { "@type": "PeopleAudience", suggestedMinAge: 2, suggestedMaxAge: 6 },
+                url: `${SITE.url}/app`,
+                sameAs: links.map((l) => l.href),
+                publisher: { "@id": `${SITE.url}/#organization` },
+              }
+            : undefined
+        }
+      />
       <PageSections page="app" sections={[
         {
           id: "Top of the page",

@@ -25,7 +25,8 @@ import { Link } from "react-router-dom";
 import { Container, Section } from "@/components/ui";
 import { CmsSlot } from "@/components/CmsSlot";
 import { IconMail, IconArrow } from "@/components/icons";
-import { useSectionHidden, useHidden, useList, emphasis, useBlock, useImageBlock } from "@/lib/content";
+import { useList, useSetting, emphasis, useHidden, useBlock, useSectionHidden, useImageBlock } from "@/lib/content";
+import { LINKS_DEFAULT } from "@/lib/site";
 import { COPY } from "@/components/home/copy";
 import { AI_RECORD } from "@/components/home/lists";
 import { partnerWebsite, PARTNERS_KEY } from "@/components/home/cms";
@@ -167,6 +168,7 @@ export default function Home() {
     touch: useSectionHidden("home", "Get in touch"),
     updates: useSectionHidden("home", "Updates sign-up"),
   };
+  const links = useSetting("links", LINKS_DEFAULT);
   const captionParts = evidenceCaption.split("®");
 
   return (
@@ -175,7 +177,7 @@ export default function Home() {
         title={seoTitle}
         description={seoDescription}
         path="/"
-        jsonLd={organizationJsonLd}
+        jsonLd={organizationJsonLd(links)}
       />
 
       {/* ═══ 1. HERO. The mission film, full bleed, muted, with the copy over

@@ -134,7 +134,10 @@ export function HeroFilm() {
      sees it. Setting the source in an effect and calling play() afterwards
      works in Chrome and does not work in Safari, which wants the attributes
      at parse time. */
-  const [start] = useState(() => ({
+  /* The build renders home once on the server for its <head> only (see
+     scripts/prerender.mjs); there is no window there, so it gets the plain
+     desktop choice and its body is thrown away. */
+  const [start] = useState(() => typeof window === "undefined" ? { phone: false, rendition: { mp4: "", webm: "", width: 0 }, autoplay: false } : ({
     /* A phone held upright gets its own cut: the middle of the frame, from
        the 2560 master at 720 x 1280, so the full-height film is sharp. A tap
        opens the whole landscape film full screen (see openFull). */

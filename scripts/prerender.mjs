@@ -73,6 +73,19 @@ const loader = template.match(/<script>\(function\(\)\{var m=(\{.*?\});.*?<\/scr
 if (!loader) throw new Error("dist/index.html has no route-preload map");
 const chunks = JSON.parse(loader[1]);
 
+/* HOME: head only. Its body stays the empty shell (the hero film picks its
+   file from the screen while rendering), but its title, description,
+   canonical, share card and structured data go into index.html, so search
+   engines and link previews get them without running the app. spa.html was
+   written above from the untouched template. */
+{
+  const { head } = await render("/");
+  if (!head.includes("<title")) throw new Error("/ rendered no head");
+  let page = template.replace(/<title>[^<]*<\/title>/, "").replace("</head>", `${head}</head>`);
+  writeFileSync(new URL("index.html", dist), page);
+  console.log(`home head written (${head.length} bytes)`);
+}
+
 for (const route of ROUTES) {
   const { html, head } = await render(route);
   if (!html) throw new Error(`${route} rendered nothing`);
