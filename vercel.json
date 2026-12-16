@@ -28,7 +28,7 @@
       ]
     },
     {
-      "source": "/(video|brand)/(.*)",
+      "source": "/(video|brand|art)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

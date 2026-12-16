@@ -19,9 +19,10 @@ export function RevealOnce() {
           io.unobserve(e.target);
         }
       },
-      /* Any part past the bottom 15% of the window counts: a ratio would never
-         be reached by a host taller than the window. */
-      { rootMargin: "0px 0px -15% 0px", threshold: 0 },
+      /* Starts a little BEFORE the block reaches the screen, so it is already
+         arriving as it scrolls in rather than sitting blank first (a phone
+         scroll read as slow loading when this waited until 15% inside). */
+      { rootMargin: "0px 0px 8% 0px", threshold: 0 },
     );
     /* A drawing waiting to arrive is clipped to nothing, and Chrome never
        reports a fully clipped element as in view, so each one is watched

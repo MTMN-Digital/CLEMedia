@@ -31,7 +31,9 @@ const NAV_KEY: Record<string, string> = {
   "/shop": "nav.shop",
   "/contact": "nav.contact",
 };
-const HEADER_KEYS = [...Object.values(NAV_KEY), "header.show_link"] as const;
+const HEADER_KEYS = [...Object.values(NAV_KEY), "header.show_link", "footer.explore.title"] as const;
+/* The phone menu gathers these top-level pages under the footer's "Explore". */
+const EXPLORE = ["/app", "/case-study", "/journal", "/shop"];
 
 const FOOTER_TITLE_KEY: Record<string, string> = {
   Explore: "footer.explore.title",
@@ -360,35 +362,48 @@ function Header() {
         <nav id="mobile-nav" aria-label="Main" className="max-h-[calc(100svh-5rem)] overflow-y-auto overscroll-contain border-b-[1.5px] border-[var(--color-rule)] bg-[rgba(245,236,217,0.97)] lg:hidden">
           <Container width="wide">
             <ul className="pb-3 [&>li:first-child]:border-t-0">
-              {nav.flatMap((item) =>
-                "items" in item
-                  ? item.items.map((i) => (
-                      <li key={i.to} className="hairline">
-                        <NavLink
-                          to={i.to}
-                          className={({ isActive }) =>
-                            `block py-3.5 font-body text-[16px] font-medium ${isActive ? "text-red-deep" : ""}`
-                          }
-                          {...tag(i.key)}
-                        >
-                          {i.label}
-                        </NavLink>
-                      </li>
-                    ))
-                  : [
-                      <li key={item.to} className="hairline">
-                        <NavLink
-                          to={item.to}
-                          className={({ isActive }) =>
-                            `block py-3.5 font-body text-[16px] font-medium ${isActive ? "text-red-deep" : ""}`
-                          }
-                          {...tag(item.key)}
-                        >
+              {/* An accordion: each group opens in place, one at a time, and
+                  the group holding the page you are on starts open. Pages
+                  outside a group stay as plain rows. */}
+              {(() => {
+                const explore = nav.filter((e): e is RItem => !("items" in e) && EXPLORE.includes(e.to));
+                const label = t["footer.explore.title"];
+                const rows: REntry[] = [
+                  ...nav.filter((e) => "items" in e),
+                  ...(label && explore.length ? [{ key: "footer.explore.title", label, items: explore }] : explore),
+                  ...nav.filter((e) => !("items" in e) && !(label && explore.length && EXPLORE.includes(e.to))),
+                ];
+                const link = (i: RItem, inner = false) => (
+                  <li key={i.to} className={inner ? "" : "hairline"}>
+                    <NavLink
+                      to={i.to}
+                      className={({ isActive }) =>
+                        `block ${inner ? "py-3 pl-4" : "py-3.5"} font-body text-[16px] font-medium ${isActive ? "text-red-deep" : ""}`
+                      }
+                      {...tag(i.key)}
+                    >
+                      {i.label}
+                    </NavLink>
+                  </li>
+                );
+                return rows.map((item) =>
+                  "items" in item ? (
+                    <li key={item.key} className="hairline">
+                      <details name="mobile-nav-group" className="group" open={item.items.some((i) => pathname === i.to || pathname.startsWith(`${i.to}/`)) || undefined}>
+                        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between py-3.5 font-body text-[16px] font-semibold [&::-webkit-details-marker]:hidden" {...tag(item.key)}>
                           {item.label}
-                        </NavLink>
-                      </li>,
-                    ],
-              )}
+                          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" className="transition-transform group-open:rotate-180">
+                            <path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </summary>
+                        <ul className="pb-2">{item.items.map((i) => link(i, true))}</ul>
+                      </details>
+                    </li>
+                  ) : (
+                    link(item)
+                  ),
+                );
+              })()}
               {showLink && (
                 <li className="py-4">
                   <ShowSiteLink label={showLink} tag={tag("header.show_link")} className="link-draw inline-flex font-body text-[16px] font-bold text-red-deep" />

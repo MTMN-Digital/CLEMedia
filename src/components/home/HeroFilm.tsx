@@ -49,9 +49,52 @@ import { COPY } from "@/components/home/copy";
    rather than a flicker, and never longer than SPLASH_MAX, because a slow
    connection must still get a page. Once per visit: a module flag, so coming
    back to home inside the app does not replay it. */
-const SPLASH_MIN = 2200;
-const SPLASH_MAX = 7000;
+const SPLASH_MIN = 900;
+const SPLASH_MAX = 2500;
 let splashShown = false;
+
+const PHONE = "(max-width: 640px) and (orientation: portrait)";
+const PORTRAIT = { mp4: "/video/mission-portrait.mp4", webm: "", width: 720 };
+
+/* The whole film, landscape, full screen, with sound: what a tap on the phone
+   cut opens. iPhone plays any video without playsinline in its own full
+   screen player, which turns with the phone; elsewhere the element asks for
+   full screen and for the screen to lock to landscape. Back out, and the
+   hero picks up where the full film stopped. */
+function openFull(hero: HTMLVideoElement) {
+  const v = document.createElement("video");
+  v.src = "/video/mission-720.mp4";
+  v.controls = true;
+  v.setAttribute("aria-label", "The CLÉ Family Media mission film");
+  v.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;background:#000;z-index:100";
+  const from = hero.currentTime;
+  v.addEventListener("loadedmetadata", () => { v.currentTime = from; }, { once: true });
+  document.body.appendChild(v);
+  hero.pause();
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    if (hero.duration) hero.currentTime = v.currentTime % hero.duration;
+    v.pause();
+    v.remove();
+    hero.play().catch(() => {});
+  };
+  v.addEventListener("webkitendfullscreen", close, { once: true });
+  v.addEventListener("ended", close, { once: true });
+  v.play().catch(() => {});
+  if (v.requestFullscreen) {
+    const off = () => {
+      if (document.fullscreenElement) return;
+      document.removeEventListener("fullscreenchange", off);
+      close();
+    };
+    document.addEventListener("fullscreenchange", off);
+    v.requestFullscreen()
+      .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.("landscape"))
+      .catch(() => {});
+  }
+}
 
 export function HeroFilm() {
   /* The two button labels are editable from the admin (components/home/copy.ts
@@ -92,10 +135,14 @@ export function HeroFilm() {
      works in Chrome and does not work in Safari, which wants the attributes
      at parse time. */
   const [start] = useState(() => ({
+    /* A phone held upright gets its own cut: the middle of the frame, from
+       the 2560 master at 720 x 1280, so the full-height film is sharp. A tap
+       opens the whole landscape film full screen (see openFull). */
+    phone: Boolean(window.matchMedia?.(PHONE).matches),
     /* Both files, not one. See the note in MissionVideo: on Linux, Chromium
        based browsers that do not license H.264 cannot decode the mp4 at all,
        and the symptom is indistinguishable from a blocked autoplay. */
-    rendition: pickRendition(),
+    rendition: window.matchMedia?.(PHONE).matches ? PORTRAIT : pickRendition(),
     /* Never start by itself for a reader who asked for stillness. */
     autoplay: !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
   }));
@@ -130,11 +177,13 @@ export function HeroFilm() {
       window.setTimeout(() => setSplash("leaving"), wait);
     };
     const cap = window.setTimeout(lift, SPLASH_MAX);
-    if (el && el.readyState >= 4) lift();
-    el?.addEventListener("canplaythrough", lift);
+    /* As soon as the film can start, not once it has buffered to the end:
+       on a phone connection the old canplaythrough held the page for 7s. */
+    if (el && el.readyState >= 3) lift();
+    el?.addEventListener("canplay", lift);
     return () => {
       window.clearTimeout(cap);
-      el?.removeEventListener("canplaythrough", lift);
+      el?.removeEventListener("canplay", lift);
     };
   }, [splash]);
 
@@ -314,7 +363,7 @@ export function HeroFilm() {
       <video
         ref={video}
         className="film-media"
-        poster="/video/mission-poster.webp"
+        poster={start.phone ? "/video/mission-portrait-poster.webp" : "/video/mission-poster.webp"}
         autoPlay={start.autoplay}
         muted
         loop
@@ -325,12 +374,13 @@ export function HeroFilm() {
            the accessibility note above. */
         tabIndex={0}
         role="button"
-        aria-label={`${playing ? "Pause" : "Play"} the CLÉ Family Media mission film`}
-        onClick={togglePlay}
+        aria-label={start.phone ? "Watch the CLÉ Family Media mission film full screen" : `${playing ? "Pause" : "Play"} the CLÉ Family Media mission film`}
+        onClick={() => (start.phone && video.current ? openFull(video.current) : togglePlay())}
         onKeyDown={(e) => {
           if (e.key === " " || e.key === "Enter") {
             e.preventDefault();
-            togglePlay();
+            if (start.phone && video.current) openFull(video.current);
+            else togglePlay();
           }
         }}
       >
@@ -341,7 +391,7 @@ export function HeroFilm() {
             the element. Both are known before the first render, so they are
             in the markup at parse time and nothing has to call `load()`. */}
         <source src={start.rendition.mp4} type="video/mp4" />
-        <source src={start.rendition.webm} type="video/webm" />
+        {start.rendition.webm && <source src={start.rendition.webm} type="video/webm" />}
 
         {/* Not `default`: a default track is SHOWING from the first frame, so
             the narration printed itself across the hero while the film was
