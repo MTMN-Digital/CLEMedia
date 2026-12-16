@@ -3,7 +3,7 @@
    The public sees one waiting page. Anyone with the link
    https://clefamilymedia.com/?preview=<HOLD_TOKEN> gets a cookie and sees the
    full site. /api stays open (Stripe webhook, enquiries). cle-media.vercel.app
-   is untouched. To launch: set SITE_HOLD=off in Vercel production and redeploy. */
+   redirects to clefamilymedia.com (except /api). To launch: set SITE_HOLD=off in Vercel production and redeploy. */
 
 export const config = { matcher: "/((?!api/|fonts/|brand/|favicon).*)" };
 
@@ -11,6 +11,11 @@ const HOSTS = new Set(["clefamilymedia.com", "www.clefamilymedia.com"]);
 
 export default function middleware(req: Request): Response | undefined {
   const url = new URL(req.url);
+  /* The old address goes to the real one, path and query kept. /api is not
+     matched, so a webhook still pointed at it keeps working. */
+  if (url.hostname === "cle-media.vercel.app") {
+    return new Response(null, { status: 308, headers: { Location: `https://clefamilymedia.com${url.pathname}${url.search}` } });
+  }
   const token = process.env.HOLD_TOKEN;
   if (process.env.SITE_HOLD === "off" || !HOSTS.has(url.hostname) || !token) return;
 
