@@ -12,7 +12,7 @@
 export const COPY: Record<string, string> = {
   "seo.title": "Cross-border case study",
   "seo.description":
-    "The cross-border case study for early years educators in Ireland and England: one episode of The Pawsitive Pugs & Pals®, two curriculum routes, the materials and the questionnaire. Not yet open.",
+    "A cross-border case study for early years educators in Ireland and the UK, using an episode of The Pawsitive Pugs & Pals® with Aistear and EYFS.",
   "status.closed": "Not yet open",
   "status.open": "Open",
   "route.chips.legend": "Where are you teaching?",

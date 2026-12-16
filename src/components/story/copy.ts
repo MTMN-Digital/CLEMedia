@@ -23,7 +23,7 @@ export const DOG_ROWS = [{ name: "Finn, the fawn pug" }, { name: "Fia, the black
 export const COPY: Record<string, string> = {
   "seo.title": "Our story",
   "seo.description":
-    "Conor Sexton on why he founded CLÉ Family Media: the media young children encounter, becoming a parent, and building a practical alternative with creative and education specialists.",
+    "Conor Sexton on why he founded CLÉ Family Media, and how parents, educators and creatives built The Pawsitive Pugs & Pals together.",
   "hero.eyebrow_sub": "Conor Sexton\nFounder & CEO\nCo. Cork",
   "hero.title": "The idea for CLÉ Family Media began while I was minding a friend's four-year-old son.",
   "letter.open":

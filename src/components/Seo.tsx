@@ -70,7 +70,7 @@ export function Seo({ title: t, description: d, path, image, type = "website", j
  *  bare profile root (linkedin.com/company with no company) is left out. */
 export function organizationJsonLd(links: { email?: string | null; show_site?: string | null; social?: Record<string, string | null | undefined> | null }) {
   const same = [links.show_site || SITE.showUrl, ...Object.values(links.social ?? {})]
-    .filter((u): u is string => Boolean(u && /^https?:\/\/[^/]+\/.+/.test(u)) && !/linkedin\.com\/company\/?$/.test(u ?? ""));
+    .filter((u): u is string => Boolean(u && /^https?:\/\/[^/\s]+\.[a-z]{2,}/i.test(u)) && !/linkedin\.com\/company\/?$/.test(u ?? ""));
   return [
     {
       "@context": "https://schema.org",

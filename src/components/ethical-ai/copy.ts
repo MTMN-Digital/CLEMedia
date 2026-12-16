@@ -97,5 +97,5 @@ export const COPY: Record<string, string> = {
   "phase.word": "phase",
   "seo.title": "Responsible AI",
   "seo.description":
-    "How CLÉ Family Media uses Runway and ElevenLabs inside a human-led production process: five phases, the same five people reading every draft, and what the reviews are for.",
+    "How CLÉ Family Media uses AI tools inside a human-led production process: five phases of review, and what AI is never used for.",
 };

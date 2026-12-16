@@ -15,7 +15,7 @@
 export const COPY: Record<string, string> = {
   "seo.title": "Team and advisers",
   "seo.description":
-    "The people behind CLÉ Family Media: the core team and advisers, what each of them does on an episode, and the five phases every episode passes through, in the company's own words.",
+    "Meet the team, advisers and experts behind CLÉ Family Media, and the five phases every episode of The Pawsitive Pugs & Pals passes through.",
   "hero.title": "Team and advisers",
   "register.heading": "In their own words",
   "register.key":

@@ -67,5 +67,5 @@ export const COPY: Record<string, string> = {
   "slates.show": "PAWSITIVE PUGS & PALS",
   "seo.title": "Home",
   "seo.description":
-    "CLÉ Family Media makes calm, purposeful children's media. Watch, Play, Learn: stories built to move a child off the screen and into play, made by a named team who each review every episode before it is released.",
+    "Calm, ad-free children's media from Ireland for ages 2 to 6. The Pawsitive Pugs & Pals: Watch, Play, Learn, made and reviewed by a named team.",
 };

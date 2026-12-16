@@ -71,7 +71,7 @@ export const COPY: Record<string, string> = {
   "seo.title_live": "The Pawsitive Pugs & Pals app",
   "seo.title": "The Pawsitive Pugs & Pals app, coming soon",
   "seo.description":
-    "The Pawsitive Pugs & Pals® app from CLÉ Family Media holds the Watch, Play, Learn model in one place: ad-free episodes of The Pawsitive Pugs & Pals, the songs, puzzles and games built from each one, and the printable and offline activities underneath.",
+    "The Pawsitive Pugs & Pals® app: ad-free episodes, 200+ games and activities, colouring, lullabies and a mindfulness guide for children aged 2 to 6.",
 };
 
 const APP_DEFAULT: AppSetting = { launched: APP_LAUNCHED, target_window: null, app_store_url: null, play_store_url: null };

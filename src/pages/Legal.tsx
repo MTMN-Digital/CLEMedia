@@ -123,7 +123,7 @@ const DOCS: Record<DocId, Doc> = {
   privacy: {
     title: "Privacy policy",
     tab: "Privacy",
-    description: "How CLÉ Family Media handles personal data.",
+    description: "How CLÉ Family Media 25 Limited collects, uses and protects personal data, and how to use your rights under GDPR.",
     intro:
       "We collect as little as we can get away with, we tell you what we have, and we do not sell any of it. This policy explains the detail.",
     defined: [
@@ -168,7 +168,7 @@ const DOCS: Record<DocId, Doc> = {
   terms: {
     title: "Terms",
     tab: "Terms",
-    description: "The terms covering use of this site and the sale of digital goods.",
+    description: "The terms for using the CLÉ Family Media website and for buying digital goods from CLÉ Family Media 25 Limited.",
     intro:
       "Short version: use the site sensibly, what you buy is for your own family or classroom, and we will deal with you fairly if something goes wrong.",
     defined: ["Printables", "right of withdrawal", "statutory rights"],
@@ -200,7 +200,7 @@ const DOCS: Record<DocId, Doc> = {
   cookies: {
     title: "Cookie policy",
     tab: "Cookies",
-    description: "What this site stores in your browser and why.",
+    description: "Which cookies and browser storage the CLÉ Family Media website uses, and why.",
     intro:
       "This site is deliberately light on tracking. There is no advertising network here and nothing following you around the internet afterwards.",
     defined: ["Strictly necessary storage", "cookieless", "consent banner"],
