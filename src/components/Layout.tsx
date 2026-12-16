@@ -205,6 +205,26 @@ function Header() {
   const [over, setOver] = useState(false);
   const [solid, setSolid] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
+  /* The open phone menu closes on Escape (focus back on its button) and on a
+     tap anywhere outside the header. */
+  const menuBtn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      menuBtn.current?.focus();
+    };
+    const tap = (e: PointerEvent) => {
+      if (bar.current && !bar.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", key);
+    document.addEventListener("pointerdown", tap);
+    return () => {
+      document.removeEventListener("keydown", key);
+      document.removeEventListener("pointerdown", tap);
+    };
+  }, [open]);
 
   /* MEASURED FROM THE FILM, not from a scroll offset. A threshold in pixels
      would have to know the hero's height, which is `100svh` minus a gutter
@@ -315,6 +335,7 @@ function Header() {
         />
 
         <button
+          ref={menuBtn}
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}

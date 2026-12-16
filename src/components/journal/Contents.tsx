@@ -54,7 +54,7 @@ export function Contents({ rows, preparing = "In preparation" }: { rows: Content
               )}
             </div>
             <div className="mt-3 flex items-start justify-between gap-6 sm:gap-10">
-              {row.blurb ? <p data-cms-block={`strand.${row.slug}.description`} className="t-body min-w-0 max-w-[54ch] text-body">{row.blurb}</p> : <span />}
+              {row.blurb ? <p data-cms-block={`strand.${row.slug}.description`} className="t-body min-w-0 max-w-[54ch] text-body">{row.blurb.replace(/^[ \t]*#{1,6}[ \t]+.*(\n+|$)/gm, "")}</p> : <span />}
               {/* The first four are picture spots the editor can fill; a
                   fifth strand onwards keeps its drawing. */}
               {i < STRAND_ART.length ? (

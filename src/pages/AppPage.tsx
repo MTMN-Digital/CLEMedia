@@ -384,7 +384,7 @@ export default function AppPage() {
                               {
                                 labelKey: "status.label_stores", label: labelStores, valueKey: links.length ? undefined : "status.stores_empty",
                                 value: links.length ? (
-                                  <span className="flex flex-wrap gap-x-4 gap-y-2">
+                                  <span className="flex flex-wrap gap-x-4 gap-y-1 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center">
                                     {links.map(({ label, href }) => <TextLink key={label} href={href}>{label}<IconExternal size={14} /></TextLink>)}
                                   </span>
                                 ) : storesEmpty,
