@@ -54,7 +54,7 @@ export const COPY: Record<string, string> = {
     "In practice, families find us free on YouTube, which is simply where discovery happens for a series like ours. The show's own site is where the episodes and the family activities properly live, and we are building a product experience to support ad-free viewing and the offline activities together. That is in development rather than available, and we will say so plainly until the day it is not.",
   ].join("\n\n"),
   "reach.show_link": "The show's own site",
-  "reach.app_link": "The Pawsitive Pugs & Pals® app, in development",
+  "reach.app_link": "The Pawsitive Pugs & Pals® app",
   "next.lead": "I would rather answer your questions directly than have you guess at them from a website.",
   "next.link": "Get in touch",
   "sign.name": "Conor Sexton",
